@@ -1058,6 +1058,71 @@ async function mirrorSavesToCloud(){
   if (__cloudAgain){ __cloudAgain=false; mirrorSavesToCloud(); }
 }
 
+// --- Savegame backup on the hosting Mac (hosted data, e.g. an iPad over Tailscale) ---------------
+// server.py keeps ja2-saves-backup/. At boot, pull what is newer there or missing here; on every
+// __ja2Sync, push what changed here. Newest wins and deletions are never propagated (a backup must not
+// lose files); the server moves an overwritten save to history/. Offline, saves stay in IDBFS and are
+// pushed on the first sync that reaches the Mac.
+var __macSaves = false, __macMirrored = {}, __macBusy = false, __macAgain = false;
+function macFetch(url, init, ms){
+  var ctl = new AbortController(), t = setTimeout(function(){ ctl.abort(); }, ms || 5000);
+  return fetch(url, Object.assign({ signal: ctl.signal, cache: 'no-store' }, init))
+    .finally(function(){ clearTimeout(t); });
+}
+function macNote(t){ window.__ja2SaveNote = t; try { window.__ja2VerRender && window.__ja2VerRender(); } catch(e){} }
+async function setupMacSaves(){
+  try { FS.mkdirTree(__JA2_SAVES); } catch(e){}
+  __macSaves = true;
+  var list;
+  try {
+    var r = await macFetch('ja2-saves/');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    list = await r.json();
+  } catch(e){
+    console.warn('[mac-saves] Mac not reachable - saves stay on this device for now', e);
+    macNote('Spielstände: Mac nicht erreichbar');
+    return;
+  }
+  var pulled = 0;
+  for (var i = 0; i < list.length; i++){
+    var it = list[i], p = __JA2_SAVES + '/' + it.name, local = null;
+    try { local = FS.stat(p).mtime.getTime(); } catch(e){}
+    if (local !== null && local >= it.mtime){ if (local === it.mtime) __macMirrored[it.name] = local; continue; }
+    try {
+      var fr = await macFetch('ja2-saves/' + encodeURIComponent(it.name), {}, 30000);
+      if (!fr.ok) throw new Error('HTTP ' + fr.status);
+      FS.writeFile(p, new Uint8Array(await fr.arrayBuffer()));
+      FS.utime(p, it.mtime, it.mtime);
+      __macMirrored[it.name] = it.mtime;
+      pulled++;
+    } catch(e){ console.warn('[mac-saves] loading ' + it.name + ' failed', e); }
+  }
+  console.log('[mac-saves] ' + list.length + ' on the Mac, ' + pulled + ' newer ones loaded');
+  macNote('Spielstände: ' + list.length + ' auf dem Mac' + (pulled ? ', ' + pulled + ' geholt' : ''));
+  try { window.__ja2Sync(); } catch(e){}       // push whatever is newer here
+}
+async function mirrorSavesToMac(){
+  if (!__macSaves) return;
+  if (__macBusy){ __macAgain = true; return; }
+  __macBusy = true;
+  try {
+    var names = []; try { names = FS.readdir(__JA2_SAVES).filter(function(n){ return n !== '.' && n !== '..'; }); } catch(e){}
+    for (var i = 0; i < names.length; i++){
+      var n = names[i], st; try { st = FS.stat(__JA2_SAVES + '/' + n); if (!FS.isFile(st.mode)) continue; } catch(e){ continue; }
+      var mt = st.mtime.getTime();
+      if (__macMirrored[n] === mt) continue;
+      try {
+        var r = await macFetch('ja2-saves/' + encodeURIComponent(n),
+          { method: 'PUT', headers: { 'X-Mtime': String(mt) }, body: FS.readFile(__JA2_SAVES + '/' + n) }, 30000);
+        // 409: the Mac has a newer copy (kept). Other 4xx (bad name, too big) won't improve on retry.
+        if (r.ok || (r.status >= 400 && r.status < 500)) __macMirrored[n] = mt;
+      } catch(e){ break; }                       // Mac unreachable: retry on the next sync
+    }
+  } catch(e){ console.warn('[mac-saves] backup failed', e); }
+  __macBusy = false;
+  if (__macAgain){ __macAgain = false; mirrorSavesToMac(); }
+}
+
 // --- Content-versioned engine path. The build stamps 657728f4e689 with a hash of ja2.wasm and
 // moves ja2.{js,wasm,data} into e/<hash>/, so every build's engine files live at a UNIQUE path.
 // Cloudflare therefore can NEVER serve a mismatched mix of two builds' files (a mismatched loader/wasm
@@ -1125,6 +1190,7 @@ var Module = {
           // bundled sample (default). Reset a stale /owndata from a prior local run.
           cfg.game_dir = '/game/gamedata';
         }
+        if (!srcLocal && !srcCloud){ try { await setupMacSaves(); } catch(e){ console.warn('[mac-saves] setup skipped', e); } }
 
         cfg.res = computeStartResolution();
         // JA2's default "PERFECT" (pixel-perfect) scaling hard-errors when the
@@ -1226,7 +1292,7 @@ function onSyncDone(err){
 }
 // Ask the browser not to evict IndexedDB (saves) under storage pressure. Chrome grants silently.
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}
-window.__ja2Sync = function(){ try { FS.syncfs(false, onSyncDone); } catch(e){} try { mirrorSavesToFolder(); } catch(e){} try { mirrorSavesToCloud(); } catch(e){} };
+window.__ja2Sync = function(){ try { FS.syncfs(false, onSyncDone); } catch(e){} try { mirrorSavesToFolder(); } catch(e){} try { mirrorSavesToCloud(); } catch(e){} try { mirrorSavesToMac(); } catch(e){} };
 setInterval(window.__ja2Sync, 15000);
 document.addEventListener('visibilitychange', function(){
   if (document.visibilityState === 'hidden') window.__ja2Sync();
@@ -1367,10 +1433,17 @@ Module.onGameReady = function(){ window.__ja2Booted = true; startPump(); layoutC
     var el = document.getElementById('ld-ver');
     function when(d){ return d.toLocaleString('de-CH', { dateStyle:'short', timeStyle:'short' }); }
     var parts = ['Seite ' + when(new Date(document.lastModified)), 'Engine ' + __ENGINE_VER.slice(0, 8)];
-    function render(){ if (el) el.textContent = parts.join(' · ') + ' · ↻ neu laden'; }
+    function render(){ if (el) el.textContent = parts.concat(window.__ja2SaveNote || []).join(' · ') + ' · ↻ neu laden'; }
+    window.__ja2VerRender = render;
     render();
     // A home-screen web app has no reload button: tapping the line reloads (page comes network-first).
     if (el){ el.style.cursor = 'pointer'; el.addEventListener('click', function(){ location.reload(); }); }
+    // sw.js is never served from the cache, so this probe says whether the Mac answers right now
+    // (a cached page loads instantly; this tells "offline copy" apart from "current page").
+    var probe = new AbortController(); setTimeout(function(){ probe.abort(); }, 6000);
+    fetch('sw.js', { method: 'HEAD', cache: 'no-store', signal: probe.signal })
+      .then(function(r){ return r.ok; }, function(){ return false; })
+      .then(function(ok){ parts.push(ok ? 'Mac erreichbar' : 'Mac NICHT erreichbar'); render(); });
     if (!sw || !window.caches) return;
     caches.keys().then(function(keys){
       console.log('[sw] controller:', !!sw.controller, 'caches:', keys.join(', ') || '-');

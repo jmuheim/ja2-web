@@ -79,3 +79,4 @@ mercprofile.*
 __pycache__/
 server.log
 .claude/
+ja2-saves-backup/

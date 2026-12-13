@@ -49,7 +49,7 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/') || req.headers.has('range')) return;
+  if (url.pathname.startsWith('/api/') || url.pathname.includes('/ja2-saves/') || req.headers.has('range')) return;
   if (url.pathname.endsWith('.mp4') || url.pathname.endsWith('/sw.js')) return;
 
   const key = url.origin + url.pathname;
@@ -86,10 +86,24 @@ async function cacheFirst(req, key) {
   return copy;
 }
 
+// iOS keeps a web app's connections across suspension; after resume the first request on such a dead
+// connection fails at once, which looked like "offline" and served the cached page. A failure that
+// fast is retried (twice, briefly) before falling back; a real timeout or a second slow failure is not.
+async function fetchRetryFast(url, ms) {
+  for (let t = 0; ; t++) {
+    const t0 = Date.now();
+    try { return await fetchWithTimeout(url, { cache: 'no-store' }, ms); }
+    catch (e) {
+      if (t >= 2 || Date.now() - t0 > 1500) throw e;
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  }
+}
+
 async function networkFirst(req, key) {
   const cache = await caches.open(SHELL);
   try {
-    const res = await fetchWithTimeout(req.url, { cache: 'no-store' }, req.mode === 'navigate' ? NAV_TIMEOUT_MS : TIMEOUT_MS);
+    const res = await fetchRetryFast(req.url, req.mode === 'navigate' ? NAV_TIMEOUT_MS : TIMEOUT_MS);
     if (!res.ok) return res;
     const copy = await rewrap(res);
     await cache.put(key, copy.clone());

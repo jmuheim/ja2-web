@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Part of ja2-web (adapted from openmw-wasm).
-import http.server, socketserver, os, re
+import http.server, socketserver, os, re, json, time, urllib.parse
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 # Load play/.env (KEY=VALUE, # comments) WITHOUT clobbering real env vars, so the launcher
@@ -31,6 +31,14 @@ LAUNCHER = os.environ.get('OPENMW_LAUNCHER', '1').strip().lower() not in ('0', '
 # ja2-cloud container). Set CLOUD_API=http://localhost:8081 to enable. Off = /api 404s (the
 # Cloud tile just stays hidden), matching a deploy without the cloud service.
 CLOUD_API = os.environ.get('CLOUD_API', '').rstrip('/')
+
+# Savegame backup for the hosted setup (e.g. an iPad over Tailscale): index.html pulls saves that are
+# newer here at boot and pushes the ones it changed. Newest wins and nothing is ever deleted: an
+# overwritten save moves to history/ (last SAVE_HISTORY copies per name are kept).
+SAVE_DIR = 'ja2-saves-backup'
+SAVE_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9 ._-]{0,120}$')
+SAVE_MAX = 32 * 1024 * 1024
+SAVE_HISTORY = 20
 
 class H(http.server.SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
@@ -64,12 +72,78 @@ class H(http.server.SimpleHTTPRequestHandler):
         if self.command != 'HEAD':
             self.wfile.write(data)
 
+    def _send_json(self, code, obj):
+        data = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _saves(self):
+        os.makedirs(os.path.join(SAVE_DIR, 'history'), exist_ok=True)
+        name = urllib.parse.unquote(self.path.split('?', 1)[0][len('/ja2-saves/'):])
+        if name == '':
+            items = []
+            for n in sorted(os.listdir(SAVE_DIR)):
+                p = os.path.join(SAVE_DIR, n)
+                if SAVE_NAME.match(n) and os.path.isfile(p):
+                    st = os.stat(p)
+                    items.append({'name': n, 'size': st.st_size, 'mtime': st.st_mtime_ns // 1000000})
+            return self._send_json(200, items)
+        if not SAVE_NAME.match(name):
+            return self.send_error(400, 'bad save name')
+        p = os.path.join(SAVE_DIR, name)
+        if self.command == 'GET':
+            if not os.path.isfile(p):
+                return self.send_error(404)
+            with open(p, 'rb') as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/octet-stream')
+            self.send_header('Content-Length', str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        # PUT: the client sends the save's own time in X-Mtime (ms) so both sides compare like for like.
+        length = int(self.headers.get('Content-Length') or -1)
+        if length < 0 or length > SAVE_MAX:
+            return self.send_error(413)
+        data = self.rfile.read(length)
+        mtime = int(self.headers.get('X-Mtime') or 0) or int(time.time() * 1000)
+        if os.path.isfile(p):
+            st = os.stat(p)
+            have = st.st_mtime_ns // 1000000
+            if have == mtime and st.st_size == len(data):
+                return self._send_json(200, {'stored': False})          # already backed up
+            if have > mtime:
+                return self._send_json(409, {'stored': False, 'newer': have})   # keep the newer one
+            stamp = time.strftime('%Y%m%d-%H%M%S', time.localtime(st.st_mtime))
+            os.replace(p, os.path.join(SAVE_DIR, 'history', stamp + '_' + name))
+            old = sorted(f for f in os.listdir(os.path.join(SAVE_DIR, 'history')) if f.endswith('_' + name))
+            for f in old[:-SAVE_HISTORY]:
+                os.remove(os.path.join(SAVE_DIR, 'history', f))
+        tmp = os.path.join(SAVE_DIR, '.' + name + '.tmp')
+        with open(tmp, 'wb') as f:
+            f.write(data)
+        os.utime(tmp, ns=(mtime * 1000000, mtime * 1000000))
+        os.replace(tmp, p)
+        self.log_message('save backed up: %s (%d bytes)', name, len(data))
+        return self._send_json(200, {'stored': True})
+
+    def do_GET(self):
+        if self.path.startswith('/ja2-saves/'):
+            return self._saves()
+        return super().do_GET()
+
     def do_POST(self):
         if CLOUD_API and self.path.startswith('/api/'):
             return self._proxy_api()
         self.send_error(501)
 
     def do_PUT(self):
+        if self.path.startswith('/ja2-saves/'):
+            return self._saves()
         if CLOUD_API and self.path.startswith('/api/'):
             return self._proxy_api()
         self.send_error(501)
