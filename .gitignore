@@ -65,3 +65,17 @@ ci/jenkins/config.env
 # Cloud Locker backend: installed deps (npm ci restores them) + filled secrets file.
 cloud/node_modules/
 cloud/.env
+
+# ---- Touch devices and walkthrough ----
+# Commercial JA2 game data - never commit (built by file_packager.py, served locally only)
+ja2-gamedata.data
+ja2-gamedata.js
+*.big
+
+# Personal savegames / IMP profile (served next to index.html for ?import)
+*.sav
+mercprofile.*
+
+__pycache__/
+server.log
+.claude/

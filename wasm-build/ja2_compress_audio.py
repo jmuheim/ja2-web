@@ -7,6 +7,11 @@ KEEPS its .wav name. JA2 Stracciatella decodes sound through miniaudio, which
 detects the format from the file content (WAV, MP3, FLAC, Ogg Vorbis), so the
 game plays the Vorbis data under the old name.
 
+music.slf is converted to FLAC by default instead (lossless, about half the
+size): the engine re-seeks the decoder before every buffer refill, and Vorbis
+seeking in miniaudio re-decodes from the start of the track, so long music
+tracks stutter. FLAC seeks within the current frame for free.
+
 The input Data folder is never modified: the result goes to a new folder.
 Files other than the chosen archives are copied unchanged.
 
@@ -28,11 +33,13 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 
 HEADER_BYTES = 532
 ENTRY_BYTES = 280
 STATE_OK = 0
 OGG_MAGIC = b"OggS"
+FLAC_MAGIC = b"fLaC"
 
 DEFAULT_ARCHIVES = ["speech", "npc_speech", "music"]
 
@@ -153,13 +160,40 @@ def to_vorbis(wav, quality, mono):
     return ogg
 
 
+def to_flac(wav):
+    """Encode WAV bytes to FLAC bytes (lossless). Returns None if encoding fails.
+
+    Written to a real file, not a pipe: only then can ffmpeg go back and fill in
+    the SEEKTABLE and the total length in STREAMINFO. The engine re-seeks the
+    decoder before every ring-buffer refill; with a seek table that is cheap,
+    while Vorbis (stb_vorbis push mode in miniaudio) re-decodes from the start
+    of the track each time, which makes long music tracks stutter.
+    """
+    fd, path = tempfile.mkstemp(suffix=".flac")
+    os.close(fd)
+    try:
+        res = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                              "-f", "wav", "-i", "pipe:0", "-vn",
+                              "-c:a", "flac", "-compression_level", "8", path],
+                             input=wav, capture_output=True, timeout=300)
+        if res.returncode != 0:
+            return None
+        with open(path, "rb") as f:
+            flac = f.read()
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    finally:
+        os.unlink(path)
+    return flac if flac.startswith(FLAC_MAGIC) else None
+
+
 # ------------------------------------------------------------------------- work
 
 def human(n):
     return f"{n / 1048576:,.1f} MB"
 
 
-def compress_archive(src, dst, quality, force_mono, jobs, music):
+def compress_archive(src, dst, quality, force_mono, jobs, music, flac=False):
     header, entries, blob = read_slf(src)
     payloads = [blob[e["offset"]:e["offset"] + e["length"]] for e in entries]
     todo = [i for i, e in enumerate(entries)
@@ -167,11 +201,14 @@ def compress_archive(src, dst, quality, force_mono, jobs, music):
 
     def work(i):
         wav = payloads[i]
-        if wav[:4] == OGG_MAGIC:            # already converted earlier
+        if wav[:4] in (OGG_MAGIC, FLAC_MAGIC):   # already converted earlier
             return i, None, "already"
-        channels = probe_channels(wav)
-        mono = force_mono or channels == 1
-        ogg = to_vorbis(wav, quality, mono)
+        if flac:
+            ogg = to_flac(wav)
+        else:
+            channels = probe_channels(wav)
+            mono = force_mono or channels == 1
+            ogg = to_vorbis(wav, quality, mono)
         if ogg is None:
             return i, None, "failed"
         if len(ogg) >= len(wav):
@@ -202,8 +239,9 @@ def compress_archive(src, dst, quality, force_mono, jobs, music):
 
     before, after = os.path.getsize(src), os.path.getsize(dst)
     label = "music" if music else "speech/sfx"
-    print(f"  {stats['ok']} converted, {stats['bigger']} kept (Vorbis not smaller), "
-          f"{stats['already']} already Vorbis, {stats['failed']} kept (encoding failed) [{label}]")
+    codec = "FLAC" if flac else "Vorbis"
+    print(f"  {stats['ok']} converted to {codec}, {stats['bigger']} kept ({codec} not smaller), "
+          f"{stats['already']} already compressed, {stats['failed']} kept (encoding failed) [{label}]")
     if failed:
         print("  encoding failed on: " + ", ".join(failed[:10]) + (" ..." if len(failed) > 10 else ""))
     print(f"  {human(before)} -> {human(after)}  ({after / before:.0%})")
@@ -221,8 +259,12 @@ def main():
                          "also possible: sounds,battlesnds,ambient)")
     ap.add_argument("--speech-quality", type=float, default=1,
                     help="Vorbis quality for everything except music, -1..10 (default 1)")
+    ap.add_argument("--music-format", choices=["flac", "vorbis"], default="flac",
+                    help="codec for music.slf (default flac: lossless, about half size, "
+                         "seeks cheaply; vorbis is smaller but long tracks stutter "
+                         "in the engine because every refill re-decodes from the start)")
     ap.add_argument("--music-quality", type=float, default=3,
-                    help="Vorbis quality for music.slf, -1..10 (default 3)")
+                    help="Vorbis quality for music.slf with --music-format vorbis, -1..10 (default 3)")
     ap.add_argument("--mono-speech", action="store_true",
                     help="also downmix stereo files outside music.slf to mono")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4,
@@ -266,7 +308,8 @@ def main():
         print(f"\n{os.path.basename(src)}")
         b, a = compress_archive(src, dst, quality,
                                 force_mono=(args.mono_speech and not music),
-                                jobs=args.jobs, music=music)
+                                jobs=args.jobs, music=music,
+                                flac=(music and args.music_format == "flac"))
         total_before += b
         total_after += a
 
