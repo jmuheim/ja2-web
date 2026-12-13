@@ -1251,6 +1251,7 @@ var _restarting = false;
 function restartGame(reason){
   if (_restarting) return;
   _restarting = true;
+  try { localStorage.setItem('ja2_last_exit', reason); } catch(e){}
   try { FS.syncfs(false, function(){ doReload(); }); } catch(e){ doReload(); }
   function doReload(){
     try {
@@ -1297,7 +1298,7 @@ setInterval(window.__ja2Sync, 15000);
 document.addEventListener('visibilitychange', function(){
   if (document.visibilityState === 'hidden') window.__ja2Sync();
 });
-addEventListener('pagehide', function(){ window.__ja2Sync(); });
+addEventListener('pagehide', function(){ window.__ja2Sync(); try { localStorage.removeItem('ja2_alive'); } catch(e){} });
 
 // Web Audio needs a user gesture to start. Audio here is owned by SDL2's
 // emscripten driver (miniaudio is used only as a codec, with MA_NO_DEVICE_IO),
@@ -1397,7 +1398,12 @@ function startPump(){
 
 // The game calls Module.onGameReady from MainLoop() once init succeeded;
 // only then is it safe to pump. If main() bails early we show its error.
-Module.onGameReady = function(){ window.__ja2Booted = true; startPump(); layoutCanvas(); };
+// ja2_alive stays set while the game runs and is cleared on pagehide. Still set at the next boot means
+// the page died without unloading - on iPadOS usually the tab being killed for using too much memory.
+Module.onGameReady = function(){
+  window.__ja2Booted = true; startPump(); layoutCanvas();
+  try { localStorage.setItem('ja2_alive', String(Date.now())); } catch(e){}
+};
 </script>
 <script>
 // Data source depends on how the chooser (launcher.html) sent us here:
@@ -1433,6 +1439,12 @@ Module.onGameReady = function(){ window.__ja2Booted = true; startPump(); layoutC
     var el = document.getElementById('ld-ver');
     function when(d){ return d.toLocaleString('de-CH', { dateStyle:'short', timeStyle:'short' }); }
     var parts = ['Seite ' + when(new Date(document.lastModified)), 'Engine ' + __ENGINE_VER.slice(0, 8)];
+    try {
+      var exitReason = localStorage.getItem('ja2_last_exit'), alive = localStorage.getItem('ja2_alive');
+      if (exitReason) parts.unshift('Letzte Sitzung: Spiel beendet (' + exitReason + ')');
+      else if (alive) parts.unshift('Letzte Sitzung: ABGESTÜRZT (vermutlich Speicher)');
+      localStorage.removeItem('ja2_last_exit'); localStorage.removeItem('ja2_alive');
+    } catch(e){}
     function render(){ if (el) el.textContent = parts.concat(window.__ja2SaveNote || []).join(' · ') + ' · ↻ neu laden'; }
     window.__ja2VerRender = render;
     render();
