@@ -101,6 +101,7 @@ class H(http.server.SimpleHTTPRequestHandler):
                     self.send_header('Content-Range', 'bytes %d-%d/%d' % (start, end, size))
                     self.send_header('Content-Length', str(end - start + 1))
                     self.send_header('Accept-Ranges', 'bytes')
+                    self.send_header('Last-Modified', self.date_time_string(int(os.path.getmtime(path))))
                     self.end_headers()
                     # SimpleHTTPRequestHandler.copyfile would send to EOF; wrap to the range length
                     class _Ranged:

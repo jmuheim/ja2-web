@@ -4,7 +4,10 @@
 //  • ja2-gamedata.{js,data} the game data pair. Cached together and versioned by the .data's
 //                          Content-Length + Last-Modified: when the server is reachable and has a
 //                          different package, both are dropped and fetched again; when it is not
-//                          reachable, the cached pair is used.
+//                          reachable, the cached pair is used. The .data is fetched and cached in
+//                          32 MB Range parts, streamed to the page as they arrive: only one part is
+//                          ever held here (WebKit buffers a whole body on cache.put), and an
+//                          interrupted download resumes at the first missing part.
 //  • everything else       network-first with a short timeout, cache as fallback (pages, settings).
 //
 // Responses are re-wrapped without Content-Encoding/-Length (server.py serves .gz siblings), and
@@ -12,12 +15,15 @@
 // index.html?nosw unregisters this worker and deletes its caches.
 
 const SHELL = 'ja2-shell-v1';
-const DATA = 'ja2-data-v1';
+const DATA = 'ja2-data-v2';
 const SHELL_FILES = ['index.html', 'settings.html', 'manifest.webmanifest'];
 const DATA_JS = new URL('ja2-gamedata.js', self.registration.scope).href;
 const DATA_BIN = new URL('ja2-gamedata.data', self.registration.scope).href;
 const DATA_VER = new URL('ja2-gamedata.version', self.registration.scope).href;
 const TIMEOUT_MS = 4000;
+const NAV_TIMEOUT_MS = 10000;   // page loads: a waking Tailscale tunnel can take several seconds
+const PART = 32 * 1024 * 1024;
+const PART_TRIES = 3;
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -63,9 +69,9 @@ async function rewrap(res, body) {
                       { status: res.status, statusText: res.statusText, headers });
 }
 
-function fetchWithTimeout(input, init) {
+function fetchWithTimeout(input, init, ms) {
   const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  const t = setTimeout(() => ctl.abort(), ms || TIMEOUT_MS);
   return fetch(input, Object.assign({ signal: ctl.signal }, init)).finally(() => clearTimeout(t));
 }
 
@@ -83,7 +89,7 @@ async function cacheFirst(req, key) {
 async function networkFirst(req, key) {
   const cache = await caches.open(SHELL);
   try {
-    const res = await fetchWithTimeout(req.url, { cache: 'no-store' });
+    const res = await fetchWithTimeout(req.url, { cache: 'no-store' }, req.mode === 'navigate' ? NAV_TIMEOUT_MS : TIMEOUT_MS);
     if (!res.ok) return res;
     const copy = await rewrap(res);
     await cache.put(key, copy.clone());
@@ -117,9 +123,9 @@ async function dataLoader(req) {
   if (serverVer === null || serverVer === cachedVer) {
     if (cachedJs) return cachedJs;
   } else {
-    await cache.delete(DATA_BIN);                    // new package on the server
-    await cache.delete(DATA_VER);
+    await cache.delete(DATA_VER);                    // new package on the server (or none complete)
     await cache.delete(DATA_JS);
+    await deleteParts(cache, serverVer);             // keep parts of the current one: resume
   }
   const res = await fetch(req.url, { cache: 'no-store' });
   if (!res.ok) return res;
@@ -128,23 +134,101 @@ async function dataLoader(req) {
   return copy;
 }
 
-// Stream the big package to the page and to the cache at the same time (no extra copy in memory).
-// The version is written only once the whole package is stored, so an aborted download is retried.
+function partKey(ver, i) {
+  return DATA_BIN + '?v=' + encodeURIComponent(ver) + '&part=' + i;
+}
+
+// Remove cached parts of every package version except `keep`.
+async function deleteParts(cache, keep) {
+  for (const req of await cache.keys()) {
+    const u = new URL(req.url);
+    if (u.origin + u.pathname === DATA_BIN && u.searchParams.get('v') !== keep) await cache.delete(req);
+  }
+}
+
+// Download part i, handing each network chunk to `emit` as it arrives (smooth progress on the
+// page) and returning all chunks for the cache once the part is complete. A retry resumes at the
+// first byte not yet received, since the page already has everything before it.
+async function fetchPart(ver, total, i, emit) {
+  const start = i * PART, end = Math.min(total, start + PART) - 1;
+  const lastMod = ver.slice(ver.indexOf('|') + 1);
+  const chunks = [];
+  let got = 0, err;
+  for (let t = 0; t < PART_TRIES; t++) {
+    try {
+      const res = await fetch(DATA_BIN, { headers: { Range: 'bytes=' + (start + got) + '-' + end }, cache: 'no-store' });
+      if (res.status !== 206) throw new Error('part ' + i + ': HTTP ' + res.status);
+      const lm = res.headers.get('last-modified');
+      if ((lm && lm !== lastMod) || !(res.headers.get('content-range') || '').endsWith('/' + total))
+        throw new Error('package changed on the server during download - reload');
+      const reader = res.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (got + value.byteLength > end - start + 1) throw new Error('part ' + i + ': too long');
+        chunks.push(value);
+        got += value.byteLength;
+        emit(value);
+      }
+      if (got !== end - start + 1) throw new Error('part ' + i + ': short read');
+      return chunks;
+    } catch (e) {
+      err = e;
+      if (/changed on the server|too long/.test(e.message)) break;
+      await new Promise((r) => setTimeout(r, 1000 * (t + 1)));
+    }
+  }
+  throw err;
+}
+
+// Serve the package as one stream assembled from cached parts, fetching missing ones on the way.
 async function dataPackage(req, event) {
   const cache = await caches.open(DATA);
-  const hit = await cache.match(DATA_BIN);
-  if (hit) return hit;
-  const res = await fetch(req.url, { cache: 'no-store' });
-  if (!res.ok || !res.body) return res;
-  const [toPage, toCache] = res.body.tee();
-  const ver = versionOf(res);
-  event.waitUntil((async () => {
-    try {
-      await cache.put(DATA_BIN, await rewrap(res, toCache));
-      await cache.put(DATA_VER, new Response(ver));
-    } catch (e) {
-      await cache.delete(DATA_BIN);
-    }
-  })());
-  return rewrap(res, toPage);
+  const verRes = await cache.match(DATA_VER);
+  let ver = verRes ? await verRes.text() : null;     // set only once every part is cached
+  if (!ver) {
+    let head;
+    try { head = await fetchWithTimeout(DATA_BIN, { method: 'HEAD', cache: 'no-store' }); }
+    catch (e) { return new Response('ja2-gamedata.data: offline and not cached yet', { status: 503 }); }
+    if (!head.ok) return head;
+    ver = versionOf(head);
+  }
+  const total = +ver.slice(0, ver.indexOf('|'));
+  if (!total) return fetch(req.url, { cache: 'no-store' });   // no size known: plain download
+  const parts = Math.ceil(total / PART);
+  let i = 0, finish;
+  event.waitUntil(new Promise((r) => { finish = r; }));   // keep the worker alive while streaming
+
+  const body = new ReadableStream({
+    async pull(ctl) {
+      try {
+        const key = partKey(ver, i);
+        const hit = await cache.match(key);
+        if (hit) ctl.enqueue(new Uint8Array(await hit.arrayBuffer()));
+        else {
+          const chunks = await fetchPart(ver, total, i, (c) => ctl.enqueue(c));
+          await cache.put(key, new Response(new Blob(chunks)));
+        }
+        if (++i === parts) {
+          await cache.put(DATA_VER, new Response(ver));
+          await deleteParts(cache, ver);
+          await cache.delete(DATA_BIN);                // single-entry layout of older versions
+          ctl.close();
+          finish();
+        }
+      } catch (e) {
+        console.warn('[sw] ja2-gamedata.data:', e);
+        ctl.error(e);
+        finish();
+      }
+    },
+    cancel() { finish(); },
+  }, { highWaterMark: 0 });
+
+  const headers = new Headers({
+    'Content-Type': 'application/octet-stream',
+    'Content-Length': String(total),
+    'Cross-Origin-Resource-Policy': 'cross-origin',
+  });
+  return new Response(body, { status: 200, headers });
 }

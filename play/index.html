@@ -44,6 +44,7 @@
     animation:ldEmber 9s ease-in-out infinite}
   @keyframes ldEmber{0%,100%{opacity:.82}50%{opacity:1}}
   #status .ld-inner{position:relative;width:100%;max-width:460px}
+  #status .ld-ver{pointer-events:auto;margin-top:28px;font-size:10.5px;line-height:1.6;color:rgba(255,255,255,.38);font-variant-numeric:tabular-nums}
   #status .ld-glyph{width:54px;height:54px;margin:0 auto 24px;color:#c9a54a;animation:ldSpin 6s linear infinite}
   #status .ld-glyph svg{width:100%;height:100%;display:block}
   @keyframes ldSpin{to{transform:rotate(360deg)}}
@@ -251,6 +252,7 @@
     <div class="ld-status" id="ld-status">Deploying to Arulco…</div>
     <div class="ld-bar"><div class="ld-fill" id="ld-fill"></div></div>
     <div class="sub" id="substatus"></div>
+    <div class="ld-ver" id="ld-ver"></div>
   </div>
 </div>
 <div id="fps"></div>
@@ -1359,9 +1361,34 @@ Module.onGameReady = function(){ window.__ja2Booted = true; startPump(); layoutC
   // Hosted data only: sw.js caches the engine and the data package so later starts (and starts
   // without network) skip the download. Wait until it controls this page before the big fetch,
   // otherwise the first visit downloads uncached. ?nosw removes the worker and its caches.
+  // Version line on the loading screen: which page, engine, worker generation and cached data
+  // package are live - so a stale cache is visible on the iPad without the Web Inspector.
+  function showVersionInfo(sw){
+    var el = document.getElementById('ld-ver');
+    function when(d){ return d.toLocaleString('de-CH', { dateStyle:'short', timeStyle:'short' }); }
+    var parts = ['Seite ' + when(new Date(document.lastModified)), 'Engine ' + __ENGINE_VER.slice(0, 8)];
+    function render(){ if (el) el.textContent = parts.join(' · ') + ' · ↻ neu laden'; }
+    render();
+    // A home-screen web app has no reload button: tapping the line reloads (page comes network-first).
+    if (el){ el.style.cursor = 'pointer'; el.addEventListener('click', function(){ location.reload(); }); }
+    if (!sw || !window.caches) return;
+    caches.keys().then(function(keys){
+      console.log('[sw] controller:', !!sw.controller, 'caches:', keys.join(', ') || '-');
+      var gen = keys.map(function(k){ var m = k.match(/^ja2-data-(v\d+)$/); return m && m[1]; }).filter(Boolean)[0];
+      parts.push('SW ' + (sw.controller ? (gen || 'aktiv') : 'inaktiv'));
+      render();
+      return caches.match('ja2-gamedata.version');
+    }).then(function(r){ return r ? r.text() : null; }).then(function(v){
+      if (v){
+        var i = v.indexOf('|'), mb = Math.round(+v.slice(0, i) / 1048576), lm = new Date(v.slice(i + 1));
+        parts.push('Daten ' + mb + ' MB vom ' + (isNaN(lm) ? '?' : when(lm)) + ' · offline bereit');
+      } else parts.push('Daten nicht gespeichert');
+      render();
+    }).catch(function(){});
+  }
   function withOfflineCache(go){
     var sw = navigator.serviceWorker;
-    if (!sw || !window.isSecureContext) return go();
+    if (!sw || !window.isSecureContext){ showVersionInfo(null); return go(); }
     if (/[?&]nosw\b/.test(s)){
       sw.getRegistrations().then(function(rs){ return Promise.all(rs.map(function(r){ return r.unregister(); })); })
         .then(function(){ return caches.keys(); })
@@ -1370,7 +1397,14 @@ Module.onGameReady = function(){ window.__ja2Booted = true; startPump(); layoutC
         .then(function(){ console.log('[sw] removed'); go(); });
       return;
     }
-    var done = false, start = function(){ if (!done){ done = true; go(); } };
+    var done = false, start = function(){
+      if (done) return;
+      done = true;
+      // Shows which worker generation is live (sw.js bumps the cache names); the iPad's Web Inspector
+      // console prints this even though it can't run commands while the game loop runs.
+      showVersionInfo(sw);
+      go();
+    };
     if (sw.controller) start();
     else { sw.addEventListener('controllerchange', start); setTimeout(start, 5000); }
     sw.register('sw.js').catch(function(e){ console.warn('[sw] register failed', e); start(); });
