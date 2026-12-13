@@ -1041,11 +1041,11 @@ async function mirrorSavesToCloud(){
   if (__cloudAgain){ __cloudAgain=false; mirrorSavesToCloud(); }
 }
 
-// --- Content-versioned engine path. The build stamps __ENGINE_VERSION__ with a hash of ja2.wasm and
+// --- Content-versioned engine path. The build stamps 657728f4e689 with a hash of ja2.wasm and
 // moves ja2.{js,wasm,data} into e/<hash>/, so every build's engine files live at a UNIQUE path.
 // Cloudflare therefore can NEVER serve a mismatched mix of two builds' files (a mismatched loader/wasm
 // pair calls unlinked function pointers → "null function" at boot). Unstamped (local/git) → flat paths.
-var __ENGINE_VER = "__ENGINE_VERSION__";
+var __ENGINE_VER = "657728f4e689";
 var __ENGINE_DIR = (__ENGINE_VER.charAt(0) === "_") ? "" : ("e/" + __ENGINE_VER + "/");
 var Module = {
   // ja2.wasm, ja2.data AND the pthread-worker ja2.js resolve through locateFile → versioned dir.
@@ -1118,6 +1118,24 @@ var Module = {
         if (!cfg.scaling || cfg.scaling === 'PERFECT') cfg.scaling = 'LINEAR';
         FS.writeFile('/userdata/.ja2/ja2.json', JSON.stringify(cfg, null, 2));
         console.log('ja2 start:', cfg.game_dir, cfg.res, cfg.resversion || 'ENGLISH');
+        // ?import: copy savegames served next to index.html into IDBFS (one-shot, e.g. Mac -> iPad).
+        if (/[?&]import\b/.test(location.search)){
+          try { FS.mkdirTree(__JA2_SAVES); } catch(e){}
+          var imp = ['2026-12-13t13-32-51z-mud1.sav','Auto01.sav','Auto02.sav','mercprofile.Mud'], got = 0;
+          for (var k=0;k<imp.length;k++){
+            try {
+              var ir = await fetch(imp[k], { cache:'no-store' });
+              if (!ir.ok) throw new Error('HTTP '+ir.status);
+              FS.writeFile(__JA2_SAVES+'/'+imp[k], new Uint8Array(await ir.arrayBuffer()));
+              var lm = Date.parse(ir.headers.get('last-modified'));
+              if (lm) FS.utime(__JA2_SAVES+'/'+imp[k], lm, lm);
+              got++;
+            } catch(e){ console.warn('[import] '+imp[k]+' failed', e); }
+          }
+          await new Promise(function(res){ FS.syncfs(false, function(err){ if (err) console.warn('[import] syncfs', err); res(); }); });
+          console.log('[import] '+got+'/'+imp.length+' files ->', __JA2_SAVES);
+          try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])import\b(=[^&]*)?&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch(e){}
+        }
         removeRunDependency('idbfs-restore');
       })();
     });
