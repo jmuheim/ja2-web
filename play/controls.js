@@ -45,8 +45,7 @@
     canvas.dispatchEvent(new MouseEvent(type, { bubbles:true, cancelable:true, view:window,
       clientX:x, clientY:y, screenX:x, screenY:y, button:button || 0, buttons:buttons, shiftKey:button === 1 }));
   }
-  var KEYS = { Shift:[16, 'ShiftLeft'], ArrowLeft:[37, 'ArrowLeft'], ArrowUp:[38, 'ArrowUp'],
-               ArrowRight:[39, 'ArrowRight'], ArrowDown:[40, 'ArrowDown'] };
+  var KEYS = { Shift:[16, 'ShiftLeft'] };
   var keysDown = new Set();
   function keyEvent(type, key){
     if (type === 'keydown') keysDown.add(key); else keysDown.delete(key);
@@ -80,7 +79,9 @@
   // creep vertically.
   var pan = (function(){
     var QX = 40, QY = 20;       // framebuffer px per pointer step sent to the engine
+    var PRESS_GAP_MS = 35;      // ≥ 2 frames at 60 fps
     var p = null;               // {x0, y0: start; vx, vy: wanted pointer (CSS px); down}
+    var shiftUp = null;         // pending Shift release after end(); a begin() right after keeps it
 
     function send(type){
       var r = canvas.getBoundingClientRect(), k = r.width ? canvas.width / r.width : 1;
@@ -92,19 +93,21 @@
       if (!p) return;
       if (p.down) send('mouseup');
       p = null;
-      later(function(){ keyEvent('keyup', 'Shift'); }, STEP_MS);
+      shiftUp = later(function(){ shiftUp = null; keyEvent('keyup', 'Shift'); }, STEP_MS);
     }
     cleanups.push(function(){ if (p && p.down) send('mouseup'); p = null; });   // Shift: keysDown cleanup
     return {
-      // The first move() that the engine takes as movement must come a frame after the press
-      // (PAN_MODE starts then and records its first pointer position): see READY_MS.
-      READY_MS: STEP_MS + 120,
+      QX: QX, QY: QY,
+      // Hover, then press a couple of frames later (the engine needs a frame on the new spot to be in
+      // move mode, else the press doesn't pan); the frame that takes the press enters PAN_MODE and
+      // records its first pointer position, so movement counts from READY_MS on.
+      READY_MS: 2 * PRESS_GAP_MS + 10,
       begin: function(x, y){
         if (p) return;
         p = { x0:x, y0:y, vx:x, vy:y, down:false };
-        keyEvent('keydown', 'Shift');
+        if (shiftUp){ cancel(shiftUp); shiftUp = null; } else keyEvent('keydown', 'Shift');
         send('mousemove');
-        later(function(){ if (p){ p.down = true; send('mousedown'); } }, STEP_MS);
+        later(function(){ if (p){ p.down = true; send('mousedown'); } }, PRESS_GAP_MS);
       },
       move: function(x, y){ if (!p) return; p.vx = x; p.vy = y; if (p.down) send('mousemove'); },
       end: end,
@@ -112,23 +115,74 @@
     };
   })();
 
-  // Scroll the map by (dx, dy) CSS px of content movement: pan from the middle, then let go once
-  // the engine has scrolled. steps > 1 moves in parts, so that near a map edge it still gets as far
-  // as it can (the engine refuses a whole scroll step that would leave the map).
-  function scrollBy(dx, dy, steps){
-    var b = battlefield(), i = 0;
-    pan.begin(b.cx, b.cy);
-    later(function step(){
-      i++;
-      pan.move(b.cx + dx * i / steps, b.cy + dy * i / steps);
-      if (i < steps) later(step, 30);
-      else later(pan.end, 260);
-    }, pan.READY_MS);
-  }
+  // Scroll the map by an amount of content movement (CSS px) through pan: one smallest clean step
+  // (pan.QX/QY) per engine frame, then let go once the engine has caught up. In steps, the way shows
+  // instead of a jump, and near a map edge it gets as far as it can - the engine refuses a whole
+  // scroll step that would leave the map, so one big step there did nothing. More can be added while
+  // it runs (repeated arrow taps); when the pointer runs out of battlefield it lets go and carries on
+  // from the far side.
+  var scroller = (function(){
+    var STEP = 20;              // ms ≈ an engine frame: a step every frame keeps its scroll inertia
+    var SETTLE_MS = 200;        // after the last step, before letting go
+    var MARGIN = 12;            // px the pointer keeps from the battlefield's edge
+    var job = null;             // {sx, sy: pan start; x, y: offset sent; tx, ty: offset wanted; ready, ticking, endTimer}
+
+    function fits(b, x, y){
+      return x >= b.left + MARGIN && x <= b.left + b.width - MARGIN && y >= b.top + MARGIN && y <= b.top + b.height - MARGIN;
+    }
+    // Where the pointer has the most room to travel by (dx, dy).
+    function farSide(b, dx, dy){
+      return { x: dx < 0 ? b.left + b.width - MARGIN : dx > 0 ? b.left + MARGIN : b.cx,
+               y: dy < 0 ? b.top + b.height - MARGIN : dy > 0 ? b.top + MARGIN : b.cy };
+    }
+    function start(sx, sy){
+      job.sx = sx; job.sy = sy; job.x = job.y = 0; job.ready = false;
+      pan.begin(sx, sy);
+      later(function(){ if (job){ job.ready = true; tick(); } }, pan.READY_MS);
+    }
+    function finish(){ pan.end(); job = null; }
+    function tick(){
+      if (!job) return;
+      job.ticking = false;
+      var b = battlefield(), k = b.width ? canvas.width / b.width : 1;
+      var ex = job.tx - job.x, ey = job.ty - job.y;
+      var n = Math.max(Math.abs(ex) * k / pan.QX, Math.abs(ey) * k / pan.QY);   // steps still to go
+      if (n < 0.5){ job.endTimer = later(finish, SETTLE_MS); return; }
+      var mx = ex / Math.max(1, n), my = ey / Math.max(1, n);                    // straight toward it
+      if (!fits(b, job.sx + job.x + mx, job.sy + job.y + my)){
+        job.tx = ex; job.ty = ey;
+        pan.end();
+        var f = farSide(b, ex, ey);
+        start(f.x, f.y);
+        return;
+      }
+      job.x += mx; job.y += my;
+      pan.move(job.sx + job.x, job.sy + job.y);
+      job.ticking = true;
+      later(tick, STEP);
+    }
+    return {
+      STEP: STEP,
+      // (sx, sy): where the pointer starts; by default the side with the most room.
+      add: function(dx, dy, sx, sy){
+        if (!job){
+          job = { tx:dx, ty:dy };
+          var f = sx === undefined ? farSide(battlefield(), dx, dy) : { x:sx, y:sy };
+          start(f.x, f.y);
+          return;
+        }
+        job.tx += dx; job.ty += dy;
+        if (job.endTimer){ cancel(job.endTimer); job.endTimer = null; }
+        if (job.ready && !job.ticking) tick();
+      },
+      // Stop where it is: drop what is still to go.
+      stop: function(){ if (job){ job.tx = job.x; job.ty = job.y; } },
+      active: function(){ return !!job; }
+    };
+  })();
 
   // Long press: the pressed spot scrolls to the middle; a ring at the finger says the press was taken.
   var jump = (function(){
-    var STEP = 80;              // CSS px per part, see scrollBy
     function ring(x, y){
       var el = add(document.createElement('div'));
       el.className = 'ja2-ring'; el.style.left = x + 'px'; el.style.top = y + 'px';
@@ -137,20 +191,24 @@
     return function(x, y){
       var b = battlefield(), dx = b.cx - x, dy = b.cy - y;
       ring(x, y);
-      scrollBy(dx, dy, Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / STEP)));
+      scroller.add(dx, dy, x, y);
     };
   })();
 
-  // Arrow pad (top right). Holding an arrow holds the arrow key: the engine's own keyboard scroll,
-  // 40/20 px per step at the default scroll speed. It only starts after up to 200 ms (STARTSCROLL),
-  // so a short tap instead scrolls a quarter of the view in one go.
+  // Arrow pad (top right), through the scroller: pressing starts at once with a quarter of the view
+  // (so a tap moves exactly that much), holding keeps feeding it one step per frame, letting go
+  // after a hold stops right there. The engine's own keyboard scroll (arrow keys) would keep a
+  // multi-selection, but it starts only on its next 200 ms STARTSCROLL tick and then runs as many
+  // steps as frames fit into the press - taps came out uneven and sometimes did nothing.
   var pad = (function(){
-    var HOLD_MS = 220;
+    var TAP_MS = 180;           // shorter presses are taps: their quarter view runs to the end
+    var QUARTER = 0.25;
+    var DIR = { ArrowLeft:[1, 0], ArrowRight:[-1, 0], ArrowUp:[0, 1], ArrowDown:[0, -1] };   // content moves
     var el = add(document.createElement('div'));
     el.id = 'ja2-pad'; el.hidden = true;
     var CHEVRON = { ArrowUp:'M6 15l6-6 6 6', ArrowDown:'M6 9l6 6 6-6', ArrowLeft:'M15 6l-6 6 6 6', ArrowRight:'M9 6l6 6-6 6' };
     var LABEL = { ArrowUp:'Karte nach oben', ArrowDown:'Karte nach unten', ArrowLeft:'Karte nach links', ArrowRight:'Karte nach rechts' };
-    var held = {};              // key → {id, timer, holding}
+    var held = {};              // key → {id, t0, timer}
     Object.keys(CHEVRON).forEach(function(key){
       var b = document.createElement('button');
       b.type = 'button'; b.dataset.key = key; b.setAttribute('aria-label', LABEL[key]); b.title = LABEL[key];
@@ -158,25 +216,25 @@
       el.appendChild(b);
     });
     function button(key){ return el.querySelector('[data-key=' + key + ']'); }
-    function press(key, id){
-      if (held[key] || pan.active()) return;
+    function press(key, id, t0){
+      if (held[key]) return;
+      var d = DIR[key], b = battlefield();
       button(key).classList.add('on');
-      held[key] = { id:id, holding:false, timer:later(function(){
-        held[key].holding = true; keyEvent('keydown', key);
-      }, HOLD_MS) };
+      scroller.add(d[0] * b.width * QUARTER, d[1] * b.height * QUARTER);
+      held[key] = { id:id, t0:t0, timer:later(function feed(){
+        if (!held[key]) return;
+        var r = battlefield(), k = r.width ? canvas.width / r.width : 1;
+        scroller.add(d[0] * pan.QX / k, d[1] * pan.QY / k);   // as much as one step uses up
+        held[key].timer = later(feed, scroller.STEP);
+      }, TAP_MS) };
     }
-    function release(key, quiet){
+    function release(key, t1){
       var h = held[key];
       if (!h) return;
       delete held[key];
       button(key).classList.remove('on');
       cancel(h.timer);
-      if (h.holding){ keyEvent('keyup', key); return; }
-      if (quiet) return;
-      var b = battlefield(), q = 0.25;   // the view moves toward the arrow, so the content the other way
-      var dx = key === 'ArrowLeft' ? b.width * q : key === 'ArrowRight' ? -b.width * q : 0;
-      var dy = key === 'ArrowUp' ? b.height * q : key === 'ArrowDown' ? -b.height * q : 0;
-      if (!pan.active()) scrollBy(dx, dy, 1);
+      if (t1 === undefined || t1 - h.t0 > TAP_MS) scroller.stop();
     }
     function onPadTouch(e){
       // Our own: neither SDL (whatever its listener target) nor a click may follow.
@@ -186,9 +244,11 @@
         var t = e.changedTouches[i];
         if (e.type === 'touchstart'){
           var btn = t.target.closest && t.target.closest('button');
-          if (btn) press(btn.dataset.key, t.identifier);
+          if (btn) press(btn.dataset.key, t.identifier, e.timeStamp);
         } else {
-          Object.keys(held).forEach(function(key){ if (held[key].id === t.identifier) release(key); });
+          Object.keys(held).forEach(function(key){
+            if (held[key].id === t.identifier) release(key, e.type === 'touchend' ? e.timeStamp : undefined);
+          });
         }
       }
     }
@@ -200,7 +260,7 @@
     return {
       update: function(){
         el.hidden = !inBattle();
-        if (el.hidden) Object.keys(held).forEach(function(key){ release(key, true); });
+        if (el.hidden) Object.keys(held).forEach(function(key){ release(key); });
       }
     };
   })();
@@ -309,7 +369,7 @@
           last = null; passAll = true; return;
         }
         swallow(e);
-        if (pan.active()){ g = { mode:'jump', id:t.identifier }; return; }   // map still scrolling
+        if (pan.active() || scroller.active()){ g = { mode:'jump', id:t.identifier }; return; }   // map still scrolling
         if (e.touches.length > 1){ startPan(e.touches); return; }
         var second = !!last && e.timeStamp - last.t <= TAP_MS && near(t.clientX, t.clientY, last.x, last.y, TAP_SLOP);
         g = { mode:'hold', id:t.identifier, start:e, t0:e.timeStamp, x0:t.clientX, y0:t.clientY, x:t.clientX, y:t.clientY,
