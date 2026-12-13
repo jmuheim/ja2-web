@@ -30,6 +30,13 @@
   #wrap{position:relative;width:100vw;height:100vh;overflow:hidden}
   canvas{outline:none;display:block;position:absolute;left:0;top:0;image-rendering:auto}
   #fps{position:fixed;right:8px;top:6px;color:#4a4;font:12px monospace;opacity:.7;display:none}
+  /* Short notices over the game (controls.js reloads, errors). Never takes input. */
+  #toast{position:fixed;z-index:9500;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-8px);
+   max-width:min(560px,calc(100vw - 32px));padding:8px 14px;border-radius:6px;box-sizing:border-box;
+   background:rgba(12,10,8,.85);border:1px solid rgba(198,154,82,.55);color:#f3e2bd;font:13px/1.4 system-ui,sans-serif;
+   text-align:center;pointer-events:none;opacity:0;transition:opacity .2s ease,transform .2s ease}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  #toast.err{border-color:#b5402e;color:#ffd9cf}
   /* --- Themed loading overlay (matches launcher.html: Arulco black + jungle khaki
      + a low blood-red ember). Covers the canvas during download/boot; fades out on
      the engine's first frame. --- */
@@ -38,6 +45,7 @@
     font:16px/1.6 "Trebuchet MS","Gill Sans",-apple-system,"Segoe UI",Roboto,sans-serif;
     transition:opacity .6s ease}
   #status.hide{opacity:0;pointer-events:none}
+  #status.hide .ld-ver{pointer-events:none}  /* else the invisible tap-to-reload line eats clicks on the main menu */
   #status::before{content:'';position:absolute;inset:0;pointer-events:none;
     background:radial-gradient(150% 74% at 50% 134%, rgba(139,26,26,.34), rgba(198,90,46,.06) 34%, transparent 60%),
       radial-gradient(90% 60% at 50% 136%, rgba(201,165,74,.12), transparent 56%);
@@ -142,6 +150,7 @@
 </head>
 <body>
 <div id="wrap"><canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <!-- First-visit Cloud Locker upload wizard. Shows which game files the account still needs, lets
      the player pick their Data folder once, and checks each off after the server verifies the
      uploaded bytes. Hidden unless the locker is empty on a ?src=cloud launch. Mirrors openmw-web. -->
@@ -366,7 +375,67 @@ window.__ja2SetScreen = function(screen){
   var isFull  = isFullFrame(screen);
   window.__ja2Screen = screen;
   if (isFull !== wasFull) layoutCanvas();  // only re-layout on mode change
+  if (window.__ja2Controls) window.__ja2Controls.update();
 };
+
+// Short notice at the top of the screen; kind 'err' is red-edged and stays longer.
+var _toastTimer = 0;
+window.__ja2Toast = function(msg, kind){
+  var el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.toggle('err', kind === 'err');
+  el.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(function(){ el.classList.remove('show'); }, kind === 'err' ? 6000 : 2200);
+};
+
+// Touch controls live in controls.js (its header has the contract). ?dev also watches that file and
+// swaps a changed version in while the game keeps running - no page reload, so no engine restart and
+// no 500 MB data copy. Remembered like ?scale (a home-screen web app starts without the query);
+// ?dev=0 turns it off.
+(function controlsHost(){
+  var dev = false, m = location.search.match(/[?&]dev(?:=(\w+))?(?:&|$)/);
+  if (m){
+    dev = m[1] !== '0';
+    try { if (dev) localStorage.setItem('ja2_dev', '1'); else localStorage.removeItem('ja2_dev'); } catch(e){}
+  } else {
+    try { dev = localStorage.getItem('ja2_dev') === '1'; } catch(e){}
+  }
+  var current = null, busy = true;       // the first poll waits for the initial load
+  function get(){
+    return fetch('controls.js', { cache:'no-store' })
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
+  }
+  function run(text, reloaded){
+    current = text;
+    // Syntax-check first: a broken save must not tear down the version that works.
+    try { new Function(text); }
+    catch(e){ window.__ja2Toast('controls.js: ' + e.message, 'err'); return; }
+    try { if (window.__ja2Controls) window.__ja2Controls.destroy(); } catch(e){ console.warn('[controls] destroy', e); }
+    window.__ja2Controls = null;
+    try {
+      (0, eval)(text + '\n//# sourceURL=controls.js');
+      if (reloaded) window.__ja2Toast('Bedienung neu geladen');
+    } catch(e){
+      console.error('[controls]', e);
+      window.__ja2Toast('controls.js: ' + e.message, 'err');
+    }
+  }
+  get().then(function(t){
+    run(t, false);
+    if (dev) window.__ja2Toast('Dev-Modus: Änderungen an der Bedienung werden live übernommen');
+  }).catch(function(e){ console.warn('[controls] not loaded', e); })
+    .then(function(){ busy = false; });
+  if (dev) setInterval(function(){
+    if (busy || document.hidden) return;
+    busy = true;
+    get().then(function(t){ if (t !== current) run(t, current !== null); })
+         .catch(function(){})
+         .then(function(){ busy = false; });
+  }, 1500);
+})();
+
 
 // Starting internal resolution, written into ja2.json's `res` at boot (JA2 can't
 // change resolution at runtime). layoutCanvas() then presents per-screen.
@@ -1402,6 +1471,7 @@ function startPump(){
 // the page died without unloading - on iPadOS usually the tab being killed for using too much memory.
 Module.onGameReady = function(){
   window.__ja2Booted = true; startPump(); layoutCanvas();
+  if (window.__ja2Controls) window.__ja2Controls.update();
   try { localStorage.setItem('ja2_alive', String(Date.now())); } catch(e){}
 };
 </script>
