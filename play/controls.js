@@ -81,15 +81,21 @@
     '#ja2-pad button svg{width:22px;height:22px;display:block}',
     '#ja2-pad [data-key=ArrowUp]{left:40px;top:0}#ja2-pad [data-key=ArrowDown]{left:40px;top:80px}',
     '#ja2-pad [data-key=ArrowLeft]{left:0;top:40px}#ja2-pad [data-key=ArrowRight]{left:80px;top:40px}',
-    '#ja2-kbd{position:fixed;z-index:50;bottom:calc(env(safe-area-inset-bottom) + 10px);right:calc(env(safe-area-inset-right) + 10px);',
-    ' width:48px;height:48px;padding:0;border-radius:8px;border:1px solid rgba(201,189,160,.35);background:rgba(12,10,8,.6);',
-    ' color:#c9bda0;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none;',
-    ' -webkit-touch-callout:none;transition:background .12s ease,border-color .12s ease,color .12s ease}',
+    // Gold, so it stands out from the game's browns; pulses a few times whenever it appears.
+    '#ja2-kbd{position:fixed;z-index:50;bottom:calc(env(safe-area-inset-bottom) + 12px);right:calc(env(safe-area-inset-right) + 12px);',
+    ' height:56px;padding:0 20px 0 14px;gap:10px;border-radius:10px;border:1px solid #f3e2bd;',
+    ' background:linear-gradient(#dcb56c,#b98a42);color:#1b140c;font:700 17px/1 system-ui,-apple-system,sans-serif;',
+    ' box-shadow:0 4px 14px rgba(0,0,0,.6),0 0 0 0 rgba(220,181,108,.7);animation:ja2-kbd 1.3s ease-out 3;',
+    ' display:flex;align-items:center;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;',
+    ' -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:background .12s ease,color .12s ease}',
+    '@keyframes ja2-kbd{70%{box-shadow:0 4px 14px rgba(0,0,0,.6),0 0 0 14px rgba(220,181,108,0)}',
+    ' 100%{box-shadow:0 4px 14px rgba(0,0,0,.6),0 0 0 0 rgba(220,181,108,0)}}',
     '#ja2-kbd[hidden]{display:none}',
-    '#ja2-kbd.on{background:rgba(198,154,82,.35);border-color:#c69a52;color:#f3e2bd}',
-    '#ja2-kbd svg{width:28px;height:28px;display:block}',
-    // Focusable for iOS (no display:none), invisible, 16 px so focusing doesn't zoom the page.
-    '#ja2-kbd-input{position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;font-size:16px;',
+    '#ja2-kbd.on{background:rgba(12,10,8,.85);color:#f3e2bd;border-color:#dcb56c;animation:none}',   // keyboard up
+    '#ja2-kbd svg{width:30px;height:30px;display:block}',
+    // Focusable for iOS (no display:none, not fully transparent), unseen, 16 px so focusing doesn't
+    // zoom the page.
+    '#ja2-kbd-input{position:fixed;top:0;left:0;width:2px;height:2px;padding:0;border:0;opacity:.01;font-size:16px;',
     ' color:transparent;background:transparent;caret-color:transparent;pointer-events:none}'
   ].join('\n') }), document.head);
 
@@ -309,6 +315,26 @@
     if (canvas) on(window, 'wheel', onWheel, { capture:true, passive:false });
   })();
 
+  // Mouse leaving the page (say, up to the browser's address bar): the engine scrolls the map while
+  // its pointer is within NO_PX_SHOW_EXIT_CURS of the screen edge (ScrollWorld), and SDL's
+  // mouseleave handler moves that pointer to the exit point - right in that band, and no mouse
+  // event follows to take it out again, so the map scrolled on and on. So SDL doesn't get the
+  // mouseleave (stopped on its way down, in the capture phase); the engine's pointer goes to the
+  // nearest spot just inside the band instead.
+  (function edge(){
+    var BAND = 15;              // framebuffer px: NO_PX_SHOW_EXIT_CURS
+    function onLeave(e){
+      if (e.target !== canvas || window.__ja2Screen !== GAME_SCREEN) return;
+      e.stopImmediatePropagation();
+      var r = canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      var mx = (BAND + 2) * r.width / canvas.width, my = (BAND + 2) * r.height / canvas.height;
+      mouseAt('mousemove', e.buttons, Math.max(r.left + mx, Math.min(r.right - mx, e.clientX)),
+                                      Math.max(r.top + my, Math.min(r.bottom - my, e.clientY)));
+    }
+    if (!touch && canvas) on(window, 'mouseleave', onLeave, { capture:true });
+  })();
+
   // Keyboard for the game's text fields (IMP access code and name in the laptop, save names). The
   // engine asks SDL for text input (Text_Input.cc SetEditingStatus → SDL_StartTextInput), but SDL2's
   // emscripten port does nothing with that, so iOS never shows a keyboard - and we can't tell when a
@@ -319,11 +345,14 @@
   var keyboard = (function(){
     var SCREENS = [10, 17];     // LAPTOP_SCREEN, SAVE_LOAD_SCREEN
     var KEEP = ' ';             // the input always holds this, so Backspace has something to delete
-    var btn = add(document.createElement('button'));
-    btn.id = 'ja2-kbd'; btn.type = 'button'; btn.hidden = true;
-    btn.title = 'Tastatur'; btn.setAttribute('aria-label', 'Tastatur einblenden');
+    // A label for the input: a tap on it focuses the input natively, which is what makes iOS show
+    // its keyboard - a focus() from script in the button's touchend didn't.
+    var btn = add(document.createElement('label'));
+    btn.id = 'ja2-kbd'; btn.htmlFor = 'ja2-kbd-input'; btn.hidden = true;
+    btn.setAttribute('role', 'button'); btn.title = 'Tastatur einblenden';
     btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">' +
-      '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 9.5h.01M9 9.5h.01M12 9.5h.01M15 9.5h.01M18 9.5h.01M6 12.5h.01M9 12.5h.01M12 12.5h.01M15 12.5h.01M18 12.5h.01M8 15.5h8"/></svg>';
+      '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 9.5h.01M9 9.5h.01M12 9.5h.01M15 9.5h.01M18 9.5h.01M6 12.5h.01M9 12.5h.01M12 12.5h.01M15 12.5h.01M18 12.5h.01M8 15.5h8"/></svg>' +
+      '<span>Tastatur</span>';
     var input = add(document.createElement('input'));
     input.id = 'ja2-kbd-input'; input.type = 'text'; input.value = KEEP; input.tabIndex = -1;
     ['autocomplete', 'autocorrect', 'autocapitalize'].forEach(function(a){ input.setAttribute(a, 'off'); });
@@ -371,17 +400,16 @@
     on(input, 'focus', function(){ btn.classList.add('on'); reset(); });
     on(input, 'blur', function(){ btn.classList.remove('on'); });
 
-    // The tap's touchend is a user gesture, so iOS lets focus() bring up the keyboard.
-    function onBtnTouch(e){
-      e.preventDefault(); e.stopPropagation();
-      if (e.type !== 'touchend') return;
-      if (document.activeElement === input) input.blur(); else input.focus();
-    }
-    if (touch){
-      ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function(type){
-        on(btn, type, onBtnTouch, { passive:false });
-      });
-    }
+    // Tap: the label's click focuses the input (and the focus() here, in the same user gesture,
+    // backs that up). Tapped while the keyboard is up: it goes away.
+    var wasOpen = false;
+    on(btn, 'pointerdown', function(){ wasOpen = document.activeElement === input; });
+    on(btn, 'mouseup', function(e){ e.stopPropagation(); });   // SDL listens on document: not a game click
+    on(btn, 'click', function(e){
+      e.stopPropagation();
+      if (wasOpen){ e.preventDefault(); input.blur(); wasOpen = false; return; }
+      if (document.activeElement !== input) input.focus();
+    });
     cleanups.push(function(){ input.blur(); });
     return {
       update: function(){
