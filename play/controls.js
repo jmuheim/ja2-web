@@ -22,6 +22,12 @@
     var id = setTimeout(function(){ timers.delete(id); if (!dead) fn(); }, ms);
     timers.add(id);
   }
+  // Synthetic mouse event on the canvas: SDL's emscripten handlers take it like a real mouse, and
+  // the engine then runs its mouse code path (gfIsUsingTouch off until the next real touch).
+  function mouseAt(type, buttons, x, y){
+    canvas.dispatchEvent(new MouseEvent(type, { bubbles:true, cancelable:true, view:window,
+      clientX:x, clientY:y, screenX:x, screenY:y, button:0, buttons:buttons }));
+  }
   function add(el, parent){
     (parent || document.body).appendChild(el);
     cleanups.push(function(){ el.remove(); });
@@ -64,8 +70,7 @@
     }
     function mouse(type, buttons, x, y){
       if (x === undefined){ x = g.x; y = g.y; }
-      canvas.dispatchEvent(new MouseEvent(type, { bubbles:true, cancelable:true, view:window,
-        clientX:x, clientY:y, screenX:x, screenY:y, button:0, buttons:buttons }));
+      mouseAt(type, buttons, x, y);
     }
     function finish(){ mouse('mouseup', 0); g = null; arm(false); }
     function press(){
@@ -114,6 +119,71 @@
       // Don't leave the engine with a left button held down by a half-replayed drag.
       release: function(){ if (g && g.pressed) mouse('mouseup', 0); g = null; }
     };
+  })();
+
+  // Double tap = run. Stracciatella's touch double tap (TacticalViewPortTouchCallbackRT) only
+  // walks, and its "Run" button / the R key stand a crouched merc up. A mouse double click instead
+  // sets fUIMovementFast (Real_Time_Input.cc): standing mercs run, crouched or prone ones keep their
+  // stance, and a multi-selection runs together (HandleMultiSelectionMove). So the second tap of a
+  // double tap on the battlefield is kept from SDL and replayed as a mouse double click; the first
+  // tap still reaches the engine as a touch (select merc / plot the path).
+  // It is a mouse double click everywhere, also in turn-based combat: there it moves at once, and
+  // on an enemy it fires. The bottom panel and the engine's Do/Run/X column are left alone.
+  (function runTool(){
+    var TAP_MS = 600;     // MSYS_DOUBLETAP_DELAY: second touch down within 600 ms of the first
+    var SLOP = 30;        // px: both taps on the same spot (the engine wants the same tile)
+    var STEP_MS = 60;     // ≥ 1 engine frame per button state; the two ups stay < 300 ms apart
+    var PANEL_H = 140;    // framebuffer px: INV_INTERFACE_HEIGHT, the taller of the two bottom panels
+    var last = null;      // last plain tap {t, x, y} - a candidate first tap
+    var cur = null;       // touch being watched {id, t, x, y, moved, second}
+
+    function onBattlefield(x, y){
+      var r = canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return false;
+      var fx = (x - r.left) * canvas.width / r.width, fy = (y - r.top) * canvas.height / r.height;
+      var bottom = canvas.height - PANEL_H;
+      if (fy < 0 || fy >= bottom || fx < 0 || fx >= canvas.width) return false;
+      // Touch_UI.cc stacks up to four 32 px buttons at the viewport's bottom-right corner.
+      return !(fx >= canvas.width - 40 && fy >= bottom - 4 * 32 - 8);
+    }
+    function near(t, p){ return Math.abs(t.clientX - p.x) <= SLOP && Math.abs(t.clientY - p.y) <= SLOP; }
+    function doubleClick(x, y){
+      var steps = [['mousemove', 0], ['mousedown', 1], ['mouseup', 0], ['mousedown', 1], ['mouseup', 0]];
+      (function next(i){
+        mouseAt(steps[i][0], steps[i][1], x, y);
+        if (i + 1 < steps.length) later(function(){ next(i + 1); }, STEP_MS);
+      })(0);
+    }
+    function onTouch(e){
+      if (e.target !== canvas || window.__ja2Screen !== GAME_SCREEN) return;
+      var i, t = null;
+      if (e.type === 'touchstart'){
+        if (e.touches.length > 1){ cur = last = null; return; }   // two fingers: the engine's pan
+        t = e.changedTouches[0];
+        var second = !!last && e.timeStamp - last.t <= TAP_MS && near(t, last);
+        cur = { id:t.identifier, t:e.timeStamp, x:t.clientX, y:t.clientY, moved:false, second:second };
+        last = null;
+        if (second){ e.preventDefault(); e.stopImmediatePropagation(); }
+        return;
+      }
+      if (!cur) return;
+      for (i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === cur.id) t = e.changedTouches[i];
+      if (!t) return;
+      if (cur.second){ e.preventDefault(); e.stopImmediatePropagation(); }
+      if (!near(t, cur)) cur.moved = true;
+      if (e.type === 'touchmove') return;
+      var c = cur; cur = null;                                       // touchend / touchcancel
+      var tap = e.type === 'touchend' && !c.moved;
+      if (c.second){ if (tap) doubleClick(c.x, c.y); return; }
+      if (tap && onBattlefield(c.x, c.y)) last = { t:c.t, x:c.x, y:c.y };
+    }
+
+    // Registered after selectTool: while that is armed it swallows the gesture before we see it.
+    if (touch && canvas){
+      ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function(type){
+        on(window, type, onTouch, { capture:true, passive:false });
+      });
+    }
   })();
 
   window.__ja2Controls = {
