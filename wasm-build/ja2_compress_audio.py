@@ -42,6 +42,7 @@ OGG_MAGIC = b"OggS"
 FLAC_MAGIC = b"fLaC"
 
 DEFAULT_ARCHIVES = ["speech", "npc_speech", "music"]
+SFX_ARCHIVES = {"sounds.slf", "battlesnds.slf", "ambient.slf"}
 
 ENCODER = None   # "ffmpeg" (libvorbis) or "sox", set by check_tools()
 
@@ -238,7 +239,7 @@ def compress_archive(src, dst, quality, force_mono, jobs, music, flac=False):
         assert out_blob[e["offset"]:e["offset"] + e["length"]] == data
 
     before, after = os.path.getsize(src), os.path.getsize(dst)
-    label = "music" if music else "speech/sfx"
+    label = "music" if music else "sfx" if os.path.basename(src).lower() in SFX_ARCHIVES else "speech"
     codec = "FLAC" if flac else "Vorbis"
     print(f"  {stats['ok']} converted to {codec}, {stats['bigger']} kept ({codec} not smaller), "
           f"{stats['already']} already compressed, {stats['failed']} kept (encoding failed) [{label}]")
@@ -258,7 +259,9 @@ def main():
                          f"(default: {','.join(DEFAULT_ARCHIVES)}; "
                          "also possible: sounds,battlesnds,ambient)")
     ap.add_argument("--speech-quality", type=float, default=1,
-                    help="Vorbis quality for everything except music, -1..10 (default 1)")
+                    help="Vorbis quality for speech and other archives, -1..10 (default 1)")
+    ap.add_argument("--sfx-quality", type=float, default=2,
+                    help="Vorbis quality for sounds, battlesnds and ambient, -1..10 (default 2)")
     ap.add_argument("--music-format", choices=["flac", "vorbis"], default="flac",
                     help="codec for music.slf (default flac: lossless, about half size, "
                          "seeks cheaply; vorbis is smaller but long tracks stutter "
@@ -304,7 +307,8 @@ def main():
     for key in sorted(found):
         src, dst = found[key]
         music = key == "music.slf"
-        quality = args.music_quality if music else args.speech_quality
+        quality = (args.music_quality if music else
+                   args.sfx_quality if key in SFX_ARCHIVES else args.speech_quality)
         print(f"\n{os.path.basename(src)}")
         b, a = compress_archive(src, dst, quality,
                                 force_mono=(args.mono_speech and not music),

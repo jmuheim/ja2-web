@@ -1,0 +1,10 @@
+{
+  "name": "Jagged Alliance 2",
+  "short_name": "JA2",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#000000"
+}

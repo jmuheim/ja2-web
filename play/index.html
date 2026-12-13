@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JA2">
 <meta name="description" content="Play Jagged Alliance 2 in your browser - the JA2 Stracciatella engine compiled to WebAssembly. Bring your own JA2 Gold data; nothing is uploaded. Desktop Chrome/Chromium.">
 <link rel="canonical" href="https://ja2.virtastic.app/">
 <meta property="og:type" content="website">
@@ -377,9 +381,20 @@ var DEFAULT_RES = '640x480';
 // Cap the internal resolution so an oversized window doesn't make JA2's per-frame
 // software surface blits expensive. Adjustable.
 var MAX_RES_W = 2560, MAX_RES_H = 1440;
+// ?scale=1.5 renders at window/1.5 and lets the engine upscale, so JA2's fixed-pixel UI gets
+// bigger on tablets. Remembered (a home-screen web app starts without the query); ?scale=1 resets.
+function uiScale(){
+  var m = location.search.match(/[?&]scale=(\d+(?:\.\d+)?)/), s;
+  if (m){ s = +m[1]; try { localStorage.setItem('ja2_scale', String(s)); } catch(e){} }
+  else { try { s = +localStorage.getItem('ja2_scale'); } catch(e){} }
+  return (s > 1) ? s : 1;
+}
 function windowRes(){
   var vw = window.innerWidth, vh = window.innerHeight;
   if (!vw || !vh) return DEFAULT_RES;                        // 0x0 (headless) → safe default
+  // Never below 640x480: shrink the factor instead, so the aspect ratio still matches the window.
+  var s = Math.min(uiScale(), vw / 640, vh / 480);
+  if (s > 1){ vw = Math.round(vw / s); vh = Math.round(vh / s); }
   vw = Math.max(640, Math.min(MAX_RES_W, vw));
   vh = Math.max(480, Math.min(MAX_RES_H, vh));
   return (vw - vw % 2) + 'x' + (vh - vh % 2);
@@ -1330,15 +1345,36 @@ Module.onGameReady = function(){ window.__ja2Booted = true; startPump(); layoutC
   function load(src, cb, errCb){ var s=document.createElement('script'); s.src=src; if(cb) s.onload=cb; if(errCb) s.onerror=errCb; document.body.appendChild(s); }
   var s = location.search;
   if (/[?&]src=(local|cloud)\b/.test(s)) load(__ENGINE_DIR + 'ja2.js');   // mounted in preRun
-  else load('ja2-gamedata.js', function(){ load(__ENGINE_DIR + 'ja2.js'); }, // default → full bundled sample
-    function(){
-      // Production is upload-only: no bundled data package is deployed, so any
-      // non-src=local entry can't boot. Send the visitor to the chooser instead
-      // of hanging forever on the loading screen.
-      var el = document.getElementById('ld-status');
-      if (el) el.textContent = 'No bundled game data here - taking you to the chooser…';
-      setTimeout(function(){ location.href = 'launcher.html'; }, 1800);
-    });
+  else withOfflineCache(function(){
+    load('ja2-gamedata.js', function(){ load(__ENGINE_DIR + 'ja2.js'); }, // default → full bundled sample
+      function(){
+        // Production is upload-only: no bundled data package is deployed, so any
+        // non-src=local entry can't boot. Send the visitor to the chooser instead
+        // of hanging forever on the loading screen.
+        var el = document.getElementById('ld-status');
+        if (el) el.textContent = 'No bundled game data here - taking you to the chooser…';
+        setTimeout(function(){ location.href = 'launcher.html'; }, 1800);
+      });
+  });
+  // Hosted data only: sw.js caches the engine and the data package so later starts (and starts
+  // without network) skip the download. Wait until it controls this page before the big fetch,
+  // otherwise the first visit downloads uncached. ?nosw removes the worker and its caches.
+  function withOfflineCache(go){
+    var sw = navigator.serviceWorker;
+    if (!sw || !window.isSecureContext) return go();
+    if (/[?&]nosw\b/.test(s)){
+      sw.getRegistrations().then(function(rs){ return Promise.all(rs.map(function(r){ return r.unregister(); })); })
+        .then(function(){ return caches.keys(); })
+        .then(function(ks){ return Promise.all(ks.filter(function(k){ return k.indexOf('ja2-') === 0; }).map(function(k){ return caches.delete(k); })); })
+        .catch(function(e){ console.warn('[sw] removal failed', e); })
+        .then(function(){ console.log('[sw] removed'); go(); });
+      return;
+    }
+    var done = false, start = function(){ if (!done){ done = true; go(); } };
+    if (sw.controller) start();
+    else { sw.addEventListener('controllerchange', start); setTimeout(start, 5000); }
+    sw.register('sw.js').catch(function(e){ console.warn('[sw] register failed', e); start(); });
+  }
 })();
 </script>
 </body>
