@@ -11,6 +11,7 @@
   'use strict';
   var GAME_SCREEN = 5;                     // ScreenIDs.h
   var PANEL_H = 140;                       // framebuffer px: INV_INTERFACE_HEIGHT, the taller bottom panel
+  var PANEL_W = 640;                       // framebuffer px: the panel, centred; black beside it
   var STEP_MS = 60;                        // ≥ 1 engine frame per mouse button state (it polls once a frame)
   var touch = navigator.maxTouchPoints > 0;
   var canvas = document.getElementById('canvas');
@@ -39,13 +40,25 @@
     var h = r.height * (canvas.height - PANEL_H) / canvas.height;
     return { left:r.left, top:r.top, width:r.width, height:h, cx:r.left + r.width / 2, cy:r.top + h / 2 };
   }
+  // A point (CSS px) on the battlefield, but not on the engine's Do/Run/X column: Touch_UI.cc stacks
+  // up to four 32 px buttons at the viewport's bottom-right corner.
+  function onBattlefield(x, y){
+    var r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    var fx = (x - r.left) * canvas.width / r.width, fy = (y - r.top) * canvas.height / r.height;
+    var bottom = canvas.height - PANEL_H;
+    if (fy < 0 || fy >= bottom || fx < 0 || fx >= canvas.width) return false;
+    return !(fx >= canvas.width - 40 && fy >= bottom - 4 * 32 - 8);
+  }
   // Synthetic input on the canvas: SDL's emscripten handlers take it like a real mouse/keyboard, and
   // the engine then runs its mouse code path (gfIsUsingTouch off until the next real touch).
   function mouseAt(type, buttons, x, y, button){
     canvas.dispatchEvent(new MouseEvent(type, { bubbles:true, cancelable:true, view:window,
-      clientX:x, clientY:y, screenX:x, screenY:y, button:button || 0, buttons:buttons, shiftKey:button === 1 }));
+      clientX:x, clientY:y, screenX:x, screenY:y, button:button || 0, buttons:buttons }));
   }
-  var KEYS = { Shift:[16, 'ShiftLeft'] };
+  var KEYS = { Shift:[16, 'ShiftLeft'], Backspace:[8, 'Backspace'], Tab:[9, 'Tab'], Enter:[13, 'Enter'],
+               Escape:[27, 'Escape'], End:[35, 'End'], Home:[36, 'Home'], ArrowLeft:[37, 'ArrowLeft'],
+               ArrowUp:[38, 'ArrowUp'], ArrowRight:[39, 'ArrowRight'], ArrowDown:[40, 'ArrowDown'], Delete:[46, 'Delete'] };
   var keysDown = new Set();
   function keyEvent(type, key){
     if (type === 'keydown') keysDown.add(key); else keysDown.delete(key);
@@ -58,7 +71,7 @@
     '.ja2-ring{position:fixed;z-index:41;pointer-events:none;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;',
     ' border:2px solid rgba(243,226,189,.9);box-shadow:0 0 12px rgba(198,154,82,.6);animation:ja2-ring .42s ease-out forwards}',
     '@keyframes ja2-ring{from{transform:scale(.35);opacity:1}to{transform:scale(1.15);opacity:0}}',
-    '#ja2-pad{position:fixed;z-index:50;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 8px);',
+    '#ja2-pad{position:fixed;z-index:50;left:8px;top:8px;transform-origin:0 0;',
     ' width:120px;height:120px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}',
     '#ja2-pad[hidden]{display:none}',
     '#ja2-pad button{position:absolute;width:40px;height:40px;padding:0;border-radius:8px;border:1px solid rgba(201,189,160,.35);',
@@ -67,117 +80,114 @@
     '#ja2-pad button.on{background:rgba(198,154,82,.35);border-color:#c69a52;color:#f3e2bd}',
     '#ja2-pad button svg{width:22px;height:22px;display:block}',
     '#ja2-pad [data-key=ArrowUp]{left:40px;top:0}#ja2-pad [data-key=ArrowDown]{left:40px;top:80px}',
-    '#ja2-pad [data-key=ArrowLeft]{left:0;top:40px}#ja2-pad [data-key=ArrowRight]{left:80px;top:40px}'
+    '#ja2-pad [data-key=ArrowLeft]{left:0;top:40px}#ja2-pad [data-key=ArrowRight]{left:80px;top:40px}',
+    '#ja2-kbd{position:fixed;z-index:50;bottom:calc(env(safe-area-inset-bottom) + 10px);right:calc(env(safe-area-inset-right) + 10px);',
+    ' width:48px;height:48px;padding:0;border-radius:8px;border:1px solid rgba(201,189,160,.35);background:rgba(12,10,8,.6);',
+    ' color:#c9bda0;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none;',
+    ' -webkit-touch-callout:none;transition:background .12s ease,border-color .12s ease,color .12s ease}',
+    '#ja2-kbd[hidden]{display:none}',
+    '#ja2-kbd.on{background:rgba(198,154,82,.35);border-color:#c69a52;color:#f3e2bd}',
+    '#ja2-kbd svg{width:28px;height:28px;display:block}',
+    // Focusable for iOS (no display:none), invisible, 16 px so focusing doesn't zoom the page.
+    '#ja2-kbd-input{position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;font-size:16px;',
+    ' color:transparent;background:transparent;caret-color:transparent;pointer-events:none}'
   ].join('\n') }), document.head);
 
-  // Map panning through the engine's mouse pan: Shift + middle button (TacticalViewPortTouchCallback
-  // RT/TB → PAN_MODE; only from move mode, so not while pointing at an enemy). The engine adds each
-  // frame's pointer movement to an offset (UIHandlePPanMode) and ScrollWorld scrolls whole 20 px
-  // steps of it. The pointer goes to the engine in whole 40 px (horizontal) and 20 px (vertical)
-  // steps only: its iso conversion floors (FromScreenToCellCoordinates), so a 20 px horizontal
-  // scroll lands on a diagonal tile and also moves the view 10 px up - panning sideways used to
-  // creep vertically.
-  var pan = (function(){
-    var QX = 40, QY = 20;       // framebuffer px per pointer step sent to the engine
-    var PRESS_GAP_MS = 35;      // ≥ 2 frames at 60 fps
-    var p = null;               // {x0, y0: start; vx, vy: wanted pointer (CSS px); down}
-    var shiftUp = null;         // pending Shift release after end(); a begin() right after keeps it
-
-    function send(type){
-      var r = canvas.getBoundingClientRect(), k = r.width ? canvas.width / r.width : 1;
-      var x = p.x0 + Math.round((p.vx - p.x0) * k / QX) * QX / k;
-      var y = p.y0 + Math.round((p.vy - p.y0) * k / QY) * QY / k;
-      mouseAt(type, type === 'mouseup' ? 0 : 4, x, y, 1);
-    }
-    function end(){
-      if (!p) return;
-      if (p.down) send('mouseup');
-      p = null;
-      shiftUp = later(function(){ shiftUp = null; keyEvent('keyup', 'Shift'); }, STEP_MS);
-    }
-    cleanups.push(function(){ if (p && p.down) send('mouseup'); p = null; });   // Shift: keysDown cleanup
-    return {
-      QX: QX, QY: QY,
-      // Hover, then press a couple of frames later (the engine needs a frame on the new spot to be in
-      // move mode, else the press doesn't pan); the frame that takes the press enters PAN_MODE and
-      // records its first pointer position, so movement counts from READY_MS on.
-      READY_MS: 2 * PRESS_GAP_MS + 10,
-      begin: function(x, y){
-        if (p) return;
-        p = { x0:x, y0:y, vx:x, vy:y, down:false };
-        if (shiftUp){ cancel(shiftUp); shiftUp = null; } else keyEvent('keydown', 'Shift');
-        send('mousemove');
-        later(function(){ if (p){ p.down = true; send('mousedown'); } }, PRESS_GAP_MS);
-      },
-      move: function(x, y){ if (!p) return; p.vx = x; p.vy = y; if (p.down) send('mousemove'); },
-      end: end,
-      active: function(){ return !!p; }
-    };
-  })();
-
-  // Scroll the map by an amount of content movement (CSS px) through pan: one smallest clean step
-  // (pan.QX/QY) per engine frame, then let go once the engine has caught up. In steps, the way shows
-  // instead of a jump, and near a map edge it gets as far as it can - the engine refuses a whole
-  // scroll step that would leave the map, so one big step there did nothing. More can be added while
-  // it runs (repeated arrow taps); when the pointer runs out of battlefield it lets go and carries on
-  // from the far side.
+  // Map scrolling through the engine's keyboard scroll - the arrow keys, as on a desktop. Its mouse
+  // pan (Shift + middle button) would do too, but that enters PAN_MODE, and Handle_UI.cc drops a
+  // multi-selection in every mode but a few move-like ones; the arrow keys leave the mode alone.
+  // ScrollWorld moves the view one step per game cycle while an arrow key is down - 40 px across or
+  // 20 px up/down, twice that with Shift - but at most every 20 ms (NEXTSCROLL), and the first
+  // cycle of a scroll only clears the interface. The engine doesn't say when it steps, so the
+  // scroller hooks into the page's frame pump (Module._ja2_pump_frame) and works the same counter
+  // out alongside: before each frame it sets the keys for what is still to go and counts the steps
+  // that frame takes. So a tap moves a set amount, taps add up, a jump lands where it should, and
+  // the keys come up at the target. Near a map edge the engine refuses steps; those count anyway,
+  // so it lets go in time.
   var scroller = (function(){
-    var STEP = 20;              // ms ≈ an engine frame: a step every frame keeps its scroll inertia
-    var SETTLE_MS = 200;        // after the last step, before letting go
-    var MARGIN = 12;            // px the pointer keeps from the battlefield's edge
-    var job = null;             // {sx, sy: pan start; x, y: offset sent; tx, ty: offset wanted; ready, ticking, endTimer}
+    var QX = 40, QY = 20;       // framebuffer px per step (ScrollSpeed with gubCurScrollSpeedID 1)
+    var NEXT_MS = 20;           // NEXTSCROLL
+    var CYCLE_MS = 1000 / 144;  // ja2_pump_frame runs a game cycle at most this often
+    var FAST = 4;               // steps still to go from which Shift doubles them (fast adds only)
+    var tx = 0, ty = 0;         // view movement wanted (framebuffer px, right/down positive)
+    var sx = 0, sy = 0;         // steps taken towards it
+    var hold = [0, 0];          // the pad's held direction: keep going that way
+    var quick = false;          // a fast add is under way
+    var down = {};              // keys we hold → true
+    var phase = 0;              // engine: 0 not scrolling, 1 scroll pending (first cycle), 2 scrolling
+    var counter = -Infinity, nextCycle = -Infinity;
+    var orig = null, hooked = null;
 
-    function fits(b, x, y){
-      return x >= b.left + MARGIN && x <= b.left + b.width - MARGIN && y >= b.top + MARGIN && y <= b.top + b.height - MARGIN;
+    function key(name, on){
+      if (!on === !down[name]) return;
+      if (on) down[name] = true; else delete down[name];
+      keyEvent(on ? 'keydown' : 'keyup', name);
     }
-    // Where the pointer has the most room to travel by (dx, dy).
-    function farSide(b, dx, dy){
-      return { x: dx < 0 ? b.left + b.width - MARGIN : dx > 0 ? b.left + MARGIN : b.cx,
-               y: dy < 0 ? b.top + b.height - MARGIN : dy > 0 ? b.top + MARGIN : b.cy };
-    }
-    function start(sx, sy){
-      job.sx = sx; job.sy = sy; job.x = job.y = 0; job.ready = false;
-      pan.begin(sx, sy);
-      later(function(){ if (job){ job.ready = true; tick(); } }, pan.READY_MS);
-    }
-    function finish(){ pan.end(); job = null; }
-    function tick(){
-      if (!job) return;
-      job.ticking = false;
-      var b = battlefield(), k = b.width ? canvas.width / b.width : 1;
-      var ex = job.tx - job.x, ey = job.ty - job.y;
-      var n = Math.max(Math.abs(ex) * k / pan.QX, Math.abs(ey) * k / pan.QY);   // steps still to go
-      if (n < 0.5){ job.endTimer = later(finish, SETTLE_MS); return; }
-      var mx = ex / Math.max(1, n), my = ey / Math.max(1, n);                    // straight toward it
-      if (!fits(b, job.sx + job.x + mx, job.sy + job.y + my)){
-        job.tx = ex; job.ty = ey;
-        pan.end();
-        var f = farSide(b, ex, ey);
-        start(f.x, f.y);
-        return;
+    function left(){ return [Math.round(tx / QX) - sx, Math.round(ty / QY) - sy]; }
+    // Once there, keep only the part smaller than a step.
+    function settle(){ tx -= sx * QX; ty -= sy * QY; sx = sy = 0; quick = false; }
+
+    function frame(){
+      var game = window.__ja2Screen === GAME_SCREEN;
+      if (hold[0] || hold[1]){
+        var h = left();
+        if (hold[0] && h[0] * hold[0] < 2) tx = (sx + 2 * hold[0]) * QX;
+        if (hold[1] && h[1] * hold[1] < 2) ty = (sy + 2 * hold[1]) * QY;
       }
-      job.x += mx; job.y += my;
-      pan.move(job.sx + job.x, job.sy + job.y);
-      job.ticking = true;
-      later(tick, STEP);
+      var r = game ? left() : [0, 0], dx = Math.sign(r[0]), dy = Math.sign(r[1]);
+      var fast = quick && !hold[0] && !hold[1] && Math.max(Math.abs(r[0]), Math.abs(r[1])) >= FAST &&
+                 (!dx || Math.abs(r[0]) >= 2) && (!dy || Math.abs(r[1]) >= 2);
+      key('ArrowLeft', dx < 0); key('ArrowRight', dx > 0); key('ArrowUp', dy < 0); key('ArrowDown', dy > 0);
+      key('Shift', fast);
+      if (!game){ phase = 0; if (!hold[0] && !hold[1]){ tx = ty = sx = sy = 0; quick = false; } return; }
+      if (!dx && !dy) settle();
+
+      // What this frame's game cycle will do (ja2_pump_frame, ScrollWorld, COUNTERDONE).
+      var now = performance.now();
+      if (now < nextCycle) return;
+      nextCycle = now + CYCLE_MS;
+      if (!dx && !dy){ phase = 0; return; }
+      if (now < counter) return;
+      counter = now + NEXT_MS;
+      if (phase === 0){ phase = 1; return; }
+      phase = 2;
+      sx += dx * (fast ? 2 : 1); sy += dy * (fast ? 2 : 1);
     }
+    function hook(){
+      if (hooked) return true;
+      var M = window.Module;
+      if (!M || typeof M._ja2_pump_frame !== 'function') return false;
+      orig = M._ja2_pump_frame;
+      hooked = function(){
+        if (!dead) try { frame(); } catch(e){ console.error('controls.js scroller', e); }
+        return orig.apply(this, arguments);
+      };
+      M._ja2_pump_frame = hooked;
+      return true;
+    }
+    cleanups.push(function(){
+      if (hooked && window.Module._ja2_pump_frame === hooked) window.Module._ja2_pump_frame = orig;
+    });   // the keys themselves: keysDown cleanup
+
+    function clamp(v, s, q, cap){ return Math.max((s - cap) * q, Math.min((s + cap) * q, v)); }
     return {
-      STEP: STEP,
-      // (sx, sy): where the pointer starts; by default the side with the most room.
-      add: function(dx, dy, sx, sy){
-        if (!job){
-          job = { tx:dx, ty:dy };
-          var f = sx === undefined ? farSide(battlefield(), dx, dy) : { x:sx, y:sy };
-          start(f.x, f.y);
-          return;
-        }
-        job.tx += dx; job.ty += dy;
-        if (job.endTimer){ cancel(job.endTimer); job.endTimer = null; }
-        if (job.ready && !job.ticking) tick();
+      // Move the view by (dx, dy) CSS px, right/down positive. o.fast: Shift while far off (not for
+      // two fingers on the iPad: there double steps look jerky); o.cap: at most that many steps queued.
+      add: function(dx, dy, o){
+        if (!hook()) return;
+        o = o || {};
+        var r = canvas.getBoundingClientRect(), k = r.width ? canvas.width / r.width : 1;
+        tx += dx * k; ty += dy * k;
+        if (o.cap){ tx = clamp(tx, sx, QX, o.cap); ty = clamp(ty, sy, QY, o.cap); }
+        if (o.fast) quick = true;
       },
+      // n more whole steps along one axis (0 across, 1 up/down).
+      steps: function(axis, n){ if (!hook()) return; if (axis) ty += n * QY; else tx += n * QX; },
+      // Keep scrolling this way (-1/0/1 each) until hold(0, 0).
+      hold: function(x, y){ if (hook()) hold = [x, y]; },
       // Stop where it is: drop what is still to go.
-      stop: function(){ if (job){ job.tx = job.x; job.ty = job.y; } },
-      active: function(){ return !!job; }
+      stop: function(){ tx = sx * QX; ty = sy * QY; },
+      active: function(){ var r = left(); return !!(r[0] || r[1] || hold[0] || hold[1] || Object.keys(down).length); }
     };
   })();
 
@@ -189,26 +199,26 @@
       later(function(){ el.remove(); }, 500);
     }
     return function(x, y){
-      var b = battlefield(), dx = b.cx - x, dy = b.cy - y;
+      var b = battlefield();
       ring(x, y);
-      scroller.add(dx, dy, x, y);
+      scroller.add(x - b.cx, y - b.cy, { fast:true });
     };
   })();
 
-  // Arrow pad (top right), through the scroller: pressing starts at once with a quarter of the view
-  // (so a tap moves exactly that much), holding keeps feeding it one step per frame, letting go
-  // after a hold stops right there. The engine's own keyboard scroll (arrow keys) would keep a
-  // multi-selection, but it starts only on its next 200 ms STARTSCROLL tick and then runs as many
-  // steps as frames fit into the press - taps came out uneven and sometimes did nothing.
+  // Arrow pad (bottom left, in the black beside the panel), through the scroller: a press moves
+  // TAP_STEPS tiles (so a tap moves exactly that, and taps add up); held past TAP_MS it keeps going,
+  // like a held key after its first step, and letting go then stops right there.
   var pad = (function(){
-    var TAP_MS = 180;           // shorter presses are taps: their quarter view runs to the end
-    var QUARTER = 0.25;
-    var DIR = { ArrowLeft:[1, 0], ArrowRight:[-1, 0], ArrowUp:[0, 1], ArrowDown:[0, -1] };   // content moves
+    var TAP_MS = 150;           // shorter presses are taps: just their TAP_STEPS
+    var TAP_STEPS = 3;          // tiles (scroll steps: 40 px across, 20 px up/down)
+    var SIZE = 120, GAP = 10;   // CSS px
+    var MIN_SIZE = 90;          // smaller won't do for thumbs: then above the panel instead
+    var DIR = { ArrowLeft:[-1, 0], ArrowRight:[1, 0], ArrowUp:[0, -1], ArrowDown:[0, 1] };   // the view moves
     var el = add(document.createElement('div'));
     el.id = 'ja2-pad'; el.hidden = true;
     var CHEVRON = { ArrowUp:'M6 15l6-6 6 6', ArrowDown:'M6 9l6 6 6-6', ArrowLeft:'M15 6l-6 6 6 6', ArrowRight:'M9 6l6 6-6 6' };
     var LABEL = { ArrowUp:'Karte nach oben', ArrowDown:'Karte nach unten', ArrowLeft:'Karte nach links', ArrowRight:'Karte nach rechts' };
-    var held = {};              // key → {id, t0, timer}
+    var held = {};              // key → {id, timer, long}
     Object.keys(CHEVRON).forEach(function(key){
       var b = document.createElement('button');
       b.type = 'button'; b.dataset.key = key; b.setAttribute('aria-label', LABEL[key]); b.title = LABEL[key];
@@ -216,26 +226,43 @@
       el.appendChild(b);
     });
     function button(key){ return el.querySelector('[data-key=' + key + ']'); }
-    function press(key, id, t0){
+    // The scroller keeps going the way of every button held past TAP_MS.
+    function holding(){
+      var x = 0, y = 0;
+      Object.keys(held).forEach(function(key){ if (held[key].long){ x += DIR[key][0]; y += DIR[key][1]; } });
+      scroller.hold(Math.sign(x), Math.sign(y));
+    }
+    function press(key, id){
       if (held[key]) return;
-      var d = DIR[key], b = battlefield();
+      var d = DIR[key];
       button(key).classList.add('on');
-      scroller.add(d[0] * b.width * QUARTER, d[1] * b.height * QUARTER);
-      held[key] = { id:id, t0:t0, timer:later(function feed(){
-        if (!held[key]) return;
-        var r = battlefield(), k = r.width ? canvas.width / r.width : 1;
-        scroller.add(d[0] * pan.QX / k, d[1] * pan.QY / k);   // as much as one step uses up
-        held[key].timer = later(feed, scroller.STEP);
+      scroller.steps(d[0] ? 0 : 1, (d[0] || d[1]) * TAP_STEPS);
+      held[key] = { id:id, long:false, timer:later(function(){
+        if (held[key]){ held[key].long = true; holding(); }
       }, TAP_MS) };
     }
-    function release(key, t1){
+    function release(key){
       var h = held[key];
       if (!h) return;
       delete held[key];
       button(key).classList.remove('on');
       cancel(h.timer);
-      if (t1 === undefined || t1 - h.t0 > TAP_MS) scroller.stop();
+      holding();
+      if (h.long) scroller.stop();
     }
+    // In the black left of the panel, shrunk to fit its height if need be; where there's too little
+    // black (portrait), at the battlefield's bottom left - clear of the Do/Run/X column either way.
+    function place(){
+      var r = canvas.getBoundingClientRect(), b = battlefield(), k = r.width ? canvas.width / r.width : 1;
+      var strip = PANEL_H / k, side = (canvas.width - PANEL_W) / 2 / k;   // CSS px
+      var size = Math.min(SIZE, strip - GAP, side - 2 * GAP), top;
+      if (size >= MIN_SIZE) top = b.top + b.height + (strip - size) / 2;
+      else { size = SIZE; top = b.top + b.height - SIZE - GAP; }
+      el.style.transform = size < SIZE ? 'scale(' + (size / SIZE).toFixed(3) + ')' : '';
+      el.style.left = 'max(calc(env(safe-area-inset-left) + ' + GAP + 'px), ' + Math.round(b.left + GAP) + 'px)';
+      el.style.top = Math.round(top) + 'px';
+    }
+    on(window, 'resize', function(){ later(place, 100); });
     function onPadTouch(e){
       // Our own: neither SDL (whatever its listener target) nor a click may follow.
       e.preventDefault(); e.stopPropagation();
@@ -244,10 +271,10 @@
         var t = e.changedTouches[i];
         if (e.type === 'touchstart'){
           var btn = t.target.closest && t.target.closest('button');
-          if (btn) press(btn.dataset.key, t.identifier, e.timeStamp);
+          if (btn) press(btn.dataset.key, t.identifier);
         } else {
           Object.keys(held).forEach(function(key){
-            if (held[key].id === t.identifier) release(key, e.type === 'touchend' ? e.timeStamp : undefined);
+            if (held[key].id === t.identifier) release(key);
           });
         }
       }
@@ -261,6 +288,106 @@
       update: function(){
         el.hidden = !inBattle();
         if (el.hidden) Object.keys(held).forEach(function(key){ release(key); });
+        else { place(); later(place, 100); }      // after the page has laid the canvas out anew
+      }
+    };
+  })();
+
+  // Trackpad (two-finger swipe) or mouse wheel over the battlefield scrolls the map - also on a
+  // desktop, where the engine has no use for the wheel there: the content follows the fingers, as
+  // on a web page. Momentum doesn't pile up beyond WHEEL_CAP steps. Pinch (ctrl + wheel) is
+  // swallowed so the page doesn't zoom.
+  (function wheel(){
+    var WHEEL_CAP = 8;
+    function onWheel(e){
+      if (e.target !== canvas || window.__ja2Screen !== GAME_SCREEN || !onBattlefield(e.clientX, e.clientY)) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (e.ctrlKey) return;
+      var unit = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? battlefield().height : 1;   // lines, pages
+      scroller.add(e.deltaX * unit, e.deltaY * unit, { fast:true, cap:WHEEL_CAP });
+    }
+    if (canvas) on(window, 'wheel', onWheel, { capture:true, passive:false });
+  })();
+
+  // Keyboard for the game's text fields (IMP access code and name in the laptop, save names). The
+  // engine asks SDL for text input (Text_Input.cc SetEditingStatus → SDL_StartTextInput), but SDL2's
+  // emscripten port does nothing with that, so iOS never shows a keyboard - and we can't tell when a
+  // field is active. So on the screens that have text fields, a button focuses a hidden input, and
+  // what is typed there goes to SDL like a real keyboard: characters as keypress (→ SDL_TEXTINPUT,
+  // which the text fields read; no keydown, so no hotkeys fire), editing keys as keydown/keyup. The
+  // input's own key events never reach SDL, so nothing arrives twice.
+  var keyboard = (function(){
+    var SCREENS = [10, 17];     // LAPTOP_SCREEN, SAVE_LOAD_SCREEN
+    var KEEP = ' ';             // the input always holds this, so Backspace has something to delete
+    var btn = add(document.createElement('button'));
+    btn.id = 'ja2-kbd'; btn.type = 'button'; btn.hidden = true;
+    btn.title = 'Tastatur'; btn.setAttribute('aria-label', 'Tastatur einblenden');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">' +
+      '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 9.5h.01M9 9.5h.01M12 9.5h.01M15 9.5h.01M18 9.5h.01M6 12.5h.01M9 12.5h.01M12 12.5h.01M15 12.5h.01M18 12.5h.01M8 15.5h8"/></svg>';
+    var input = add(document.createElement('input'));
+    input.id = 'ja2-kbd-input'; input.type = 'text'; input.value = KEEP; input.tabIndex = -1;
+    ['autocomplete', 'autocorrect', 'autocapitalize'].forEach(function(a){ input.setAttribute(a, 'off'); });
+    input.setAttribute('spellcheck', 'false'); input.setAttribute('enterkeyhint', 'done');
+    input.setAttribute('aria-hidden', 'true');
+
+    function reset(){ if (input.value !== KEEP) input.value = KEEP; try { input.setSelectionRange(1, 1); } catch(e){} }
+    function press(key){ keyEvent('keydown', key); keyEvent('keyup', key); }
+    // charCode only: with keyCode/which set as well, digits never arrived (letters did) - so the
+    // IMP code XEP624 couldn't be typed.
+    function type(text){
+      Array.from(text).forEach(function(ch){
+        canvas.dispatchEvent(new KeyboardEvent('keypress', { key:ch, charCode:ch.codePointAt(0), bubbles:true, cancelable:true }));
+      });
+    }
+
+    on(input, 'beforeinput', function(e){
+      var t = e.inputType || '';
+      if (t === 'insertCompositionText') return;     // not cancelable; compositionend delivers it
+      e.preventDefault();
+      if (t === 'insertText' || t === 'insertReplacementText' || t === 'insertFromPaste' || t === 'insertFromDrop'){
+        var text = e.data || (e.dataTransfer && e.dataTransfer.getData('text/plain')) || '';
+        if (text) type(text);
+      } else if (t.indexOf('deleteContentBackward') === 0 || t.indexOf('deleteWordBackward') === 0 || t === 'deleteSoftLineBackward'){
+        press('Backspace');
+      } else if (t.indexOf('deleteContentForward') === 0 || t === 'deleteWordForward'){
+        press('Delete');
+      } else if (t === 'insertLineBreak' || t === 'insertParagraph'){
+        press('Enter');
+      }
+    });
+    on(input, 'compositionend', function(e){ if (e.data) type(e.data); later(reset, 0); });
+    on(input, 'input', function(){ if (!input.matches(':focus') || input.value !== KEEP) reset(); });
+    on(input, 'keydown', function(e){
+      e.stopPropagation();                           // the game gets what we send, not this
+      if (e.isComposing || e.keyCode === 229) return;
+      if (KEYS[e.key] && e.key !== 'Shift'){         // editing keys straight to the game
+        e.preventDefault();
+        press(e.key);
+        if (e.key === 'Enter' || e.key === 'Escape') input.blur();   // field done: keyboard away
+      }
+    });
+    on(input, 'keypress', function(e){ e.stopPropagation(); });
+    on(input, 'keyup', function(e){ e.stopPropagation(); });
+    on(input, 'focus', function(){ btn.classList.add('on'); reset(); });
+    on(input, 'blur', function(){ btn.classList.remove('on'); });
+
+    // The tap's touchend is a user gesture, so iOS lets focus() bring up the keyboard.
+    function onBtnTouch(e){
+      e.preventDefault(); e.stopPropagation();
+      if (e.type !== 'touchend') return;
+      if (document.activeElement === input) input.blur(); else input.focus();
+    }
+    if (touch){
+      ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function(type){
+        on(btn, type, onBtnTouch, { passive:false });
+      });
+    }
+    cleanups.push(function(){ input.blur(); });
+    return {
+      update: function(){
+        var show = touch && !!canvas && window.__ja2Booted && SCREENS.indexOf(window.__ja2Screen) >= 0;
+        btn.hidden = !show;
+        if (!show && document.activeElement === input) input.blur();
       }
     };
   })();
@@ -277,7 +404,7 @@
   //                  double click it moves at once - and on an enemy it fires.
   //  • long press  → the spot scrolls to the middle (jump; the engine's own long press, stance on
   //                  the selected merc, is given up for this - the panel has stance buttons).
-  //  • two fingers → pan the map with their midpoint (pan).
+  //  • two fingers → the map follows their midpoint (scroller).
   // Everything on the bottom panel and on the engine's Do/Run/X column passes through untouched.
   // To tell these apart, the touchstart is held back until the finger moves, lifts, rests or a
   // second finger lands. A held touch is replayed by dispatching the same event object again
@@ -296,15 +423,6 @@
     var passAll = false;  // not ours: let every event through until the last finger lifts
     var replaying = new WeakSet();
 
-    function onBattlefield(x, y){
-      var r = canvas.getBoundingClientRect();
-      if (!r.width || !r.height) return false;
-      var fx = (x - r.left) * canvas.width / r.width, fy = (y - r.top) * canvas.height / r.height;
-      var bottom = canvas.height - PANEL_H;
-      if (fy < 0 || fy >= bottom || fx < 0 || fx >= canvas.width) return false;
-      // Touch_UI.cc stacks up to four 32 px buttons at the viewport's bottom-right corner.
-      return !(fx >= canvas.width - 40 && fy >= bottom - 4 * 32 - 8);
-    }
     function near(x, y, px, py, slop){ return Math.abs(x - px) <= slop && Math.abs(y - py) <= slop; }
     function swallow(e){ e.preventDefault(); e.stopImmediatePropagation(); }
     function replay(e){ replaying.add(e); canvas.dispatchEvent(e); }
@@ -341,15 +459,14 @@
     function startPan(touches){
       if (g && g.longTimer) cancel(g.longTimer);
       var m = midpoint(touches);
-      g = { mode:'pan', mx:m.x, my:m.y, ids:m.ids, vx:m.x, vy:m.y };
+      g = { mode:'pan', mx:m.x, my:m.y, ids:m.ids };
       last = null;
-      pan.begin(m.x, m.y);
     }
     function onPanTouch(e){
       swallow(e);
-      if (e.touches.length === 0){ pan.end(); g = null; return; }
+      if (e.touches.length === 0){ g = null; return; }
       var m = midpoint(e.touches);
-      if (e.type === 'touchmove' && m.ids === g.ids){ g.vx += m.x - g.mx; g.vy += m.y - g.my; pan.move(g.vx, g.vy); }
+      if (e.type === 'touchmove' && m.ids === g.ids) scroller.add(g.mx - m.x, g.my - m.y);
       g.mx = m.x; g.my = m.y; g.ids = m.ids;        // a finger came or went: no jump, just a new midpoint
     }
 
@@ -369,7 +486,7 @@
           last = null; passAll = true; return;
         }
         swallow(e);
-        if (pan.active() || scroller.active()){ g = { mode:'jump', id:t.identifier }; return; }   // map still scrolling
+        if (scroller.active()){ g = { mode:'jump', id:t.identifier }; return; }   // map still scrolling
         if (e.touches.length > 1){ startPan(e.touches); return; }
         var second = !!last && e.timeStamp - last.t <= TAP_MS && near(t.clientX, t.clientY, last.x, last.y, TAP_SLOP);
         g = { mode:'hold', id:t.identifier, start:e, t0:e.timeStamp, x0:t.clientX, y0:t.clientY, x:t.clientX, y:t.clientY,
@@ -421,7 +538,7 @@
   })();
 
   window.__ja2Controls = {
-    update: function(){ pad.update(); },
+    update: function(){ pad.update(); keyboard.update(); },
     destroy: function(){
       dead = true;
       timers.forEach(clearTimeout); timers.clear();
