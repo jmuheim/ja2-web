@@ -1,14 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <!-- Source of the PNGs next to it: rsvg-convert -w N -h N ja2-icon.svg -o NAME.png
-       (32 favicon-32, 180 apple-touch-icon, 192 icon-192, 512 icon-512). Needs Times New Roman. -->
+       (32 favicon-32, 180 apple-touch-icon, 192 icon-192, 512 icon-512).
+       Needs Times New Roman Bold and Bold Italic. Styled after the JA2 box, drawn from scratch. -->
   <defs>
-    <radialGradient id="bg" cx="50%" cy="42%" r="70%">
-      <stop offset="0" stop-color="#2a2016"/>
-      <stop offset="1" stop-color="#0c0a08"/>
+    <radialGradient id="bg" cx="38%" cy="34%" r="80%">
+      <stop offset="0" stop-color="#5a5638"/>
+      <stop offset=".55" stop-color="#34321f"/>
+      <stop offset="1" stop-color="#151510"/>
     </radialGradient>
+    <linearGradient id="fire" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe866"/>
+      <stop offset=".45" stop-color="#ffb21e"/>
+      <stop offset="1" stop-color="#e0461a"/>
+    </linearGradient>
+    <filter id="rough" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7"/>
+      <feDisplacementMap in="SourceGraphic" scale="14"/>
+    </filter>
   </defs>
   <rect width="512" height="512" fill="url(#bg)"/>
-  <text x="256" y="349" text-anchor="middle" font-family="Times New Roman" font-weight="bold" font-size="280" letter-spacing="-2">
-    <tspan fill="#f3e2bd">JA</tspan><tspan fill="#c8372d">2</tspan>
-  </text>
+  <g fill="none" stroke="#e6ddb0" stroke-opacity=".13" stroke-width="3">
+    <circle cx="300" cy="300" r="90"/><circle cx="300" cy="300" r="180"/><circle cx="300" cy="300" r="270"/><circle cx="300" cy="300" r="360"/>
+    <path d="M300 0V512M0 300H512"/>
+  </g>
+  <g fill="#c4121b" stroke="#c4121b" stroke-width="26" stroke-linejoin="round" filter="url(#rough)">
+    <text x="300" y="478" text-anchor="middle" font-family="Times New Roman" font-weight="bold" font-size="470">2</text>
+    <g stroke="none"><circle cx="458" cy="226" r="12"/><circle cx="486" cy="252" r="6"/><circle cx="440" cy="196" r="5"/>
+    <circle cx="118" cy="458" r="11"/><circle cx="86" cy="430" r="6"/><circle cx="72" cy="476" r="4"/>
+    <ellipse cx="430" cy="300" rx="34" ry="9" transform="rotate(-18 430 300)"/></g>
+  </g>
+  <text x="34" y="214" font-family="Times New Roman" font-weight="bold" font-style="italic" font-size="250" letter-spacing="-8"
+        fill="url(#fire)" stroke="#1a1208" stroke-width="12" stroke-linejoin="round" paint-order="stroke">JA</text>
 </svg>
