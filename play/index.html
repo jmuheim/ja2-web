@@ -427,7 +427,7 @@ window.__ja2Toast = function(msg, kind){
     window.__ja2Controls = null;
     try {
       (0, eval)(text + '\n//# sourceURL=controls.js');
-      if (reloaded) window.__ja2Toast('Bedienung neu geladen');
+      if (reloaded) window.__ja2Toast('Controls reloaded');
     } catch(e){
       console.error('[controls]', e);
       window.__ja2Toast('controls.js: ' + e.message, 'err');
@@ -435,7 +435,7 @@ window.__ja2Toast = function(msg, kind){
   }
   get().then(function(t){
     run(t, false);
-    if (dev) window.__ja2Toast('Dev-Modus: Änderungen an der Bedienung werden live übernommen');
+    if (dev) window.__ja2Toast('Dev mode: changes to the controls are applied live');
   }).catch(function(e){ console.warn('[controls] not loaded', e); })
     .then(function(){ busy = false; });
   if (dev) setInterval(function(){
@@ -1160,7 +1160,7 @@ async function setupMacSaves(){
     list = await r.json();
   } catch(e){
     console.warn('[mac-saves] Mac not reachable - saves stay on this device for now', e);
-    macNote('Spielstände: Mac nicht erreichbar');
+    macNote('Saves: Mac not reachable');
     return;
   }
   var pulled = 0;
@@ -1178,7 +1178,7 @@ async function setupMacSaves(){
     } catch(e){ console.warn('[mac-saves] loading ' + it.name + ' failed', e); }
   }
   console.log('[mac-saves] ' + list.length + ' on the Mac, ' + pulled + ' newer ones loaded');
-  macNote('Spielstände: ' + list.length + ' auf dem Mac' + (pulled ? ', ' + pulled + ' geholt' : ''));
+  macNote('Saves: ' + list.length + ' on the Mac' + (pulled ? ', ' + pulled + ' fetched' : ''));
   try { window.__ja2Sync(); } catch(e){}       // push whatever is newer here
 }
 async function mirrorSavesToMac(){
@@ -1271,10 +1271,10 @@ var saveTransfer = (function(){
     for (var i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--){
       if (v.getUint32(i, true) === 0x06054b50){ e = i; break; }
     }
-    if (e < 0) throw new Error('keine gültige ZIP-Datei');
+    if (e < 0) throw new Error('not a valid ZIP file');
     var n = v.getUint16(e + 10, true), p = v.getUint32(e + 16, true), dec = new TextDecoder();
     for (var k = 0; k < n; k++){
-      if (v.getUint32(p, true) !== 0x02014b50) throw new Error('ZIP-Datei beschädigt');
+      if (v.getUint32(p, true) !== 0x02014b50) throw new Error('ZIP file is damaged');
       var method = v.getUint16(p + 10, true), time = v.getUint16(p + 12, true), date = v.getUint16(p + 14, true);
       var csize = v.getUint32(p + 20, true), nlen = v.getUint16(p + 28, true), xlen = v.getUint16(p + 30, true);
       var off = v.getUint32(p + 42, true), path = dec.decode(u8.subarray(p + 46, p + 46 + nlen));
@@ -1290,7 +1290,7 @@ var saveTransfer = (function(){
       if (method === 0) data = raw.slice();
       else if (method === 8) data = new Uint8Array(await new Response(new Blob([raw]).stream()
                                      .pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
-      else throw new Error(name + ': Packverfahren ' + method + ' wird nicht unterstützt');
+      else throw new Error(name + ': compression method ' + method + ' is not supported');
       out.push({ name:name, data:data, mtime:mtime });
     }
     return out;
@@ -1308,11 +1308,11 @@ var saveTransfer = (function(){
   }
   function exportSaves(){
     var list = localFiles();
-    if (!list.length){ window.__ja2Toast('Keine Spielstände vorhanden'); return; }
+    if (!list.length){ window.__ja2Toast('No savegames yet'); return; }
     var files = list.map(function(f){ return { name:f.name, mtime:f.mtime, data:FS.readFile(__JA2_SAVES + '/' + f.name) }; });
-    var name = 'ja2-spielstaende-' + stamp() + '.zip', blob = zip(files);
+    var name = 'ja2-savegames-' + stamp() + '.zip', blob = zip(files);
     var saves = list.filter(function(f){ return /\.sav$/i.test(f.name); }).length;
-    var done = function(){ window.__ja2Toast(saves + ' Spielstände exportiert'); };
+    var done = function(){ window.__ja2Toast(saves + (saves === 1 ? ' savegame' : ' savegames') + ' exported'); };
     var file = null;
     try { file = new File([blob], name, { type:'application/zip' }); } catch(e){}
     if (file && navigator.maxTouchPoints > 0 && navigator.canShare && navigator.canShare({ files:[file] })){
@@ -1343,17 +1343,17 @@ var saveTransfer = (function(){
       added++;
     });
     try { window.__ja2Sync(); } catch(e){}
-    var msg = added + (added === 1 ? ' Datei' : ' Dateien') + ' importiert';
-    if (kept) msg += ', ' + kept + ' übersprungen (hier gleich oder neuer)';
-    if (ignored) msg += ', ' + ignored + ' ignoriert (kein Spielstand)';
+    var msg = added + (added === 1 ? ' file' : ' files') + ' imported';
+    if (kept) msg += ', ' + kept + ' skipped (same or newer here)';
+    if (ignored) msg += ', ' + ignored + ' ignored (not a savegame)';
     window.__ja2Toast(msg, added || kept ? '' : 'err');
   }
 
   function build(){
     bar = document.createElement('div');
     bar.id = 'ja2-saves'; bar.hidden = true;
-    bar.innerHTML = '<span>Spielstände</span><button type="button" data-act="export">Exportieren</button>' +
-                    '<button type="button" data-act="import">Importieren</button>';
+    bar.innerHTML = '<span>Savegames</span><button type="button" data-act="export">Export</button>' +
+                    '<button type="button" data-act="import">Import</button>';
     input = document.createElement('input');
     input.type = 'file'; input.multiple = true; input.hidden = true;   // no accept: iOS greys out .sav
     bar.appendChild(input);
@@ -1365,7 +1365,7 @@ var saveTransfer = (function(){
       if (!b || busy) return;
       b.blur();                                        // Space/Enter belong to the game, not this button
       if (b.dataset.act === 'export'){
-        try { exportSaves(); } catch(err){ console.error('[saves] export', err); window.__ja2Toast('Export fehlgeschlagen: ' + err.message, 'err'); }
+        try { exportSaves(); } catch(err){ console.error('[saves] export', err); window.__ja2Toast('Export failed: ' + err.message, 'err'); }
       } else input.click();
     });
     input.addEventListener('change', function(){
@@ -1376,7 +1376,7 @@ var saveTransfer = (function(){
       bar.querySelectorAll('button').forEach(function(b){ b.disabled = true; });
       importFiles(files).catch(function(err){
         console.error('[saves] import', err);
-        window.__ja2Toast('Import fehlgeschlagen: ' + err.message, 'err');
+        window.__ja2Toast('Import failed: ' + err.message, 'err');
       }).then(function(){
         busy = false;
         bar.querySelectorAll('button').forEach(function(b){ b.disabled = false; });
@@ -1689,15 +1689,15 @@ Module.onGameReady = function(){
   // package are live - so a stale cache is visible on the iPad without the Web Inspector.
   function showVersionInfo(sw){
     var el = document.getElementById('ld-ver');
-    function when(d){ return d.toLocaleString('de-CH', { dateStyle:'short', timeStyle:'short' }); }
-    var parts = ['Seite ' + when(new Date(document.lastModified)), 'Engine ' + __ENGINE_VER.slice(0, 8)];
+    function when(d){ return d.toLocaleString('en-GB', { dateStyle:'short', timeStyle:'short' }); }
+    var parts = ['Page ' + when(new Date(document.lastModified)), 'Engine ' + __ENGINE_VER.slice(0, 8)];
     try {
       var exitReason = localStorage.getItem('ja2_last_exit'), alive = localStorage.getItem('ja2_alive');
-      if (exitReason) parts.unshift('Letzte Sitzung: Spiel beendet (' + exitReason + ')');
-      else if (alive) parts.unshift('Letzte Sitzung: ABGESTÜRZT (vermutlich Speicher)');
+      if (exitReason) parts.unshift('Last session: game exited (' + exitReason + ')');
+      else if (alive) parts.unshift('Last session: CRASHED (probably memory)');
       localStorage.removeItem('ja2_last_exit'); localStorage.removeItem('ja2_alive');
     } catch(e){}
-    function render(){ if (el) el.textContent = parts.concat(window.__ja2SaveNote || []).join(' · ') + ' · ↻ neu laden'; }
+    function render(){ if (el) el.textContent = parts.concat(window.__ja2SaveNote || []).join(' · ') + ' · ↻ reload'; }
     window.__ja2VerRender = render;
     render();
     // A home-screen web app has no reload button: tapping the line reloads (page comes network-first).
@@ -1707,19 +1707,19 @@ Module.onGameReady = function(){
     var probe = new AbortController(); setTimeout(function(){ probe.abort(); }, 6000);
     fetch('sw.js', { method: 'HEAD', cache: 'no-store', signal: probe.signal })
       .then(function(r){ return r.ok; }, function(){ return false; })
-      .then(function(ok){ parts.push(ok ? 'Mac erreichbar' : 'Mac NICHT erreichbar'); render(); });
+      .then(function(ok){ parts.push(ok ? 'Mac reachable' : 'Mac NOT reachable'); render(); });
     if (!sw || !window.caches) return;
     caches.keys().then(function(keys){
       console.log('[sw] controller:', !!sw.controller, 'caches:', keys.join(', ') || '-');
       var gen = keys.map(function(k){ var m = k.match(/^ja2-data-(v\d+)$/); return m && m[1]; }).filter(Boolean)[0];
-      parts.push('SW ' + (sw.controller ? (gen || 'aktiv') : 'inaktiv'));
+      parts.push('SW ' + (sw.controller ? (gen || 'active') : 'inactive'));
       render();
       return caches.match('ja2-gamedata.version');
     }).then(function(r){ return r ? r.text() : null; }).then(function(v){
       if (v){
         var i = v.indexOf('|'), mb = Math.round(+v.slice(0, i) / 1048576), lm = new Date(v.slice(i + 1));
-        parts.push('Daten ' + mb + ' MB vom ' + (isNaN(lm) ? '?' : when(lm)) + ' · offline bereit');
-      } else parts.push('Daten nicht gespeichert');
+        parts.push('Data ' + mb + ' MB from ' + (isNaN(lm) ? '?' : when(lm)) + ' · ready offline');
+      } else parts.push('Data not cached');
       render();
     }).catch(function(){});
   }

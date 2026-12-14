@@ -223,7 +223,7 @@
     var el = add(document.createElement('div'));
     el.id = 'ja2-pad'; el.hidden = true;
     var CHEVRON = { ArrowUp:'M6 15l6-6 6 6', ArrowDown:'M6 9l6 6 6-6', ArrowLeft:'M15 6l-6 6 6 6', ArrowRight:'M9 6l6 6-6 6' };
-    var LABEL = { ArrowUp:'Karte nach oben', ArrowDown:'Karte nach unten', ArrowLeft:'Karte nach links', ArrowRight:'Karte nach rechts' };
+    var LABEL = { ArrowUp:'Map up', ArrowDown:'Map down', ArrowLeft:'Map left', ArrowRight:'Map right' };
     var held = {};              // key → {id, timer, long}
     Object.keys(CHEVRON).forEach(function(key){
       var b = document.createElement('button');
@@ -349,10 +349,10 @@
     // its keyboard - a focus() from script in the button's touchend didn't.
     var btn = add(document.createElement('label'));
     btn.id = 'ja2-kbd'; btn.htmlFor = 'ja2-kbd-input'; btn.hidden = true;
-    btn.setAttribute('role', 'button'); btn.title = 'Tastatur einblenden';
+    btn.setAttribute('role', 'button'); btn.title = 'Show keyboard';
     btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">' +
       '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 9.5h.01M9 9.5h.01M12 9.5h.01M15 9.5h.01M18 9.5h.01M6 12.5h.01M9 12.5h.01M12 12.5h.01M15 12.5h.01M18 12.5h.01M8 15.5h8"/></svg>' +
-      '<span>Tastatur</span>';
+      '<span>Keyboard</span>';
     var input = add(document.createElement('input'));
     input.id = 'ja2-kbd-input'; input.type = 'text'; input.value = KEEP; input.tabIndex = -1;
     ['autocomplete', 'autocorrect', 'autocapitalize'].forEach(function(a){ input.setAttribute(a, 'off'); });
