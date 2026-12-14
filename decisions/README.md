@@ -21,7 +21,8 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | Date | Decision | Status |
 |---|---|---|
 | 2026-12-13 | [Serve the game data as a prebuilt package](2026-12-13-game-data-as-hosted-package.md) | implemented |
-| 2026-12-13 | [Compress the audio inside the SLF archives](2026-12-13-audio-compression.md) | implemented |
+| 2026-12-13 | [Compress the audio inside the SLF archives](2026-12-13-audio-compression.md) | superseded |
+| 2026-12-14 | [Encode all audio as MP3](2026-12-14-audio-as-mp3.md) | implemented, iPad test pending |
 | 2026-12-13 | [Drop the intro videos](2026-12-13-drop-intro-videos.md) | implemented |
 | 2026-12-13 | [Offline play via a service worker](2026-12-13-offline-via-service-worker.md) | implemented |
 | 2026-12-13 | [Live with the iPad memory limit for now](2026-12-13-ipad-memory-limit.md) | accepted |

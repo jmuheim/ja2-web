@@ -1,6 +1,6 @@
 # Compress the audio inside the SLF archives
 
-- **Status:** implemented, sound quality confirmed by the user
+- **Status:** superseded by [Encode all audio as MP3](2026-12-14-audio-as-mp3.md) on 2026-12-14 (Vorbis made long sounds jump back)
 - **Date:** 2026-12-13
 
 ## Decision
@@ -25,6 +25,7 @@ python3 ja2_compress_audio.py <JA2>/Data ~/ja2-small2/Data \
 
 - **Why the names can stay `.wav`:** the engine decodes sound with miniaudio, which detects the format from the content (`SoundMan.cc`). The file names are fixed to `.wav` in code and JSON (`Dialogs.cc`, `music.json`).
 - **Why music is FLAC, not Vorbis:** Vorbis music stuttered and jumped back every few seconds. The engine seeks the decoder before every ring-buffer refill, about every 1.5 s (`SoundMan.cc`, `FillRingBuffer`). For Vorbis, miniaudio 0.11.9 (stb_vorbis in push mode) decodes from the start of the track for every seek. FLAC (dr_flac) seeks cheaply.
+  - *Correction 2026-12-14:* the refill comes every 5.5 s, not 1.5 s. The jumping back was a bug: miniaudio 0.11.9 counts every frame twice while seeking Vorbis and lands at half the target position. It also hit speech lines longer than 10.9 s. See [Encode all audio as MP3](2026-12-14-audio-as-mp3.md).
 - **Sound effects get a higher quality than speech:** quality 0 makes gunshots too dull.
 
 ## Alternatives

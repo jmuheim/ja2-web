@@ -2,18 +2,21 @@
 """
 ja2_compress_audio.py - shrink the audio inside Jagged Alliance 2 SLF archives.
 
-Every *.wav entry in the chosen SLF archives is re-encoded to Ogg Vorbis, but
+Every *.wav entry in the chosen SLF archives is re-encoded to MP3 (LAME VBR), but
 KEEPS its .wav name. JA2 Stracciatella decodes sound through miniaudio, which
-detects the format from the file content (WAV, MP3, FLAC, Ogg Vorbis), so the
-game plays the Vorbis data under the old name.
+detects the format from the file content (WAV, FLAC, MP3, Ogg Vorbis), so the
+game plays the MP3 data under the old name.
 
-music.slf is converted to FLAC by default instead (lossless, about half the
-size): the engine re-seeks the decoder before every buffer refill, and Vorbis
-seeking in miniaudio re-decodes from the start of the track, so long music
-tracks stutter. FLAC seeks within the current frame for free.
+Why MP3 and not Ogg Vorbis: the engine seeks the decoder before every ring-buffer
+refill. miniaudio 0.11.9, which is built into the engine, lands a Vorbis seek at
+half the target position, so every sound longer than the ring buffer (about 11 s)
+jumps back. Its MP3 decoder seeks exactly and cheaply, for speech, sound effects
+and music alike.
 
-The input Data folder is never modified: the result goes to a new folder.
-Files other than the chosen archives are copied unchanged.
+The input must be the original Data folder: entries that are not RIFF WAV (for
+example already compressed ones) are kept unchanged. The input folder is never
+modified: the result goes to a new folder. Files other than the chosen archives
+are copied unchanged.
 
 Usage:
     python3 ja2_compress_audio.py <Data folder> <output folder> [options]
@@ -21,9 +24,7 @@ Usage:
 Example:
     python3 ja2_compress_audio.py ~/ja2/Data ~/ja2-small/Data
 
-Requires: Python 3.8+ and ffmpeg. Encoding uses ffmpeg's libvorbis if it has
-it; otherwise ffmpeg decodes to PCM and sox encodes the Vorbis (recent Homebrew
-ffmpeg builds ship without libvorbis: brew install sox).
+Requires: Python 3.8+ and ffmpeg with libmp3lame (Homebrew's ffmpeg has it).
 """
 
 import argparse
@@ -33,18 +34,13 @@ import shutil
 import struct
 import subprocess
 import sys
-import tempfile
 
 HEADER_BYTES = 532
 ENTRY_BYTES = 280
 STATE_OK = 0
-OGG_MAGIC = b"OggS"
-FLAC_MAGIC = b"fLaC"
 
-DEFAULT_ARCHIVES = ["speech", "npc_speech", "music"]
+DEFAULT_ARCHIVES = ["speech", "npc_speech", "battlesnds", "sounds", "ambient", "music"]
 SFX_ARCHIVES = {"sounds.slf", "battlesnds.slf", "ambient.slf"}
-
-ENCODER = None   # "ffmpeg" (libvorbis) or "sox", set by check_tools()
 
 
 # --------------------------------------------------------------------------- SLF
@@ -96,96 +92,38 @@ def write_slf(path, header, entries, payloads):
     os.replace(tmp, path)
 
 
-# ------------------------------------------------------------------ ffmpeg / sox
+# ----------------------------------------------------------------------- ffmpeg
 
 def check_tools():
-    global ENCODER
     try:
         out = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"],
                              capture_output=True, text=True, check=True).stdout
     except (OSError, subprocess.CalledProcessError):
         sys.exit("ffmpeg was not found. Install it with: brew install ffmpeg")
-    if "libvorbis" in out:
-        ENCODER = "ffmpeg"
-        return
-    try:
-        fmts = subprocess.run(["sox", "-h"], capture_output=True, text=True).stdout
-    except OSError:
-        fmts = ""
-    if "vorbis" not in fmts:
-        sys.exit("This ffmpeg has no libvorbis encoder and sox with Vorbis support was "
-                 "not found. Install sox: brew install sox")
-    ENCODER = "sox"
+    if "libmp3lame" not in out:
+        sys.exit("This ffmpeg has no libmp3lame encoder. Install one that has it: brew install ffmpeg")
 
 
-def probe_channels(wav):
-    """Channel count of a WAV held in memory (None if unknown)."""
-    if wav[:4] != b"RIFF" or wav[8:12] != b"WAVE":
-        return None
-    pos = 12
-    while pos + 8 <= len(wav):
-        chunk_id = wav[pos:pos + 4]
-        size = struct.unpack_from("<I", wav, pos + 4)[0]
-        if chunk_id == b"fmt " and pos + 12 <= len(wav):
-            return struct.unpack_from("<H", wav, pos + 10)[0]
-        pos += 8 + size + (size & 1)
-    return None
+def to_mp3(wav, quality):
+    """Encode WAV bytes to MP3 bytes (LAME VBR, -V quality). Returns None if encoding fails.
 
-
-def run(cmd, data):
-    try:
-        res = subprocess.run(cmd, input=data, capture_output=True, timeout=300)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    return res.stdout if res.returncode == 0 else None
-
-
-def to_vorbis(wav, quality, mono):
-    """Encode WAV bytes to Ogg Vorbis bytes. Returns None if encoding fails."""
-    ac = ["-ac", "1"] if mono else []
-    if ENCODER == "ffmpeg":
-        ogg = run(["ffmpeg", "-hide_banner", "-loglevel", "error",
-                   "-f", "wav", "-i", "pipe:0", "-vn",
-                   "-c:a", "libvorbis", "-q:a", str(quality)] + ac +
-                  ["-f", "ogg", "pipe:1"], wav)
-    else:
-        # ffmpeg decodes anything (PCM, IMA ADPCM, ...) to 16-bit PCM; sox encodes.
-        # A WAV written to a pipe has no final length, hence --ignore-length.
-        pcm = run(["ffmpeg", "-hide_banner", "-loglevel", "error",
-                   "-f", "wav", "-i", "pipe:0", "-vn"] + ac +
-                  ["-c:a", "pcm_s16le", "-f", "wav", "pipe:1"], wav)
-        ogg = pcm and run(["sox", "-V1", "--ignore-length", "-t", "wav", "-",
-                           "-t", "ogg", "-C", str(quality), "-"], pcm)
-    if not ogg or not ogg.startswith(OGG_MAGIC):
-        return None
-    return ogg
-
-
-def to_flac(wav):
-    """Encode WAV bytes to FLAC bytes (lossless). Returns None if encoding fails.
-
-    Written to a real file, not a pipe: only then can ffmpeg go back and fill in
-    the SEEKTABLE and the total length in STREAMINFO. The engine re-seeks the
-    decoder before every ring-buffer refill; with a seek table that is cheap,
-    while Vorbis (stb_vorbis push mode in miniaudio) re-decodes from the start
-    of the track each time, which makes long music tracks stutter.
+    Sample rate and channels stay as they are. No Xing/Info frame and no ID3 tags:
+    the engine's MP3 decoder (dr_mp3 0.6.33) does not read them and would play the
+    Info frame as extra silence at the start.
     """
-    fd, path = tempfile.mkstemp(suffix=".flac")
-    os.close(fd)
     try:
-        res = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-                              "-f", "wav", "-i", "pipe:0", "-vn",
-                              "-c:a", "flac", "-compression_level", "8", path],
+        res = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error",
+                              "-f", "wav", "-i", "pipe:0", "-vn", "-map_metadata", "-1",
+                              "-c:a", "libmp3lame", "-q:a", str(quality),
+                              "-write_xing", "0", "-id3v2_version", "0",
+                              "-f", "mp3", "pipe:1"],
                              input=wav, capture_output=True, timeout=300)
-        if res.returncode != 0:
-            return None
-        with open(path, "rb") as f:
-            flac = f.read()
     except (OSError, subprocess.TimeoutExpired):
         return None
-    finally:
-        os.unlink(path)
-    return flac if flac.startswith(FLAC_MAGIC) else None
+    mp3 = res.stdout
+    if res.returncode != 0 or len(mp3) < 2 or mp3[0] != 0xFF or (mp3[1] & 0xE0) != 0xE0:
+        return None
+    return mp3
 
 
 # ------------------------------------------------------------------------- work
@@ -194,7 +132,7 @@ def human(n):
     return f"{n / 1048576:,.1f} MB"
 
 
-def compress_archive(src, dst, quality, force_mono, jobs, music, flac=False):
+def compress_archive(src, dst, quality, label, jobs):
     header, entries, blob = read_slf(src)
     payloads = [blob[e["offset"]:e["offset"] + e["length"]] for e in entries]
     todo = [i for i, e in enumerate(entries)
@@ -202,28 +140,23 @@ def compress_archive(src, dst, quality, force_mono, jobs, music, flac=False):
 
     def work(i):
         wav = payloads[i]
-        if wav[:4] in (OGG_MAGIC, FLAC_MAGIC):   # already converted earlier
-            return i, None, "already"
-        if flac:
-            ogg = to_flac(wav)
-        else:
-            channels = probe_channels(wav)
-            mono = force_mono or channels == 1
-            ogg = to_vorbis(wav, quality, mono)
-        if ogg is None:
+        if wav[:4] != b"RIFF":   # already compressed, or not a WAV at all
+            return i, None, "not_wav"
+        mp3 = to_mp3(wav, quality)
+        if mp3 is None:
             return i, None, "failed"
-        if len(ogg) >= len(wav):
+        if len(mp3) >= len(wav):
             return i, None, "bigger"
-        return i, ogg, "ok"
+        return i, mp3, "ok"
 
-    stats = {"ok": 0, "failed": 0, "bigger": 0, "already": 0}
+    stats = {"ok": 0, "failed": 0, "bigger": 0, "not_wav": 0}
     failed = []
     done = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
-        for i, ogg, status in pool.map(work, todo):
+        for i, mp3, status in pool.map(work, todo):
             stats[status] += 1
-            if ogg is not None:
-                payloads[i] = ogg
+            if mp3 is not None:
+                payloads[i] = mp3
             if status == "failed":
                 failed.append(entries[i]["name"])
             done += 1
@@ -239,12 +172,13 @@ def compress_archive(src, dst, quality, force_mono, jobs, music, flac=False):
         assert out_blob[e["offset"]:e["offset"] + e["length"]] == data
 
     before, after = os.path.getsize(src), os.path.getsize(dst)
-    label = "music" if music else "sfx" if os.path.basename(src).lower() in SFX_ARCHIVES else "speech"
-    codec = "FLAC" if flac else "Vorbis"
-    print(f"  {stats['ok']} converted to {codec}, {stats['bigger']} kept ({codec} not smaller), "
-          f"{stats['already']} already compressed, {stats['failed']} kept (encoding failed) [{label}]")
+    print(f"  {stats['ok']} converted to MP3 -V {quality:g}, {stats['bigger']} kept (MP3 not smaller), "
+          f"{stats['not_wav']} kept (not a RIFF WAV), {stats['failed']} kept (encoding failed) [{label}]")
     if failed:
         print("  encoding failed on: " + ", ".join(failed[:10]) + (" ..." if len(failed) > 10 else ""))
+    if stats["not_wav"]:
+        print("  Entries that are not RIFF WAV were left as they are. If the input was already "
+              "compressed, start again from the original Data folder.")
     print(f"  {human(before)} -> {human(after)}  ({after / before:.0%})")
     return before, after
 
@@ -252,24 +186,16 @@ def compress_archive(src, dst, quality, force_mono, jobs, music, flac=False):
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("data", help="your JA2 Data folder (left unchanged)")
+    ap.add_argument("data", help="your original JA2 Data folder (left unchanged)")
     ap.add_argument("out", help="new Data folder to create")
     ap.add_argument("--archives", default=",".join(DEFAULT_ARCHIVES),
-                    help="comma-separated SLF names without .slf "
-                         f"(default: {','.join(DEFAULT_ARCHIVES)}; "
-                         "also possible: sounds,battlesnds,ambient)")
-    ap.add_argument("--speech-quality", type=float, default=1,
-                    help="Vorbis quality for speech and other archives, -1..10 (default 1)")
-    ap.add_argument("--sfx-quality", type=float, default=2,
-                    help="Vorbis quality for sounds, battlesnds and ambient, -1..10 (default 2)")
-    ap.add_argument("--music-format", choices=["flac", "vorbis"], default="flac",
-                    help="codec for music.slf (default flac: lossless, about half size, "
-                         "seeks cheaply; vorbis is smaller but long tracks stutter "
-                         "in the engine because every refill re-decodes from the start)")
-    ap.add_argument("--music-quality", type=float, default=3,
-                    help="Vorbis quality for music.slf with --music-format vorbis, -1..10 (default 3)")
-    ap.add_argument("--mono-speech", action="store_true",
-                    help="also downmix stereo files outside music.slf to mono")
+                    help=f"comma-separated SLF names without .slf (default: {','.join(DEFAULT_ARCHIVES)})")
+    ap.add_argument("--speech-quality", type=float, default=8,
+                    help="LAME VBR quality for speech and other archives, 0 (best) .. 9 (default 8)")
+    ap.add_argument("--sfx-quality", type=float, default=4,
+                    help="LAME VBR quality for sounds, battlesnds and ambient (default 4)")
+    ap.add_argument("--music-quality", type=float, default=2,
+                    help="LAME VBR quality for music (default 2)")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4,
                     help="parallel encoder processes (default: number of CPU cores)")
     args = ap.parse_args()
@@ -283,7 +209,6 @@ def main():
     if os.path.exists(dst_root) and os.listdir(dst_root):
         sys.exit(f"Output folder is not empty: {dst_root}")
     check_tools()
-    print(f"Encoder: {'ffmpeg (libvorbis)' if ENCODER == 'ffmpeg' else 'ffmpeg + sox'}")
 
     wanted = {a.strip().lower() + ".slf" for a in args.archives.split(",") if a.strip()}
     found = {}
@@ -306,14 +231,14 @@ def main():
     total_before = total_after = 0
     for key in sorted(found):
         src, dst = found[key]
-        music = key == "music.slf"
-        quality = (args.music_quality if music else
-                   args.sfx_quality if key in SFX_ARCHIVES else args.speech_quality)
+        if key == "music.slf":
+            quality, label = args.music_quality, "music"
+        elif key in SFX_ARCHIVES:
+            quality, label = args.sfx_quality, "sfx"
+        else:
+            quality, label = args.speech_quality, "speech"
         print(f"\n{os.path.basename(src)}")
-        b, a = compress_archive(src, dst, quality,
-                                force_mono=(args.mono_speech and not music),
-                                jobs=args.jobs, music=music,
-                                flac=(music and args.music_format == "flac"))
+        b, a = compress_archive(src, dst, quality, label, args.jobs)
         total_before += b
         total_after += a
 
