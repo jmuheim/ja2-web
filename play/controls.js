@@ -197,19 +197,19 @@
     };
   })();
 
-  // Long press: the pressed spot scrolls to the middle; a ring at the finger says the press was taken.
-  var jump = (function(){
-    function ring(x, y){
-      var el = add(document.createElement('div'));
-      el.className = 'ja2-ring'; el.style.left = x + 'px'; el.style.top = y + 'px';
-      later(function(){ el.remove(); }, 500);
-    }
-    return function(x, y){
-      var b = battlefield();
-      ring(x, y);
-      scroller.add(x - b.cx, y - b.cy, { fast:true });
-    };
-  })();
+  // A ring at the finger: a gesture without a visible effect of its own was taken.
+  function ring(x, y){
+    var el = add(document.createElement('div'));
+    el.className = 'ja2-ring'; el.style.left = x + 'px'; el.style.top = y + 'px';
+    later(function(){ el.remove(); }, 500);
+  }
+
+  // Long press: the pressed spot scrolls to the middle.
+  function jump(x, y){
+    var b = battlefield();
+    ring(x, y);
+    scroller.add(x - b.cx, y - b.cy, { fast:true });
+  }
 
   // Arrow pad (bottom left, in the black beside the panel), through the scroller: a press moves
   // TAP_STEPS tiles (so a tap moves exactly that, and taps add up); held past TAP_MS it keeps going,
@@ -432,7 +432,12 @@
   //                  double click it moves at once - and on an enemy it fires.
   //  • long press  → the spot scrolls to the middle (jump; the engine's own long press, stance on
   //                  the selected merc, is given up for this - the panel has stance buttons).
-  //  • two fingers → the map follows their midpoint (scroller).
+  //  • two fingers → the map follows their midpoint (scroller), once one of them has moved.
+  //  • two-finger tap → Escape: closes the engine's Do/Run/X menu. While that menu is up the engine
+  //                  pins its cursor to the menu's target (ShowTacticalTouchUI → SetManualCursorPos),
+  //                  so a tap on another merc only moves the target there instead of selecting him.
+  //                  Escape (GetKeyboardInput) changes to move mode, which hides the menu and lets go
+  //                  of the cursor - and, as on a desktop, stops the selected merc.
   // Everything on the bottom panel and on the engine's Do/Run/X column passes through untouched.
   // To tell these apart, the touchstart is held back until the finger moves, lifts, rests or a
   // second finger lands. A held touch is replayed by dispatching the same event object again
@@ -442,6 +447,7 @@
     var TAP_SLOP = 30;    // px: both taps of a double tap on the same spot (the engine wants one tile)
     var TAP_MS = 600;     // MSYS_DOUBLETAP_DELAY: second touch down within 600 ms of the first
     var LONG_MS = 500;    // resting this long is a long press
+    var TAP2_MS = 400;    // two-finger tap: first finger down to last finger up
     var TAP_UP_MS = 50;   // replayed touchend trails its touchstart by ≥ 1 engine frame, so the
                           // engine has looked at what's under the finger before the up arrives
     var PRESS_MS = 100;   // drag: hover → press → follow, so the press sees what's under the cursor
@@ -484,17 +490,40 @@
       })(0);
     }
 
-    function startPan(touches){
+    function escape(x, y){
+      ring(x, y);
+      keyEvent('keydown', 'Escape');
+      later(function(){ keyEvent('keyup', 'Escape'); }, STEP_MS);
+    }
+
+    // from: where each finger was when it joined; moved: one went past MOVE_SLOP - until then it may
+    // still be a two-finger tap, and the map stays put.
+    function startPan(e){
+      var t0 = g && g.mode === 'hold' ? g.t0 : e.timeStamp;
       if (g && g.longTimer) cancel(g.longTimer);
-      var m = midpoint(touches);
-      g = { mode:'pan', mx:m.x, my:m.y, ids:m.ids };
+      var m = midpoint(e.touches);
+      g = { mode:'pan', mx:m.x, my:m.y, ids:m.ids, t0:t0, x0:m.x, y0:m.y, from:{}, fingers:e.touches.length, moved:false };
+      for (var i = 0; i < e.touches.length; i++) g.from[e.touches[i].identifier] = [e.touches[i].clientX, e.touches[i].clientY];
       last = null;
     }
     function onPanTouch(e){
       swallow(e);
-      if (e.touches.length === 0){ g = null; return; }
+      for (var i = 0; i < e.changedTouches.length; i++){
+        var t = e.changedTouches[i], p = g.from[t.identifier];
+        if (e.type === 'touchstart') g.from[t.identifier] = [t.clientX, t.clientY];
+        else if (p && !near(t.clientX, t.clientY, p[0], p[1], MOVE_SLOP)) g.moved = true;
+      }
+      g.fingers = Math.max(g.fingers, e.touches.length);
+      if (e.touches.length === 0){
+        var h = g; g = null;
+        if (e.type === 'touchend' && !h.moved && h.fingers === 2 && e.timeStamp - h.t0 <= TAP2_MS) escape(h.x0, h.y0);
+        return;
+      }
       var m = midpoint(e.touches);
-      if (e.type === 'touchmove' && m.ids === g.ids) scroller.add(g.mx - m.x, g.my - m.y);
+      if (e.type === 'touchmove' && m.ids === g.ids){
+        if (!g.moved) return;                        // the first move past the slop catches up from here
+        scroller.add(g.mx - m.x, g.my - m.y);
+      }
       g.mx = m.x; g.my = m.y; g.ids = m.ids;        // a finger came or went: no jump, just a new midpoint
     }
 
@@ -506,7 +535,7 @@
 
       if (e.type === 'touchstart'){
         if (g){
-          if (g.mode === 'hold'){ swallow(e); startPan(e.touches); return; }   // second finger
+          if (g.mode === 'hold'){ swallow(e); startPan(e); return; }   // second finger
           swallow(e); return;                             // mid-drag or jump: extra fingers are ignored
         }
         t = e.changedTouches[0];
@@ -515,7 +544,7 @@
         }
         swallow(e);
         if (scroller.active()){ g = { mode:'jump', id:t.identifier }; return; }   // map still scrolling
-        if (e.touches.length > 1){ startPan(e.touches); return; }
+        if (e.touches.length > 1){ startPan(e); return; }
         var second = !!last && e.timeStamp - last.t <= TAP_MS && near(t.clientX, t.clientY, last.x, last.y, TAP_SLOP);
         g = { mode:'hold', id:t.identifier, start:e, t0:e.timeStamp, x0:t.clientX, y0:t.clientY, x:t.clientX, y:t.clientY,
               second:second, pressed:false, dragging:false, ended:false };

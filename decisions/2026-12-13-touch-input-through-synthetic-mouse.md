@@ -25,6 +25,7 @@ The individual gestures are separate decisions:
 - [Drag draws the rubber band](2026-12-13-drag-draws-rubber-band.md)
 - [Double tap runs](2026-12-13-double-tap-runs.md)
 - [Long press centers the map](2026-12-13-long-press-centers-map.md)
+- [Two-finger tap closes the touch menu](2026-12-14-two-finger-tap-closes-touch-menu.md)
 - [Map scrolling through arrow keys](2026-12-13-map-scrolling-through-arrow-keys.md)
 - [iOS keyboard button](2026-12-13-ios-keyboard-button.md)
 

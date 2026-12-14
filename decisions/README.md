@@ -46,6 +46,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-13 | [Drag draws the selection rubber band](2026-12-13-drag-draws-rubber-band.md) | implemented |
 | 2026-12-13 | [Double tap makes mercs run](2026-12-13-double-tap-runs.md) | implemented |
 | 2026-12-13 | [Long press centers the map on that spot](2026-12-13-long-press-centers-map.md) | implemented |
+| 2026-12-14 | [Two-finger tap closes the touch menu](2026-12-14-two-finger-tap-closes-touch-menu.md) | implemented, iPad test pending |
 | 2026-12-13 | [Scroll the map through simulated arrow keys](2026-12-13-map-scrolling-through-arrow-keys.md) | implemented |
 | 2026-12-13 | [iOS keyboard button for text fields](2026-12-13-ios-keyboard-button.md) | implemented |
 | 2026-12-13 | [The touch menu next to the finger needs an engine change](2026-12-13-touch-menu-at-finger-needs-engine-build.md) | deferred |
