@@ -1,0 +1,63 @@
+# Decisions
+
+Project decisions, one per file, named `YYYY-MM-DD-short-slug.md` after the date the decision was made. Each file gives the status, the reasons, the alternatives and what comes next. Superseded decisions stay, with their status updated.
+
+Decisions from before 2026-12-14 were written down afterwards from the Claude Code sessions of 2026-12-13 and the handover from an earlier Claude app chat.
+
+## Platform and hosting
+
+| Date | Decision | Status |
+|---|---|---|
+| 2026-12-13 | [Play on the iPad as a web app built on the ja2-web release](2026-12-13-web-app-on-ipad.md) | implemented |
+| 2026-12-13 | [Host the game from the Mac through Tailscale](2026-12-13-host-from-mac-via-tailscale.md) | implemented |
+| 2026-12-13 | [No engine changes yet](2026-12-13-no-engine-changes-yet.md) | active |
+| 2026-12-13 | [Keep game data and savegames out of git](2026-12-13-git-history-without-game-data.md) | implemented |
+| 2026-12-14 | [Knowledge lives in the repository](2026-12-14-knowledge-in-repository.md) | active |
+| 2026-12-14 | [Turn the work into a public fork of ja2-web](2026-12-14-public-fork-of-ja2-web.md) | decided, on hold |
+| 2026-12-14 | [Test the current version thoroughly first](2026-12-14-test-current-version-first.md) | active |
+
+## Game data, offline play and memory
+
+| Date | Decision | Status |
+|---|---|---|
+| 2026-12-13 | [Serve the game data as a prebuilt package](2026-12-13-game-data-as-hosted-package.md) | implemented |
+| 2026-12-13 | [Compress the audio inside the SLF archives](2026-12-13-audio-compression.md) | implemented |
+| 2026-12-13 | [Drop the intro videos](2026-12-13-drop-intro-videos.md) | implemented |
+| 2026-12-13 | [Offline play via a service worker](2026-12-13-offline-via-service-worker.md) | implemented |
+| 2026-12-13 | [Live with the iPad memory limit for now](2026-12-13-ipad-memory-limit.md) | accepted |
+| 2026-12-13 | [Show a version and status line on the loading screen](2026-12-13-loading-screen-version-line.md) | implemented |
+
+## Savegames
+
+| Date | Decision | Status |
+|---|---|---|
+| 2026-12-13 | [Back up savegames to the Mac](2026-12-13-savegame-backup-to-mac.md) | implemented |
+| 2026-12-13 | [Savegame export and import on the main menu](2026-12-13-savegame-export-import.md) | implemented |
+
+## Display and controls
+
+| Date | Decision | Status |
+|---|---|---|
+| 2026-12-13 | [Enlarge the game with `?scale`](2026-12-13-scale-parameter.md) | implemented |
+| 2026-12-13 | [Keep the controls in `controls.js` with live reload](2026-12-13-controls-js-live-reload.md) | implemented |
+| 2026-12-13 | [Extend Stracciatella's touch mode with synthetic mouse events](2026-12-13-touch-input-through-synthetic-mouse.md) | implemented |
+| 2026-12-13 | [Drag draws the selection rubber band](2026-12-13-drag-draws-rubber-band.md) | implemented |
+| 2026-12-13 | [Double tap makes mercs run](2026-12-13-double-tap-runs.md) | implemented |
+| 2026-12-13 | [Long press centers the map on that spot](2026-12-13-long-press-centers-map.md) | implemented |
+| 2026-12-13 | [Scroll the map through simulated arrow keys](2026-12-13-map-scrolling-through-arrow-keys.md) | implemented |
+| 2026-12-13 | [iOS keyboard button for text fields](2026-12-13-ios-keyboard-button.md) | implemented |
+| 2026-12-13 | [The touch menu next to the finger needs an engine change](2026-12-13-touch-menu-at-finger-needs-engine-build.md) | deferred |
+
+## Ideas
+
+| Date | Decision | Status |
+|---|---|---|
+| 2026-12-14 | [Two-player skirmish: each player picks a merc team, then they fight on one map](2026-12-14-two-player-skirmish-idea.md) | idea, deferred |
+
+## Wildfire
+
+| Date | Decision | Status |
+|---|---|---|
+| 2026-12-14 | [Wildfire through the Stracciatella mod, not the 2004 source](2026-12-14-wildfire-via-stracciatella-mod.md) | decided, on hold |
+| 2026-12-14 | [Add Wildfire content in stages](2026-12-14-wildfire-content-in-stages.md) | planned, on hold |
+| 2026-12-14 | [Take over Wildfire's weapons slot for slot](2026-12-14-wildfire-weapons-slot-for-slot.md) | planned, on hold |
