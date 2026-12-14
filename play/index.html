@@ -37,6 +37,16 @@
    text-align:center;pointer-events:none;opacity:0;transition:opacity .2s ease,transform .2s ease}
   #toast.show{opacity:1;transform:translate(-50%,0)}
   #toast.err{border-color:#b5402e;color:#ffd9cf}
+  /* Savegame export/import, on the main menu only (saveTransfer). */
+  #ja2-saves{position:fixed;z-index:50;right:calc(env(safe-area-inset-right) + 12px);bottom:calc(env(safe-area-inset-bottom) + 12px);
+   display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-radius:10px;background:rgba(12,10,8,.78);
+   border:1px solid rgba(198,154,82,.55);color:#c9bda0;font:600 14px/1 system-ui,-apple-system,sans-serif;
+   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #ja2-saves[hidden]{display:none}
+  #ja2-saves button{height:40px;padding:0 14px;border-radius:7px;border:1px solid rgba(201,189,160,.45);background:rgba(43,34,22,.9);
+   color:#f3e2bd;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #ja2-saves button:active{background:rgba(198,154,82,.35);border-color:#c69a52}
+  #ja2-saves button:disabled{opacity:.5;cursor:default}
   /* --- Themed loading overlay (matches launcher.html: Arulco black + jungle khaki
      + a low blood-red ember). Covers the canvas during download/boot; fades out on
      the engine's first frame. --- */
@@ -376,6 +386,7 @@ window.__ja2SetScreen = function(screen){
   window.__ja2Screen = screen;
   if (isFull !== wasFull) layoutCanvas();  // only re-layout on mode change
   if (window.__ja2Controls) window.__ja2Controls.update();
+  saveTransfer.update();
 };
 
 // Short notice at the top of the screen; kind 'err' is red-edged and stays longer.
@@ -1192,6 +1203,194 @@ async function mirrorSavesToMac(){
   if (__macAgain){ __macAgain = false; mirrorSavesToMac(); }
 }
 
+// --- Savegame export / import (main menu) ------------------------------------------------------------
+// "Exportieren" packs every file in the saves folder - savegames and IMP profiles (mercprofile.*) -
+// into one ZIP: through the share sheet on a touch device (iPad: save to Files, AirDrop), else as a
+// download. "Importieren" takes such a ZIP, any other ZIP of saves, or single files. A file here is
+// only replaced by one that isn't older, so an old backup can't undo newer saves. Only on the main
+// menu: "Continue saved game" reads the save list afresh, and nothing is being saved meanwhile.
+// Flat, like the other mirrors (Mac, folder, cloud): files at the top of the saves folder.
+var saveTransfer = (function(){
+  var MAINMENU = 15;                                   // ScreenIDs.h MAINMENU_SCREEN
+  var DOS_SLACK = 2000;                                // ms: a ZIP's DOS time has 2 s steps
+  var bar = null, input = null, busy = false;
+
+  function isSave(name){ return /\.sav$/i.test(name) || /^mercprofile\./i.test(name); }
+  function localFiles(){
+    var out = [];
+    try { FS.readdir(__JA2_SAVES).forEach(function(n){
+      if (n === '.' || n === '..') return;
+      try { var st = FS.stat(__JA2_SAVES + '/' + n); if (FS.isFile(st.mode)) out.push({ name:n, mtime:st.mtime.getTime() }); } catch(e){}
+    }); } catch(e){}
+    return out;
+  }
+
+  // ZIP, stored (no compression - it stays synchronous, so the share sheet still counts as the tap's
+  // doing), with UTF-8 names and an extended timestamp (0x5455) for the exact mtime.
+  var CRC = (function(){
+    var t = new Uint32Array(256);
+    for (var n = 0; n < 256; n++){ var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    return t;
+  })();
+  function crc32(b){ var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function zip(files){                                 // [{name, data, mtime}] → Blob
+    var parts = [], central = [], offset = 0, enc = new TextEncoder();
+    files.forEach(function(f){
+      var name = enc.encode(f.name), d = new Date(f.mtime), crc = crc32(f.data);
+      var time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+      var date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+      function header(sig, size, central){
+        var h = new DataView(new ArrayBuffer(size + name.length + 9)), p = 0;
+        h.setUint32(p, sig, true); p += 4;
+        if (central){ h.setUint16(p, 0x0314, true); p += 2; }   // made by: unix, 2.0
+        h.setUint16(p, 20, true); h.setUint16(p + 2, 0x0800, true); h.setUint16(p + 4, 0, true);   // version, UTF-8, stored
+        h.setUint16(p + 6, time, true); h.setUint16(p + 8, date, true); h.setUint32(p + 10, crc, true);
+        h.setUint32(p + 14, f.data.length, true); h.setUint32(p + 18, f.data.length, true);
+        h.setUint16(p + 22, name.length, true); h.setUint16(p + 24, 9, true); p += 26;
+        if (central){ p += 6; h.setUint32(p, 0o100644 << 16, true); h.setUint32(p + 4, offset, true); p += 8; }   // comment, disk, attrs
+        new Uint8Array(h.buffer).set(name, p); p += name.length;
+        h.setUint16(p, 0x5455, true); h.setUint16(p + 2, 5, true); h.setUint8(p + 4, 1);
+        h.setUint32(p + 5, Math.floor(f.mtime / 1000), true);
+        return h.buffer;
+      }
+      var local = header(0x04034b50, 30, false);
+      central.push(header(0x02014b50, 46, true));
+      parts.push(local, f.data);
+      offset += local.byteLength + f.data.length;
+    });
+    var size = central.reduce(function(s, c){ return s + c.byteLength; }, 0);
+    var end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+    end.setUint32(12, size, true); end.setUint32(16, offset, true);
+    return new Blob(parts.concat(central, [end.buffer]), { type:'application/zip' });
+  }
+  // Read a ZIP (ours, the Files app's, the Finder's): stored or deflated entries, by the central
+  // directory (so data descriptors don't matter). Folders inside are flattened.
+  async function unzip(buf){
+    var v = new DataView(buf), u8 = new Uint8Array(buf), e = -1, out = [];
+    for (var i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--){
+      if (v.getUint32(i, true) === 0x06054b50){ e = i; break; }
+    }
+    if (e < 0) throw new Error('keine gültige ZIP-Datei');
+    var n = v.getUint16(e + 10, true), p = v.getUint32(e + 16, true), dec = new TextDecoder();
+    for (var k = 0; k < n; k++){
+      if (v.getUint32(p, true) !== 0x02014b50) throw new Error('ZIP-Datei beschädigt');
+      var method = v.getUint16(p + 10, true), time = v.getUint16(p + 12, true), date = v.getUint16(p + 14, true);
+      var csize = v.getUint32(p + 20, true), nlen = v.getUint16(p + 28, true), xlen = v.getUint16(p + 30, true);
+      var off = v.getUint32(p + 42, true), path = dec.decode(u8.subarray(p + 46, p + 46 + nlen));
+      var mtime = new Date(1980 + (date >> 9), ((date >> 5) & 15) - 1, date & 31, time >> 11, (time >> 5) & 63, (time & 31) * 2).getTime();
+      for (var x = p + 46 + nlen; x + 4 <= p + 46 + nlen + xlen; x += 4 + v.getUint16(x + 2, true)){
+        if (v.getUint16(x, true) === 0x5455 && (v.getUint8(x + 4) & 1)) mtime = v.getUint32(x + 5, true) * 1000;
+      }
+      p += 46 + nlen + xlen + v.getUint16(p + 32, true);
+      var name = path.split(/[\\/]/).pop();
+      if (!name || /(^|\/)__MACOSX\//.test(path)) continue;
+      var start = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true), raw = u8.subarray(start, start + csize);
+      var data;
+      if (method === 0) data = raw.slice();
+      else if (method === 8) data = new Uint8Array(await new Response(new Blob([raw]).stream()
+                                     .pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      else throw new Error(name + ': Packverfahren ' + method + ' wird nicht unterstützt');
+      out.push({ name:name, data:data, mtime:mtime });
+    }
+    return out;
+  }
+
+  function stamp(){
+    var d = new Date(), z = function(n){ return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes());
+  }
+  function download(blob, name){
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 60000);
+  }
+  function exportSaves(){
+    var list = localFiles();
+    if (!list.length){ window.__ja2Toast('Keine Spielstände vorhanden'); return; }
+    var files = list.map(function(f){ return { name:f.name, mtime:f.mtime, data:FS.readFile(__JA2_SAVES + '/' + f.name) }; });
+    var name = 'ja2-spielstaende-' + stamp() + '.zip', blob = zip(files);
+    var saves = list.filter(function(f){ return /\.sav$/i.test(f.name); }).length;
+    var done = function(){ window.__ja2Toast(saves + ' Spielstände exportiert'); };
+    var file = null;
+    try { file = new File([blob], name, { type:'application/zip' }); } catch(e){}
+    if (file && navigator.maxTouchPoints > 0 && navigator.canShare && navigator.canShare({ files:[file] })){
+      navigator.share({ files:[file], title:name }).then(done, function(e){
+        if (e && e.name === 'AbortError') return;           // closed the share sheet
+        download(blob, name); done();
+      });
+      return;
+    }
+    download(blob, name); done();
+  }
+  async function importFiles(list){
+    var got = [], ignored = 0;
+    for (var i = 0; i < list.length; i++){
+      var f = list[i], buf = await f.arrayBuffer(), head = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
+      if (head[0] === 0x50 && head[1] === 0x4B && head[2] === 3 && head[3] === 4) got = got.concat(await unzip(buf));
+      else got.push({ name:f.name, data:new Uint8Array(buf), mtime:f.lastModified || Date.now() });
+    }
+    try { FS.mkdirTree(__JA2_SAVES); } catch(e){}
+    var added = 0, kept = 0;
+    got.forEach(function(f){
+      if (!isSave(f.name) || f.name.charAt(0) === '.'){ ignored++; return; }
+      var p = __JA2_SAVES + '/' + f.name, local = null;
+      try { local = FS.stat(p).mtime.getTime(); } catch(e){}
+      if (local !== null && local >= f.mtime - DOS_SLACK){ kept++; return; }   // same or newer here
+      FS.writeFile(p, f.data);
+      FS.utime(p, f.mtime, f.mtime);
+      added++;
+    });
+    try { window.__ja2Sync(); } catch(e){}
+    var msg = added + (added === 1 ? ' Datei' : ' Dateien') + ' importiert';
+    if (kept) msg += ', ' + kept + ' übersprungen (hier gleich oder neuer)';
+    if (ignored) msg += ', ' + ignored + ' ignoriert (kein Spielstand)';
+    window.__ja2Toast(msg, added || kept ? '' : 'err');
+  }
+
+  function build(){
+    bar = document.createElement('div');
+    bar.id = 'ja2-saves'; bar.hidden = true;
+    bar.innerHTML = '<span>Spielstände</span><button type="button" data-act="export">Exportieren</button>' +
+                    '<button type="button" data-act="import">Importieren</button>';
+    input = document.createElement('input');
+    input.type = 'file'; input.multiple = true; input.hidden = true;   // no accept: iOS greys out .sav
+    bar.appendChild(input);
+    document.body.appendChild(bar);
+    // SDL listens for mouseup on the whole document: a click here is not one for the game.
+    bar.addEventListener('mouseup', function(e){ e.stopPropagation(); });
+    bar.addEventListener('click', function(e){
+      var b = e.target.closest && e.target.closest('button');
+      if (!b || busy) return;
+      b.blur();                                        // Space/Enter belong to the game, not this button
+      if (b.dataset.act === 'export'){
+        try { exportSaves(); } catch(err){ console.error('[saves] export', err); window.__ja2Toast('Export fehlgeschlagen: ' + err.message, 'err'); }
+      } else input.click();
+    });
+    input.addEventListener('change', function(){
+      var files = Array.from(input.files || []);
+      input.value = '';
+      if (!files.length) return;
+      busy = true;
+      bar.querySelectorAll('button').forEach(function(b){ b.disabled = true; });
+      importFiles(files).catch(function(err){
+        console.error('[saves] import', err);
+        window.__ja2Toast('Import fehlgeschlagen: ' + err.message, 'err');
+      }).then(function(){
+        busy = false;
+        bar.querySelectorAll('button').forEach(function(b){ b.disabled = false; });
+      });
+    });
+  }
+  return {
+    update: function(){
+      if (!bar) build();
+      bar.hidden = !(window.__ja2Booted && window.__ja2Screen === MAINMENU);
+    }
+  };
+})();
+
 // --- Content-versioned engine path. The build stamps 657728f4e689 with a hash of ja2.wasm and
 // moves ja2.{js,wasm,data} into e/<hash>/, so every build's engine files live at a UNIQUE path.
 // Cloudflare therefore can NEVER serve a mismatched mix of two builds' files (a mismatched loader/wasm
@@ -1270,24 +1469,6 @@ var Module = {
         if (!cfg.scaling || cfg.scaling === 'PERFECT') cfg.scaling = 'LINEAR';
         FS.writeFile('/userdata/.ja2/ja2.json', JSON.stringify(cfg, null, 2));
         console.log('ja2 start:', cfg.game_dir, cfg.res, cfg.resversion || 'ENGLISH');
-        // ?import: copy savegames served next to index.html into IDBFS (one-shot, e.g. Mac -> iPad).
-        if (/[?&]import\b/.test(location.search)){
-          try { FS.mkdirTree(__JA2_SAVES); } catch(e){}
-          var imp = ['2026-12-13t13-32-51z-mud1.sav','Auto01.sav','Auto02.sav','mercprofile.Mud'], got = 0;
-          for (var k=0;k<imp.length;k++){
-            try {
-              var ir = await fetch(imp[k], { cache:'no-store' });
-              if (!ir.ok) throw new Error('HTTP '+ir.status);
-              FS.writeFile(__JA2_SAVES+'/'+imp[k], new Uint8Array(await ir.arrayBuffer()));
-              var lm = Date.parse(ir.headers.get('last-modified'));
-              if (lm) FS.utime(__JA2_SAVES+'/'+imp[k], lm, lm);
-              got++;
-            } catch(e){ console.warn('[import] '+imp[k]+' failed', e); }
-          }
-          await new Promise(function(res){ FS.syncfs(false, function(err){ if (err) console.warn('[import] syncfs', err); res(); }); });
-          console.log('[import] '+got+'/'+imp.length+' files ->', __JA2_SAVES);
-          try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])import\b(=[^&]*)?&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch(e){}
-        }
         removeRunDependency('idbfs-restore');
       })();
     });
@@ -1472,6 +1653,7 @@ function startPump(){
 Module.onGameReady = function(){
   window.__ja2Booted = true; startPump(); layoutCanvas();
   if (window.__ja2Controls) window.__ja2Controls.update();
+  saveTransfer.update();
   try { localStorage.setItem('ja2_alive', String(Date.now())); } catch(e){}
 };
 </script>
