@@ -14,6 +14,7 @@ The scale could only be set with [`?scale` in the address](2026-12-13-scale-para
 - A note under the buttons says that the change shows in the tactical view only after a restart: Quit on the main menu (the page then reloads), or close and reopen the app.
 - Only factors the display can use are offered: the engine never renders below 640×480, so in landscape the largest factor is `min(width / 640, height / 480)`. One more factor is offered if it gets clearly closer to that limit (on an 11" iPad, 1.75× gives about 1.71×). A factor set through `?scale` that is not in the list is shown as well.
 - The panel lives in `index.html` next to the savegame export/import bar, because the scale logic is there too.
+- The same line also holds the Log button, see [Show the engine log](2026-12-14-engine-log-on-options-screen.md).
 
 ## Alternatives
 

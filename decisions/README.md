@@ -51,6 +51,12 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-13 | [iOS keyboard button for text fields](2026-12-13-ios-keyboard-button.md) | implemented |
 | 2026-12-13 | [The touch menu next to the finger needs an engine change](2026-12-13-touch-menu-at-finger-needs-engine-build.md) | deferred |
 
+## Debugging
+
+| Date | Decision | Status |
+|---|---|---|
+| 2026-12-14 | [Show the engine log from the options screen](2026-12-14-engine-log-on-options-screen.md) | implemented, iPad test pending |
+
 ## Ideas
 
 | Date | Decision | Status |

@@ -43,18 +43,25 @@
    border:1px solid rgba(198,154,82,.55);color:#c9bda0;font:600 14px/1 system-ui,-apple-system,sans-serif;
    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   #ja2-saves[hidden]{display:none}
-  #ja2-saves button,#ja2-scale button{height:40px;padding:0 14px;border-radius:7px;border:1px solid rgba(201,189,160,.45);background:rgba(43,34,22,.9);
+  #ja2-saves button,#ja2-scale button,#ja2-log button{height:40px;padding:0 14px;border-radius:7px;border:1px solid rgba(201,189,160,.45);background:rgba(43,34,22,.9);
    color:#f3e2bd;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-  #ja2-saves button:active,#ja2-scale button:active,#ja2-scale button.on{background:rgba(198,154,82,.35);border-color:#c69a52}
+  #ja2-saves button:active,#ja2-scale button:active,#ja2-scale button.on,#ja2-log button:active{background:rgba(198,154,82,.35);border-color:#c69a52}
   #ja2-saves button:disabled{opacity:.5;cursor:default}
-  /* Scale for the next start, on the options screen only (scaleSetting). */
+  /* The engine log over the game: settings.html (Logs tab) in a frame, opened from the options screen (logView). */
+  #ja2-log{position:fixed;z-index:9000;inset:0;display:flex;flex-direction:column;background:#0c0a08;
+   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+   color:#c9bda0;font:600 14px/1 system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none}
+  #ja2-log .head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px}
+  #ja2-log iframe{flex:1;width:100%;border:0;background:#fff}
+  /* Scale for the next start and the log button, on the options screen only (scaleSetting). */
   #ja2-scale{position:fixed;z-index:50;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 12px);
    display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 12px;border-radius:10px;background:rgba(12,10,8,.78);
    border:1px solid rgba(198,154,82,.55);color:#c9bda0;font:600 14px/1 system-ui,-apple-system,sans-serif;
    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   #ja2-scale[hidden]{display:none}
-  #ja2-scale .row{display:flex;align-items:center;gap:6px}
+  #ja2-scale .line,#ja2-scale .row{display:flex;align-items:center;gap:6px}
   #ja2-scale .row span{margin-right:6px}
+  #ja2-scale .sep{align-self:stretch;width:1px;margin:0 4px;background:rgba(198,154,82,.35)}
   #ja2-scale .note{max-width:360px;font:400 12px/1.35 system-ui,-apple-system,sans-serif;color:#a5987e;text-align:center}
   /* --- Themed loading overlay (matches launcher.html: Arulco black + jungle khaki
      + a low blood-red ember). Covers the canvas during download/boot; fades out on
@@ -1440,7 +1447,11 @@ var scaleSetting = (function(){
     var note = document.createElement('div');
     note.className = 'note';
     note.textContent = 'Takes effect in the tactical view after a restart: Quit on the main menu, or close and reopen the app.';
-    box.appendChild(row); box.appendChild(note);
+    var line = document.createElement('div');          // the scale, then the log (logView) mid-game
+    line.className = 'line';
+    line.appendChild(row);
+    line.insertAdjacentHTML('beforeend', '<span class="sep"></span><button type="button" data-act="log">Log</button>');
+    box.appendChild(line); box.appendChild(note);
     document.body.appendChild(box);
     // SDL listens for mouseup on the whole document: a click here is not one for the game.
     box.addEventListener('mouseup', function(e){ e.stopPropagation(); });
@@ -1448,7 +1459,8 @@ var scaleSetting = (function(){
       var b = e.target.closest && e.target.closest('button');
       if (!b) return;
       b.blur();                                        // Space/Enter belong to the game, not this button
-      choose(+b.dataset.scale);
+      if (b.dataset.act === 'log') logView.open();
+      else choose(+b.dataset.scale);
     });
   }
   return {
@@ -1459,6 +1471,47 @@ var scaleSetting = (function(){
       box.hidden = !show;
     }
   };
+})();
+
+// --- Engine log (options screen) --------------------------------------------------------------------
+// The home-screen app has its own storage, so settings.html opened in Safari never sees its ja2.log.
+// Here the page opens in a frame over the game instead, on its Logs tab. It reads IndexedDB, so the
+// log the engine writes in memory is synced there first. Only the Logs tab is shown: Play and the map
+// editor would start a second engine in the frame, and the running game writes its own ja2.json over
+// settings changed there.
+var logView = (function(){
+  var box = null;
+
+  function close(){ if (box){ box.remove(); box = null; } }
+  function onLoad(frame){
+    var d = frame.contentDocument, tab = d && d.querySelector('#tabs [data-tab="logs"]');
+    if (!tab) return;
+    tab.click();
+    var st = d.createElement('style');
+    st.textContent = '#titlebar,#tabs,#footer{display:none}' +
+      '#win{width:auto;height:100%;min-height:0;margin:0;border:0;box-shadow:none}' +
+      '#tab-logs.active{display:flex;flex-direction:column;min-height:0}' +
+      '#logs{flex:1;width:auto;height:auto;margin-top:8px;font-size:13px;white-space:pre-wrap;word-break:break-all}';
+    d.head.appendChild(st);
+    var logs = d.getElementById('logs'), end = function(){ logs.scrollTop = logs.scrollHeight; };
+    end();                                             // newest lines first in view
+    new frame.contentWindow.MutationObserver(end).observe(logs, { childList:true });
+  }
+  function open(){
+    if (box) return;
+    box = document.createElement('div');
+    box.id = 'ja2-log';
+    box.innerHTML = '<div class="head"><span>Log</span><button type="button">Close</button></div><iframe title="Log"></iframe>';
+    // SDL listens for mouseup on the whole document: a click here is not one for the game.
+    box.addEventListener('mouseup', function(e){ e.stopPropagation(); });
+    box.querySelector('button').addEventListener('click', close);
+    var frame = box.querySelector('iframe');
+    frame.addEventListener('load', function(){ try { onLoad(frame); } catch(e){ console.warn('[log]', e); } });
+    document.body.appendChild(box);
+    var show = function(){ if (box) frame.src = 'settings.html'; };
+    try { FS.syncfs(false, show); } catch(e){ show(); }
+  }
+  return { open: open };
 })();
 
 // --- Content-versioned engine path. The build stamps 657728f4e689 with a hash of ja2.wasm and
