@@ -43,10 +43,19 @@
    border:1px solid rgba(198,154,82,.55);color:#c9bda0;font:600 14px/1 system-ui,-apple-system,sans-serif;
    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   #ja2-saves[hidden]{display:none}
-  #ja2-saves button{height:40px;padding:0 14px;border-radius:7px;border:1px solid rgba(201,189,160,.45);background:rgba(43,34,22,.9);
+  #ja2-saves button,#ja2-scale button{height:40px;padding:0 14px;border-radius:7px;border:1px solid rgba(201,189,160,.45);background:rgba(43,34,22,.9);
    color:#f3e2bd;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-  #ja2-saves button:active{background:rgba(198,154,82,.35);border-color:#c69a52}
+  #ja2-saves button:active,#ja2-scale button:active,#ja2-scale button.on{background:rgba(198,154,82,.35);border-color:#c69a52}
   #ja2-saves button:disabled{opacity:.5;cursor:default}
+  /* Scale for the next start, on the options screen only (scaleSetting). */
+  #ja2-scale{position:fixed;z-index:50;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 12px);
+   display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 12px;border-radius:10px;background:rgba(12,10,8,.78);
+   border:1px solid rgba(198,154,82,.55);color:#c9bda0;font:600 14px/1 system-ui,-apple-system,sans-serif;
+   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #ja2-scale[hidden]{display:none}
+  #ja2-scale .row{display:flex;align-items:center;gap:6px}
+  #ja2-scale .row span{margin-right:6px}
+  #ja2-scale .note{max-width:360px;font:400 12px/1.35 system-ui,-apple-system,sans-serif;color:#a5987e;text-align:center}
   /* --- Themed loading overlay (matches launcher.html: Arulco black + jungle khaki
      + a low blood-red ember). Covers the canvas during download/boot; fades out on
      the engine's first frame. --- */
@@ -387,6 +396,7 @@ window.__ja2SetScreen = function(screen){
   if (isFull !== wasFull) layoutCanvas();  // only re-layout on mode change
   if (window.__ja2Controls) window.__ja2Controls.update();
   saveTransfer.update();
+  scaleSetting.update();
 };
 
 // Short notice at the top of the screen; kind 'err' is red-edged and stays longer.
@@ -1391,6 +1401,66 @@ var saveTransfer = (function(){
   };
 })();
 
+// --- Scale setting (options screen) -----------------------------------------------------------------
+// Picks the ?scale factor for the next start: the engine takes its resolution from ja2.json at boot
+// only, so a change shows after a restart. Offers the factors this display can use (windowRes() never
+// goes below 640x480, in landscape as the app runs), one more if that gets clearly closer to the
+// largest possible (windowRes() caps it there), and the stored one if ?scale set another.
+var scaleSetting = (function(){
+  var OPTIONS = 18;                                    // ScreenIDs.h OPTIONS_SCREEN
+  var FACTORS = [1, 1.25, 1.5, 1.75, 2];
+  var box = null, row = null;
+
+  function stored(){ var s; try { s = +localStorage.getItem('ja2_scale'); } catch(e){} return s > 1 ? s : 1; }
+  function render(){
+    var vw = window.innerWidth, vh = window.innerHeight, cur = stored();
+    var max = Math.min(Math.max(vw, vh) / 640, Math.min(vw, vh) / 480);
+    var list = FACTORS.filter(function(f){ return f === 1 || f <= max + 0.005; });
+    var next = FACTORS[list.length];
+    if (next && max - list[list.length - 1] > 0.1) list.push(next);
+    if (list.indexOf(cur) < 0) list.push(cur), list.sort(function(a, b){ return a - b; });
+    row.innerHTML = '<span>Scale</span>' + list.map(function(f){
+      return '<button type="button" data-scale="' + f + '"' + (f === cur ? ' class="on"' : '') + '>' + f + '×</button>';
+    }).join('');
+  }
+  function choose(f){
+    try { localStorage.setItem('ja2_scale', String(f)); } catch(e){}
+    // A ?scale in the address would set the old value again when the page reloads.
+    if (/[?&]scale=/.test(location.search)){
+      var q = location.search.replace(/([?&])scale=[^&]*&?/, '$1').replace(/[?&]$/, '');
+      try { history.replaceState(history.state, '', location.pathname + q + location.hash); } catch(e){}
+    }
+    render();
+  }
+  function build(){
+    box = document.createElement('div');
+    box.id = 'ja2-scale'; box.hidden = true;
+    row = document.createElement('div');
+    row.className = 'row';
+    var note = document.createElement('div');
+    note.className = 'note';
+    note.textContent = 'Takes effect in the tactical view after a restart: Quit on the main menu, or close and reopen the app.';
+    box.appendChild(row); box.appendChild(note);
+    document.body.appendChild(box);
+    // SDL listens for mouseup on the whole document: a click here is not one for the game.
+    box.addEventListener('mouseup', function(e){ e.stopPropagation(); });
+    box.addEventListener('click', function(e){
+      var b = e.target.closest && e.target.closest('button');
+      if (!b) return;
+      b.blur();                                        // Space/Enter belong to the game, not this button
+      choose(+b.dataset.scale);
+    });
+  }
+  return {
+    update: function(){
+      if (!box) build();
+      var show = !!window.__ja2Booted && window.__ja2Screen === OPTIONS;
+      if (show && box.hidden) render();
+      box.hidden = !show;
+    }
+  };
+})();
+
 // --- Content-versioned engine path. The build stamps 657728f4e689 with a hash of ja2.wasm and
 // moves ja2.{js,wasm,data} into e/<hash>/, so every build's engine files live at a UNIQUE path.
 // Cloudflare therefore can NEVER serve a mismatched mix of two builds' files (a mismatched loader/wasm
@@ -1654,6 +1724,7 @@ Module.onGameReady = function(){
   window.__ja2Booted = true; startPump(); layoutCanvas();
   if (window.__ja2Controls) window.__ja2Controls.update();
   saveTransfer.update();
+  scaleSetting.update();
   try { localStorage.setItem('ja2_alive', String(Date.now())); } catch(e){}
 };
 </script>

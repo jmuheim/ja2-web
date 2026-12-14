@@ -1,6 +1,6 @@
 # Enlarge the game with `?scale`
 
-- **Status:** implemented; the user plays with `?scale=1.5`
+- **Status:** implemented; the user plays with `?scale=1.5`. Since 2026-12-14 the scale can also be set on the options screen, see [2026-12-14-scale-setting-on-options-screen.md](2026-12-14-scale-setting-on-options-screen.md)
 - **Date:** 2026-12-13
 
 ## Context
@@ -16,4 +16,4 @@ On the iPad everything was too small.
 
 ## Alternatives
 
-- **Changing the scale in-game, e.g. with a pinch:** not possible. The resolution is written into `ja2.json` at boot, and the engine builds its buffers and screen layouts from it. A pinch that picks the scale for the next start, plus a restart button, was offered. The user declined: fine as it is.
+- **Changing the scale in-game, e.g. with a pinch:** not possible. The resolution is written into `ja2.json` at boot, and the engine builds its buffers and screen layouts from it. A pinch that picks the scale for the next start, plus a restart button, was offered. The user declined: fine as it is. On 2026-12-14 the user asked for a setting on the options screen that applies after a restart.
