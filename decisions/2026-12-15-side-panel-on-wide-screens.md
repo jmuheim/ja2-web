@@ -25,6 +25,7 @@ On a phone in landscape (about 2.2:1) the engine renders at least 640×480. The 
   | Desktop 16:9 | without |
 
   `?side=1` forces it, `?side=0` turns it off, and so does `?res=…`. None of them is remembered.
+- **Background:** around the pieces and in the strip under the clipped battlefield, a brown texture instead of black, so the pieces blend in (user's request). It is a seamless SVG tile (`feTurbulence`): darker patches and a light brown grain over the panel's average brown (#2f2417). It is drawn by the browser, not by the engine, and only on the screens with the side panel.
 - **Clip:** the canvas gets a `clip-path` at the top of the panel: 120 px for the team panel, 140 px for the taller single-merc panel (the engine leaves black beside it, too). A fixed 140 px would hide the bottom of the Do/Run/X touch menu, which sits on the team panel's top edge.
 - **Copy without reading the GPU back:** the engine uploads every frame it draws with one `texSubImage2D` call: the whole frame, BGRA, straight from the wasm heap. A hook on that call converts the panel rows to RGBA and puts the three pieces into the column. In desktop Chrome this costs about 0.6 ms per frame, the upload included.
 - **Which panel is up:** 16 pixels of the single-merc panel's top border, which is the same for every merc. They lie outside x 214–534, where the item description box and the stack popups cover the panel. The pieces switch once two frames in a row agree.

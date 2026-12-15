@@ -34,6 +34,8 @@
   /* The bottom panel in a column beside the battlefield, on wide screens (sidePanel). */
   #ja2-side{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   #ja2-side[hidden]{display:none}
+  /* Around it and under the clipped battlefield: the panel's dark brown with a grain (--side-texture). */
+  #wrap.side{background-color:#2f2417;background-image:var(--side-texture)}
   #fps{position:fixed;right:8px;top:6px;color:#4a4;font:12px monospace;opacity:.7;display:none}
   /* Short notices over the game (controls.js reloads, errors). Never takes input. */
   #toast{position:fixed;z-index:9500;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-8px);
@@ -378,6 +380,16 @@ var sidePanel = (function(){
   // that panel, as the engine uploads them; x clear of 214..534, where the item description box and
   // the stack popups cover the panel. The pieces switch once two frames in a row agree.
   var SM_PROBE_Y = 2, SM_PROBE_MIN = 12;
+  // Behind the pieces and under the battlefield, instead of black: a seamless tile of darker patches
+  // and a light brown grain over the panel's average brown (#wrap.side in the CSS).
+  var TEXTURE = "<svg xmlns='http://www.w3.org/2000/svg' width='192' height='192'>" +
+    "<filter id='p' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'>" +
+    "<feTurbulence type='fractalNoise' baseFrequency='.03' numOctaves='3' stitchTiles='stitch'/>" +
+    "<feColorMatrix values='0 0 0 0 .08 0 0 0 0 .06 0 0 0 0 .03 1.8 0 0 0 -.75'/></filter>" +
+    "<filter id='g' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'>" +
+    "<feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/>" +
+    "<feColorMatrix values='0 0 0 0 .37 0 0 0 0 .3 0 0 0 0 .2 1.4 0 0 0 -.55'/></filter>" +
+    "<rect width='100%' height='100%' filter='url(#p)'/><rect width='100%' height='100%' filter='url(#g)'/></svg>";
   var SM_PROBE = [[6,57,97,123], [30,90,141,172], [55,82,149,180], [80,98,141,164], [105,57,72,98], [130,41,56,82],
                   [155,41,56,82], [180,123,133,148], [200,32,40,49], [548,41,56,82], [565,41,56,82], [582,32,56,82],
                   [599,41,60,90], [616,41,60,90], [630,32,56,82], [637,90,97,106]];
@@ -512,7 +524,9 @@ var sidePanel = (function(){
   function build(){
     el = document.createElement('canvas');
     el.id = 'ja2-side'; el.hidden = true; el.width = SIDE_COL_W;
-    document.getElementById('wrap').appendChild(el);
+    var wrap = document.getElementById('wrap');
+    wrap.appendChild(el);
+    wrap.style.setProperty('--side-texture', 'url("data:image/svg+xml,' + encodeURIComponent(TEXTURE) + '")');
     ctx = el.getContext('2d');
     ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function(type){
       el.addEventListener(type, onTouch, { passive:false });
@@ -531,6 +545,7 @@ var sidePanel = (function(){
       if (!on) return;
       if (!el) build();
       hook();
+      el.parentNode.classList.toggle('side', left != null);
       if (left == null){ el.hidden = true; cancelTouches(); return; }
       if (el.height !== fbH - 120){ el.height = fbH - 120; pieces = null; }
       el.style.left = left + 'px'; el.style.top = top + 'px';
