@@ -80,3 +80,6 @@ __pycache__/
 server.log
 .claude/
 ja2-saves-backup/
+
+# Screenshots for the replies (see CLAUDE.md)
+screenshots/

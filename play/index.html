@@ -31,6 +31,9 @@
      sizes the canvas inside it per screen (native tactical vs. zoomed-to-fill UI). */
   #wrap{position:relative;width:100vw;height:100vh;overflow:hidden}
   canvas{outline:none;display:block;position:absolute;left:0;top:0;image-rendering:auto}
+  /* The bottom panel in a column beside the battlefield, on wide screens (sidePanel). */
+  #ja2-side{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #ja2-side[hidden]{display:none}
   #fps{position:fixed;right:8px;top:6px;color:#4a4;font:12px monospace;opacity:.7;display:none}
   /* Short notices over the game (controls.js reloads, errors). Never takes input. */
   #toast{position:fixed;z-index:9500;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-8px);
@@ -330,6 +333,8 @@ function setLoading(t){
 //  • BATTLE (tactical, GAME_SCREEN=5): the engine renders the whole framebuffer
 //    (the tactical viewport fills the screen minus the HUD bar), so we present the
 //    whole framebuffer fit-to-window → native/crisp, more battlefield visible.
+//    On wide screens the side panel (sidePanel) shows the battlefield down to the HUD
+//    bar only and the HUD bar in a column beside it - also in the shop.
 //  • Every other screen (menu, laptop, A.I.M., strategic map, save/load…): the
 //    engine draws fixed 640x480 art CENTERED in the big framebuffer (STD_SCREEN
 //    offset). We zoom that centered 640x480 sub-region up to fill the window, so
@@ -348,6 +353,194 @@ var FULL_FRAME_DEV = [7, 8, 12, 25];
 // Keep in sync with VisibleUIArea() in source-ja2/src/game/UILayout.cc (the engine clamps popups to it).
 function isFullFrame(screen){ return screen === GAME_SCREEN || screen === SHOPKEEPER_SCREEN || screen === EDIT_SCREEN || screen === LOADSAVE_SCREEN || FULL_FRAME_DEV.indexOf(screen) >= 0; }
 window.__ja2Screen = (typeof window.__ja2Screen === 'number') ? window.__ja2Screen : -1;
+
+// Side panel, for wide screens (a phone in landscape): the battlefield takes the whole height and the
+// bottom panel goes into a column on its right, cut into three pieces stacked at its bottom. The
+// engine still draws the panel at the bottom of its framebuffer. The page clips the canvas at the
+// panel's top edge and, on every frame the engine draws, copies the pieces into the column - from the
+// frame the engine uploads to WebGL (texSubImage2D: the whole frame, BGRA, straight from the wasm
+// heap, so nothing is read back from the GPU). Touches and clicks on the column are replayed on the
+// canvas at the same spot of the panel, so the engine takes them as touches on its own panel.
+// Switched on at boot together with the resolution (sideRes); see
+// decisions/2026-12-15-side-panel-on-wide-screens.md.
+var SIDE_COL_W = 255;   // framebuffer px: the column, as wide as the widest piece
+var SIDE_COL_H = 420;   // framebuffer px: the three pieces of the single-merc panel
+var sidePanel = (function(){
+  // The engine's two bottom panels (640 px wide, centred), each cut between its groups. Team panel:
+  // three mercs | three mercs | buttons and radar. Single-merc panel: portrait, stats and actions |
+  // body | pockets and radar.
+  var PANELS = {
+    team: { h:120, cuts:[[0, 251], [251, 500], [500, 640]] },
+    sm:   { h:140, cuts:[[0, 212], [212, 385], [385, 640]] }
+  };
+  // Which panel is up: the single-merc panel is 20 px taller, and its top border is the same for every
+  // merc - where the team panel is up, those pixels are battlefield. [x, B, G, R] in row SM_PROBE_Y of
+  // that panel, as the engine uploads them; x clear of 214..534, where the item description box and
+  // the stack popups cover the panel. The pieces switch once two frames in a row agree.
+  var SM_PROBE_Y = 2, SM_PROBE_MIN = 12;
+  var SM_PROBE = [[6,57,97,123], [30,90,141,172], [55,82,149,180], [80,98,141,164], [105,57,72,98], [130,41,56,82],
+                  [155,41,56,82], [180,123,133,148], [200,32,40,49], [548,41,56,82], [565,41,56,82], [582,32,56,82],
+                  [599,41,60,90], [616,41,60,90], [630,32,56,82], [637,90,97,106]];
+  var on = false, el = null, ctx = null, hooked = false, broken = false;
+  var mode = 'team', seen = null;
+  var images = {};               // mode → ImageData of that panel, reused every frame
+  var pieces = null;             // where they go: [{a, b, x, y, w, h}], for this mode and column height
+  var touches = new Map();       // finger on the column → the touch replayed on the canvas
+  var nextId = 1, lastMouse = null;
+  // A release reaches the canvas at least this long after its press: the engine looks at the button
+  // once a frame, and a quicker tap could come and go in between.
+  var UP_MS = 50, downAt = 0;
+
+  function sideScreen(screen){ return on && (screen === GAME_SCREEN || screen === SHOPKEEPER_SCREEN); }
+  function active(){ return !!window.__ja2Booted && sideScreen(window.__ja2Screen); }
+
+  function isSM(px, w, h){
+    var row = (h - 140 + SM_PROBE_Y) * w + ((w - 640) >> 1), hit = 0;
+    SM_PROBE.forEach(function(p){
+      var o = (row + p[0]) * 4;
+      if (px[o] === p[1] && px[o + 1] === p[2] && px[o + 2] === p[3]) hit++;
+    });
+    return hit >= SM_PROBE_MIN;
+  }
+  // The pieces stacked at the bottom, each centred across, pixel for pixel: scaled up they looked
+  // blurred.
+  function arrange(){
+    var p = PANELS[mode], top = el.height - p.cuts.length * p.h;
+    pieces = p.cuts.map(function(c, j){
+      return { a:c[0], b:c[1], x:(SIDE_COL_W - (c[1] - c[0])) >> 1, y:top + j * p.h, w:c[1] - c[0], h:p.h };
+    });
+    ctx.clearRect(0, 0, el.width, el.height);
+  }
+  function paint(px, w, h){
+    var want = isSM(px, w, h) ? 'sm' : 'team';
+    if (want === mode) seen = null;
+    else if (want !== seen) seen = want;
+    else { mode = want; seen = null; pieces = null; layoutCanvas(); }   // new clip
+    if (!pieces) arrange();
+    var p = PANELS[mode], img = images[mode] || (images[mode] = ctx.createImageData(640, p.h));
+    var src = new Uint32Array(px.buffer, px.byteOffset, w * h), dst = new Uint32Array(img.data.buffer);
+    for (var y = 0, i = 0; y < p.h; y++){
+      for (var s = (h - p.h + y) * w + ((w - 640) >> 1), end = s + 640; s < end; s++, i++){
+        var v = src[s];
+        dst[i] = (v & 0xff00ff00) | ((v >>> 16) & 0xff) | ((v & 0xff) << 16);   // BGRA → RGBA
+      }
+    }
+    pieces.forEach(function(r){ ctx.putImageData(img, r.x - r.a, r.y, r.a, 0, r.w, r.h); });
+  }
+  // The engine uploads each frame it draws in one texSubImage2D call; paint from it while it's there.
+  function hook(){
+    var gl = window.Module && Module.ctx;
+    if (hooked || !gl) return;
+    hooked = true;
+    var orig = gl.texSubImage2D;
+    gl.texSubImage2D = function(target, level, x, y, w, h, format, type, px){
+      var r = orig.apply(this, arguments), c = Module.canvas;
+      if (!broken && px && px.buffer && !x && !y && w === c.width && h === c.height && active()){
+        try { paint(px, w, h); }
+        catch(e){ broken = true; console.error('[side panel] stopped', e); }
+      }
+      return r;
+    };
+  }
+
+  // A point on the column (client px) → the same spot of the panel on the canvas, or null between
+  // the pieces.
+  function toCanvas(cx, cy){
+    var r = el.getBoundingClientRect(), c = Module.canvas, cr = c.getBoundingClientRect();
+    if (!r.width || !r.height || !cr.width || !cr.height) return null;
+    var u = (cx - r.left) * el.width / r.width, v = (cy - r.top) * el.height / r.height;
+    var p = PANELS[mode], hit = (pieces || []).filter(function(q){
+      return u >= q.x && u < q.x + q.w && v >= q.y && v < q.y + q.h;
+    })[0];
+    if (!hit) return null;
+    var fx = ((c.width - 640) >> 1) + hit.a + (u - hit.x) * (hit.b - hit.a) / hit.w;
+    var fy = c.height - p.h + (v - hit.y) * p.h / hit.h;
+    return { x: cr.left + fx * cr.width / c.width, y: cr.top + fy * cr.height / c.height };
+  }
+  // Replayed touches are plain objects: Emscripten's handler only reads these fields. Their own ids,
+  // so they never mix with fingers on the battlefield.
+  function finger(id, p){
+    return { identifier:id, clientX:p.x, clientY:p.y, screenX:p.x, screenY:p.y, pageX:p.x + scrollX, pageY:p.y + scrollY };
+  }
+  function onTouch(e){
+    e.preventDefault(); e.stopPropagation();
+    var changed = [];
+    for (var i = 0; i < e.changedTouches.length; i++){
+      var t = e.changedTouches[i], p = toCanvas(t.clientX, t.clientY), cur = touches.get(t.identifier);
+      if (e.type === 'touchstart'){
+        if (!p) continue;                                // between the pieces: nothing
+        cur = finger(1000000 + nextId++, p);
+        touches.set(t.identifier, cur);
+      } else {
+        if (!cur) continue;
+        if (p) touches.set(t.identifier, cur = finger(cur.identifier, p));   // off the pieces: stays put
+        if (e.type !== 'touchmove') touches.delete(t.identifier);
+      }
+      changed.push(cur);
+    }
+    if (changed.length) dispatch(touchEvent(e.type, changed), e.type === 'touchstart', e.type === 'touchend');
+  }
+  function touchEvent(type, changed){
+    var all = Array.from(touches.values()), ev = new Event(type, { bubbles:true, cancelable:true });
+    Object.defineProperties(ev, { touches:{ value:all }, targetTouches:{ value:all }, changedTouches:{ value:changed } });
+    return ev;
+  }
+  // The column went away under a finger (another screen): let go of it, so the engine holds nothing.
+  function cancelTouches(){
+    if (!touches.size) return;
+    var held = Array.from(touches.values());
+    touches.clear();
+    Module.canvas.dispatchEvent(touchEvent('touchcancel', held));
+  }
+  // Mouse (desktop): the same, button for button. SDL takes mouseup on the whole document, so the
+  // column's own events stop here.
+  function onMouse(e){
+    e.stopPropagation();
+    var p = toCanvas(e.clientX, e.clientY) || (e.type === 'mouseup' ? lastMouse : null);
+    if (!p) return;
+    lastMouse = p;
+    dispatch(new MouseEvent(e.type, { bubbles:true, cancelable:true, view:window,
+      clientX:p.x, clientY:p.y, screenX:p.x, screenY:p.y, button:e.button, buttons:e.buttons }),
+      e.type === 'mousedown', e.type === 'mouseup');
+  }
+  function dispatch(ev, down, up){
+    var wait = up ? downAt + UP_MS - performance.now() : 0;
+    if (down) downAt = performance.now();
+    if (wait > 0) setTimeout(function(){ Module.canvas.dispatchEvent(ev); }, wait);
+    else Module.canvas.dispatchEvent(ev);
+  }
+  function build(){
+    el = document.createElement('canvas');
+    el.id = 'ja2-side'; el.hidden = true; el.width = SIDE_COL_W;
+    document.getElementById('wrap').appendChild(el);
+    ctx = el.getContext('2d');
+    ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function(type){
+      el.addEventListener(type, onTouch, { passive:false });
+    });
+    ['mousedown', 'mousemove', 'mouseup'].forEach(function(type){ el.addEventListener(type, onMouse); });
+    el.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  }
+
+  return {
+    enable: function(){ on = true; },
+    sideScreen: sideScreen,
+    active: active,
+    panelHeight: function(){ return PANELS[mode].h; },
+    // layoutCanvas: the column at (left, top) CSS px, k CSS px per framebuffer px - or hidden (no args).
+    place: function(left, top, k, fbH){
+      if (!on) return;
+      if (!el) build();
+      hook();
+      if (left == null){ el.hidden = true; cancelTouches(); return; }
+      if (el.height !== fbH - 120){ el.height = fbH - 120; pieces = null; }
+      el.style.left = left + 'px'; el.style.top = top + 'px';
+      el.style.width = SIDE_COL_W * k + 'px'; el.style.height = (fbH - 120) * k + 'px';
+      el.hidden = false;
+    }
+  };
+})();
+window.__ja2SidePanel = sidePanel;
+
 var _fitBusy = false;
 function layoutCanvas(){
   var c = document.getElementById('canvas');
@@ -362,8 +555,16 @@ function layoutCanvas(){
   var fbW = c.width || 640, fbH = c.height || 480;  // framebuffer SDL set
   var vw = window.innerWidth, vh = window.innerHeight;
   if (!vw || !vh) return;                           // 0x0 (headless) → skip
-  var left, top, cssW, cssH;
-  if (isFullFrame(window.__ja2Screen)){
+  var left, top, cssW, cssH, clip = 'none';
+  if (sidePanel.active()){
+    // Battlefield and the side panel's column right of it, as large as both fit; the canvas is
+    // clipped at the top of the bottom panel.
+    var k = Math.min(vw / (fbW + SIDE_COL_W), vh / (fbH - 120));
+    cssW = fbW * k; cssH = fbH * k;
+    left = (vw - (fbW + SIDE_COL_W) * k) / 2; top = (vh - (fbH - 120) * k) / 2;
+    clip = 'inset(0 0 ' + sidePanel.panelHeight() * k + 'px 0)';
+    sidePanel.place(left + cssW, top, k, fbH);
+  } else if (isFullFrame(window.__ja2Screen)){
     // Battle/shop: present whole framebuffer, fit-to-window (letter/pillarbox).
     var s = Math.min(vw / fbW, vh / fbH);
     cssW = fbW * s; cssH = fbH * s;
@@ -381,7 +582,9 @@ function layoutCanvas(){
   c.style.setProperty('height', cssH + 'px', 'important');
   c.style.setProperty('left',   left + 'px', 'important');
   c.style.setProperty('top',    top  + 'px', 'important');
+  c.style.setProperty('clip-path', clip, 'important');
   _fitBusy = false;
+  if (clip === 'none') sidePanel.place();
 }
 // onGameReady still calls fitCanvas() - keep the name as an alias.
 function fitCanvas(){ layoutCanvas(); }
@@ -397,12 +600,12 @@ setInterval(layoutCanvas, 500);
 // The engine (ja2_pump_frame) calls this on every screen change. Overlay/transition
 // screens (message box, fade) keep the current presentation mode so a dialog over
 // the battle screen doesn't suddenly zoom the whole view.
+function presentation(screen){ return sidePanel.sideScreen(screen) ? 'side' : isFullFrame(screen) ? 'full' : 'ui'; }
 window.__ja2SetScreen = function(screen){
   if (screen === FADE_SCREEN || screen === MSG_BOX_SCREEN) return;  // keep mode
-  var wasFull = isFullFrame(window.__ja2Screen);
-  var isFull  = isFullFrame(screen);
+  var was = presentation(window.__ja2Screen);
   window.__ja2Screen = screen;
-  if (isFull !== wasFull) layoutCanvas();  // only re-layout on mode change
+  if (presentation(screen) !== was) layoutCanvas();  // only re-layout on mode change
   if (window.__ja2Controls) window.__ja2Controls.update();
   saveTransfer.update();
   scaleSetting.update();
@@ -475,9 +678,11 @@ window.__ja2Toast = function(msg, kind){
 // fixed 640x480 art screens (menu, laptop, A.I.M., map…) back up to fill so they
 // look exactly as before.
 //
+// On wide screens the default makes room for the side panel instead (sideRes).
+//
 //   ?res=classic  old behavior: 640x480 everywhere, upscaled to fill.
 //   ?res=WxH      pin a specific internal resolution.
-//   ?res=window   force browser-window size (same as default).
+//   ?res=window   force browser-window size, never the side panel.
 var DEFAULT_RES = '640x480';
 // Cap the internal resolution so an oversized window doesn't make JA2's per-frame
 // software surface blits expensive. Adjustable.
@@ -500,11 +705,33 @@ function windowRes(){
   vh = Math.max(480, Math.min(MAX_RES_H, vh));
   return (vw - vw % 2) + 'x' + (vh - vh % 2);
 }
+// The resolution for the side panel (sidePanel), or null where it doesn't pay. Battlefield and panel
+// share one zoom k: the battlefield fills the height above the panel, the column takes SIDE_COL_W
+// beside it and needs SIDE_COL_H of that height, and the engine needs 640 px across. So it suits wide
+// screens, like a phone in landscape. Taken when battlefield and panel come out at least as large as
+// with windowRes(), and either larger or with more battlefield in view. ?side=1 forces it, ?side=0
+// turns it off (neither is remembered).
+function sideRes(){
+  var m = location.search.match(/[?&]side=([01])(?:&|$)/), force = m ? m[1] : '';
+  var vw = window.innerWidth, vh = window.innerHeight;
+  if (force === '0' || !vw || !vh) return null;
+  var s = uiScale(), f = Math.min(s, vw / 640, vh / 480);             // as windowRes() does it
+  var ww = Math.max(640, Math.min(MAX_RES_W, f > 1 ? vw / f : vw)), hw = Math.max(480, Math.min(MAX_RES_H, f > 1 ? vh / f : vh));
+  var kw = Math.min(vw / ww, vh / hw);                                // zoom with windowRes()
+  var k = Math.min(s, vw / (640 + SIDE_COL_W), vh / SIDE_COL_H);       // zoom with the side panel
+  var w = Math.max(640, Math.min(MAX_RES_W, Math.floor(vw / k) - SIDE_COL_W));
+  var h = Math.max(SIDE_COL_H + 120, Math.min(MAX_RES_H, Math.floor(vh / k) + 120));
+  w -= w % 2; h -= h % 2;
+  var better = k >= kw * 0.99 && (k > kw * 1.01 || w * (h - 120) > ww * (hw - 120));
+  return better || force === '1' ? w + 'x' + h : null;
+}
 function computeStartResolution(){
   var m = (location.search.match(/[?&]res=(\d+)x(\d+)/i));
   if (m) return Math.max(640, +m[1]) + 'x' + Math.max(480, +m[2]);
   if (/[?&]res=classic\b/.test(location.search)) return DEFAULT_RES;  // old 640x480 everywhere
   if (/[?&]res=window\b/.test(location.search)) return windowRes();
+  var side = sideRes();
+  if (side){ sidePanel.enable(); return side; }
   return windowRes();                                                 // default: browser size
 }
 

@@ -13,7 +13,7 @@ Stracciatella has its own touch mode, inherited from its Android version:
 
 The engine switches between touch and mouse mode by the type of the last event. Touch mode has **no multi-selection** (no rubber band, no Alt+click) and no "double click = run".
 
-JavaScript knows almost nothing about the game state. The engine only reports `Module.onGameReady`, `window.__ja2SetScreen(id)`, `window.__ja2Sync` and audio hooks; the only export is `_ja2_pump_frame`. The canvas is WebGL, so its pixels cannot be read back. JavaScript does not know which merc is selected, what is under the finger, whether combat is running or whether the touch menu is visible.
+JavaScript knows almost nothing about the game state. The engine only reports `Module.onGameReady`, `window.__ja2SetScreen(id)`, `window.__ja2Sync` and audio hooks; the only export is `_ja2_pump_frame`. The canvas is WebGL without `preserveDrawingBuffer`, so its pixels can only be read (for example with `drawImage` into a 2D canvas) in the same task right after a `_ja2_pump_frame` call that drew: such a call makes one `drawArrays`, most calls draw nothing, and after the next composite the buffer reads as black (found on 2026-12-15). JavaScript does not know which merc is selected, what is under the finger, whether combat is running or whether the touch menu is visible.
 
 ## Decision
 

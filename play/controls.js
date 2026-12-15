@@ -6,7 +6,9 @@
 //  • update()  - called on every screen change and once the game is ready.
 //  • destroy() - remove every element, style, listener and timer this file added, and release any
 //                mouse button or key still held, so the next version starts from a clean page.
-// From the host page: window.__ja2Screen (current ScreenID), window.__ja2Booted, window.__ja2Toast(msg).
+// From the host page: window.__ja2Screen (current ScreenID), window.__ja2Booted, window.__ja2Toast(msg),
+// window.__ja2SidePanel.active() (the bottom panel is in a column beside the battlefield; the canvas is
+// clipped at the panel's top edge).
 (function(){
   'use strict';
   var GAME_SCREEN = 5;                     // ScreenIDs.h
@@ -257,11 +259,13 @@
       if (h.long) scroller.stop();
     }
     // In the black left of the panel, shrunk to fit its height if need be; where there's too little
-    // black (portrait), at the battlefield's bottom left - clear of the Do/Run/X column either way.
+    // black (portrait) or no panel below (side panel), at the battlefield's bottom left - clear of the
+    // Do/Run/X column either way.
     function place(){
       var r = canvas.getBoundingClientRect(), b = battlefield(), k = r.width ? canvas.width / r.width : 1;
       var strip = PANEL_H / k, side = (canvas.width - PANEL_W) / 2 / k;   // CSS px
       var size = Math.min(SIZE, strip - GAP, side - 2 * GAP), top;
+      if (window.__ja2SidePanel && window.__ja2SidePanel.active()) size = 0;
       if (size >= MIN_SIZE) top = b.top + b.height + (strip - size) / 2;
       else { size = SIZE; top = b.top + b.height - SIZE - GAP; }
       el.style.transform = size < SIZE ? 'scale(' + (size / SIZE).toFixed(3) + ')' : '';
