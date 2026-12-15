@@ -851,6 +851,9 @@ function clampDestChannels(ctx){
   } catch(e){}
 }
 function presetAudioContext(){
+  // iOS mutes Web Audio while the iPhone is set to silent. 'playback' makes the game sound like a
+  // video does: it plays in silent mode and pauses other audio such as music (Safari 17+).
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
   try {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
