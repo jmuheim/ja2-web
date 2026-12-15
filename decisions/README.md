@@ -27,6 +27,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-13 | [Drop the intro videos](2026-12-13-drop-intro-videos.md) | implemented |
 | 2026-12-13 | [Offline play via a service worker](2026-12-13-offline-via-service-worker.md) | implemented |
 | 2026-12-13 | [Live with the iPad memory limit for now](2026-12-13-ipad-memory-limit.md) | accepted |
+| 2026-12-15 | [Load the data package into one buffer](2026-12-15-load-data-package-into-one-buffer.md) | implemented, iPad test pending |
 | 2026-12-13 | [Show a version and status line on the loading screen](2026-12-13-loading-screen-version-line.md) | implemented |
 
 ## Savegames

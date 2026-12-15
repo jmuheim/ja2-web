@@ -2061,23 +2061,74 @@ Module.onGameReady = function(){
 //    upload wizard runs first if it is empty). Also NO bundled package: asking for
 //    one here 404s on an upload-only deployment and bounces to the chooser, which
 //    is exactly what used to make the Cloud Locker look like it did nothing.
-//  • default - load the bundled sample data package. It hooks
-//    Module.addRunDependency, so it MUST run before ja2.js.
+//  • default - load the bundled data package (see loadDataPackage below).
 (function(){
   function load(src, cb, errCb){ var s=document.createElement('script'); s.src=src; if(cb) s.onload=cb; if(errCb) s.onerror=errCb; document.body.appendChild(s); }
   var s = location.search;
   if (/[?&]src=(local|cloud)\b/.test(s)) load(__ENGINE_DIR + 'ja2.js');   // mounted in preRun
   else withOfflineCache(function(){
-    load('ja2-gamedata.js', function(){ load(__ENGINE_DIR + 'ja2.js'); }, // default → full bundled sample
-      function(){
-        // Production is upload-only: no bundled data package is deployed, so any
-        // non-src=local entry can't boot. Send the visitor to the chooser instead
-        // of hanging forever on the loading screen.
-        var el = document.getElementById('ld-status');
-        if (el) el.textContent = 'No bundled game data here - taking you to the chooser…';
-        setTimeout(function(){ location.href = 'launcher.html'; }, 1800);
-      });
+    loadDataPackage(function(){
+      // Production is upload-only: no bundled data package is deployed, so any
+      // non-src=local entry can't boot. Send the visitor to the chooser instead
+      // of hanging forever on the loading screen.
+      var el = document.getElementById('ld-status');
+      if (el) el.textContent = 'No bundled game data here - taking you to the chooser…';
+      setTimeout(function(){ location.href = 'launcher.html'; }, 1800);
+    });
   });
+  // The bundled package. file_packager's own fetch collects the download in pieces and then copies
+  // them into one new buffer, so for a moment the whole package (485 MB) is in memory twice. Instead:
+  // fetch the loader as text first (sw.js decides there whether the cached package is still current),
+  // stream the .data into one buffer of the size the loader names, and hand it over through
+  // Module.getPreloadedPackage, which the loader asks before fetching itself. MEMFS keeps slices of
+  // that buffer without copying. The engine loads meanwhile; a run dependency holds main() until the
+  // loader has run.
+  function loadDataPackage(missing){
+    fetch('ja2-gamedata.js').then(function(r){ return r.ok ? r.text() : null; }, function(){ return null; }).then(function(js){
+      var m = js && js.match(/"remote_package_size":\s*(\d+)/);
+      if (!m) return missing();
+      var ready = false, held = false;
+      Module.preRun.push(function(){ if (!ready){ held = true; addRunDependency('ja2-gamedata-read'); } });
+      load(__ENGINE_DIR + 'ja2.js');
+      readPackage(+m[1]).then(function(buf){
+        // The engine's own ja2.data loader asks this hook too: answer only for the game data.
+        Module.getPreloadedPackage = function(name){
+          if (!/ja2-gamedata\.data$/.test(name)) return null;
+          var b = buf; buf = null; return b;
+        };
+        var s = document.createElement('script'); s.textContent = js; document.body.appendChild(s);
+        ready = true;
+        if (held) removeRunDependency('ja2-gamedata-read');
+      }).catch(function(e){
+        console.error('game data failed', e);
+        statusEl.classList.remove('hide', 'indet');
+        statusEl.classList.add('err');
+        if (ldStatusEl) ldStatusEl.textContent = 'Could not load the game data';
+        subEl.textContent = (e instanceof RangeError ? 'Not enough memory - close other apps and tabs'
+                                                     : String(e && e.message || e)) + ' - reload to try again.';
+      });
+    });
+  }
+  function readPackage(size){
+    var mb = function(n){ return (n / 1048576) | 0; };
+    return fetch('ja2-gamedata.data').then(function(r){
+      if (!r.ok) throw new Error('ja2-gamedata.data: HTTP ' + r.status);
+      var buf = new Uint8Array(size), got = 0, reader = r.body.getReader();
+      return (function pump(){
+        return reader.read().then(function(c){
+          if (c.done){
+            if (got !== size) throw new Error('ja2-gamedata.data ended after ' + got + ' of ' + size + ' bytes');
+            return buf.buffer;
+          }
+          if (got + c.value.length > size) throw new Error('ja2-gamedata.data is larger than its loader says');
+          buf.set(c.value, got);
+          got += c.value.length;
+          setProgress(got, size, 'Loading game data…', mb(got) + ' / ' + mb(size) + ' MB');
+          return pump();
+        });
+      })();
+    });
+  }
   // Hosted data only: sw.js caches the engine and the data package so later starts (and starts
   // without network) skip the download. Wait until it controls this page before the big fetch,
   // otherwise the first visit downloads uncached. ?nosw removes the worker and its caches.
