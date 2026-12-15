@@ -7,7 +7,8 @@
 //                          reachable, the cached pair is used. The .data is fetched and cached in
 //                          32 MB Range parts, streamed to the page as they arrive: only one part is
 //                          ever held here (WebKit buffers a whole body on cache.put), and an
-//                          interrupted download resumes at the first missing part.
+//                          interrupted download resumes at the first missing part. ?from=N starts
+//                          the stream at byte N, for a page whose download broke.
 //  • everything else       network-first with a short timeout, cache as fallback (pages, settings).
 //
 // Responses are re-wrapped without Content-Encoding/-Length (server.py serves .gz siblings), and
@@ -24,6 +25,7 @@ const TIMEOUT_MS = 4000;
 const NAV_TIMEOUT_MS = 10000;   // page loads: a waking Tailscale tunnel can take several seconds
 const PART = 32 * 1024 * 1024;
 const PART_TRIES = 3;
+const STALL_MS = 15000;
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -162,15 +164,24 @@ async function deleteParts(cache, keep) {
 
 // Download part i, handing each network chunk to `emit` as it arrives (smooth progress on the
 // page) and returning all chunks for the cache once the part is complete. A retry resumes at the
-// first byte not yet received, since the page already has everything before it.
-async function fetchPart(ver, total, i, emit) {
+// first byte not yet received, since the page already has everything before it. A connection that
+// stops delivering is given up after STALL_MS: on a phone a dead Wi-Fi connection can stall without
+// ever failing. Only tries without progress count. `stop` aborts it when the page gave up the stream.
+async function fetchPart(ver, total, i, emit, stop) {
   const start = i * PART, end = Math.min(total, start + PART) - 1;
   const lastMod = ver.slice(ver.indexOf('|') + 1);
   const chunks = [];
   let got = 0, err;
   for (let t = 0; t < PART_TRIES; t++) {
+    const ctl = new AbortController(), before = got;
+    let timer;
+    const arm = () => { clearTimeout(timer); timer = setTimeout(() => ctl.abort(), STALL_MS); };
+    const onStop = () => ctl.abort();
+    stop.addEventListener('abort', onStop);
     try {
-      const res = await fetch(DATA_BIN, { headers: { Range: 'bytes=' + (start + got) + '-' + end }, cache: 'no-store' });
+      if (stop.aborted) throw new Error('part ' + i + ': stream cancelled');
+      arm();
+      const res = await fetch(DATA_BIN, { headers: { Range: 'bytes=' + (start + got) + '-' + end }, cache: 'no-store', signal: ctl.signal });
       if (res.status !== 206) throw new Error('part ' + i + ': HTTP ' + res.status);
       const lm = res.headers.get('last-modified');
       if ((lm && lm !== lastMod) || !(res.headers.get('content-range') || '').endsWith('/' + total))
@@ -179,6 +190,7 @@ async function fetchPart(ver, total, i, emit) {
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
+        arm();
         if (got + value.byteLength > end - start + 1) throw new Error('part ' + i + ': too long');
         chunks.push(value);
         got += value.byteLength;
@@ -188,15 +200,22 @@ async function fetchPart(ver, total, i, emit) {
       return chunks;
     } catch (e) {
       err = e;
-      if (/changed on the server|too long/.test(e.message)) break;
-      await new Promise((r) => setTimeout(r, 1000 * (t + 1)));
+      if (stop.aborted || /changed on the server|too long/.test(e.message)) break;
+      if (got > before) t = -1;
+      await new Promise((r) => setTimeout(r, 1000 * Math.max(1, t + 1)));
+    } finally {
+      clearTimeout(timer);
+      stop.removeEventListener('abort', onStop);
     }
   }
   throw err;
 }
 
 // Serve the package as one stream assembled from cached parts, fetching missing ones on the way.
+// ?from=N starts the stream at byte N (X-Ja2-From says so): the page asks for the rest when its
+// download broke, and keeps what it has.
 async function dataPackage(req, event) {
+  const from = Math.max(0, Math.floor(+new URL(req.url).searchParams.get('from') || 0));
   const cache = await caches.open(DATA);
   const verRes = await cache.match(DATA_VER);
   let ver = verRes ? await verRes.text() : null;     // set only once every part is cached
@@ -209,40 +228,68 @@ async function dataPackage(req, event) {
   }
   const total = +ver.slice(0, ver.indexOf('|'));
   if (!total) return fetch(req.url, { cache: 'no-store' });   // no size known: plain download
+  if (from >= total) return new Response('bad offset', { status: 416 });
   const parts = Math.ceil(total / PART);
-  let i = 0, finish;
+  let i = Math.floor(from / PART), skip = from - i * PART, finish;
+  const stop = new AbortController();
   event.waitUntil(new Promise((r) => { finish = r; }));   // keep the worker alive while streaming
+  // Drop the first `skip` bytes (the page has them already) and anything after the page gave up.
+  const emit = (ctl, c) => {
+    if (stop.signal.aborted) return;
+    if (skip >= c.byteLength) { skip -= c.byteLength; return; }
+    ctl.enqueue(skip ? c.subarray(skip) : c);
+    skip = 0;
+  };
 
   const body = new ReadableStream({
     async pull(ctl) {
       try {
         const key = partKey(ver, i);
         const hit = await cache.match(key);
-        if (hit) ctl.enqueue(new Uint8Array(await hit.arrayBuffer()));
+        if (hit) emit(ctl, new Uint8Array(await hit.arrayBuffer()));
         else {
-          const chunks = await fetchPart(ver, total, i, (c) => ctl.enqueue(c));
+          const chunks = await fetchPart(ver, total, i, (c) => emit(ctl, c), stop.signal);
           await cache.put(key, new Response(new Blob(chunks)));
         }
         if (++i === parts) {
-          await cache.put(DATA_VER, new Response(ver));
-          await deleteParts(cache, ver);
-          await cache.delete(DATA_BIN);                // single-entry layout of older versions
+          // A stream that started late may not have cached the parts before it.
+          if (await allParts(cache, ver, parts)) {
+            await cache.put(DATA_VER, new Response(ver));
+            await deleteParts(cache, ver);
+            await cache.delete(DATA_BIN);              // single-entry layout of older versions
+          } else tellPages('not every part is in the cache yet');
           ctl.close();
           finish();
         }
       } catch (e) {
         console.warn('[sw] ja2-gamedata.data:', e);
+        if (!stop.signal.aborted) tellPages('part ' + i + ': ' + (e && e.name ? e.name + ' ' : '') + (e && e.message || e));
         ctl.error(e);
         finish();
       }
     },
-    cancel() { finish(); },
+    cancel() { stop.abort(); finish(); },
   }, { highWaterMark: 0 });
 
   const headers = new Headers({
     'Content-Type': 'application/octet-stream',
-    'Content-Length': String(total),
+    'Content-Length': String(total - from),
     'Cross-Origin-Resource-Policy': 'cross-origin',
+    'X-Ja2-From': String(from),
+    'X-Ja2-Version': ver,
   });
   return new Response(body, { status: 200, headers });
+}
+
+// The page shows this in its version line: the iPhone has no console.
+function tellPages(msg) {
+  self.clients.matchAll({ type: 'window' })
+    .then((cs) => cs.forEach((c) => c.postMessage({ ja2sw: msg })))
+    .catch(() => {});
+}
+
+async function allParts(cache, ver, parts) {
+  const have = new Set((await cache.keys()).map((r) => r.url));
+  for (let k = 0; k < parts; k++) if (!have.has(partKey(ver, k))) return false;
+  return true;
 }

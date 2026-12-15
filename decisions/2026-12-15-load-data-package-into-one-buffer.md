@@ -19,7 +19,7 @@ The loader that `file_packager.py` generates (`ja2-gamedata.js`) collects the do
 - MEMFS keeps the files as slices of that buffer without copying (`canOwn`), so the package is in memory exactly once.
 - The engine (`ja2.js`) loads at the same time as the data. A run dependency holds `main()` until the loader has run.
 - The engine's own `ja2.data` loader asks the same hook. The hook answers only for `ja2-gamedata.data`.
-- A failed download now shows an error on the loading screen instead of hanging. Running out of memory for the buffer says so.
+- A failed download now shows an error on the loading screen instead of hanging. Running out of memory for the buffer says so. Since [Resume a broken download](2026-12-15-resume-download-and-watch-start.md), a broken download goes on by itself instead.
 
 ## Result
 

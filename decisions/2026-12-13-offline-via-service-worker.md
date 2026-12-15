@@ -16,9 +16,10 @@ Without caching, every start downloaded the whole data package again. The user w
   - Downloaded in **32 MB HTTP Range parts**. `server.py` answers range requests and sends `Last-Modified` with them.
   - Each part is streamed to the page while it downloads and goes into the cache only when complete.
   - An interrupted download resumes at the first missing part, and within a part at the break point. Each part gets up to 3 tries.
+  - Since 2026-12-15 a part request that sends nothing for 15 s is retried, and the page resumes a broken stream at its own byte offset (`?from=`), see [Resume a broken download and watch the start](2026-12-15-resume-download-and-watch-start.md).
   - When the Mac is reachable, a HEAD request compares `Content-Length` and `Last-Modified`; a rebuilt package is downloaded again.
 - **Pages** (`index.html`, `controls.js`, `settings.html`, the manifest): network first, cache as fallback. Page loads wait up to 10 s (a waking Tailscale tunnel can be slow), other requests 4 s. A request that fails in under 1.5 s is retried twice after 300 ms: iOS seems to kill the connections of a frozen web app, which made the page look offline.
-- **`?nosw`** removes the worker and its caches. Savegames in IndexedDB stay.
+- **`?nosw`** removes the worker and its caches. Savegames in IndexedDB stay. Since 2026-12-15 it is a one-time reset: afterwards the page starts again without `?nosw`, so the worker comes back and caches a fresh download. Before, the parameter stayed in the address, and on the iPhone every reload deleted the cache and downloaded the whole package again.
 
 ## Alternatives
 
