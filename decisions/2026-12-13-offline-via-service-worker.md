@@ -21,6 +21,13 @@ Without caching, every start downloaded the whole data package again. The user w
 - **Pages** (`index.html`, `controls.js`, `settings.html`, the manifest): network first, cache as fallback. Page loads wait up to 10 s (a waking Tailscale tunnel can be slow), other requests 4 s. A request that fails in under 1.5 s is retried twice after 300 ms: iOS seems to kill the connections of a frozen web app, which made the page look offline.
 - **`?nosw`** removes the worker and its caches. Savegames in IndexedDB stay. Since 2026-12-15 it is a one-time reset: afterwards the page starts again without `?nosw`, so the worker comes back and caches a fresh download. Before, the parameter stayed in the address, and on the iPhone every reload deleted the cache and downloaded the whole package again.
 
+## Update 2026-12-15: no redirect loop offline
+
+Offline on a device without the cached package, the game page looped forever: `index.html` found no data and sent the visitor to the chooser (`launcher.html`), and the worker answered that uncached page with `index.html` again. The worker also answered any uncached page, for example under `tests/`, with `index.html`, whose relative URLs then pointed into the wrong folder.
+
+- `index.html` goes to the chooser only when the Mac answers that it has no package. When it cannot reach the Mac and has no cached package, it says "The game data is not on this device yet" and stays.
+- The worker falls back to `index.html` only for the site root and `launcher.html`. Other uncached pages fail offline as usual.
+
 ## Alternatives
 
 - **`file_packager --use-preload-cache`:** rejected. It stores the package in 64 MB chunks in IndexedDB, but `packageData.slice()` copies each chunk, so the package is briefly in memory twice (about 1.2 GB extra on the iPad).

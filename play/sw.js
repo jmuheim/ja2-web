@@ -17,7 +17,7 @@
 
 const SHELL = 'ja2-shell-v1';
 const DATA = 'ja2-data-v2';
-const SHELL_FILES = ['index.html', 'controls.js', 'settings.html', 'manifest.webmanifest'];
+const SHELL_FILES = ['index.html', 'controls.js', 'settings.html', 'manifest.webmanifest', 'data-worker.js'];
 const DATA_JS = new URL('ja2-gamedata.js', self.registration.scope).href;
 const DATA_BIN = new URL('ja2-gamedata.data', self.registration.scope).href;
 const DATA_VER = new URL('ja2-gamedata.version', self.registration.scope).href;
@@ -111,8 +111,10 @@ async function networkFirst(req, key) {
     await cache.put(key, copy.clone());
     return copy;
   } catch (e) {
-    // Offline. The bare root is the launcher, which can't do anything offline: start the game.
-    const hit = await cache.match(key) || (req.mode === 'navigate' && await cache.match(new URL('index.html', self.registration.scope).href));
+    // Offline. The bare root is the launcher, which can't do anything offline: start the game. Only
+    // there: index.html under any other path (e.g. tests/) resolves its relative URLs wrongly.
+    const root = req.mode === 'navigate' && (key === self.registration.scope || key === new URL('launcher.html', self.registration.scope).href);
+    const hit = await cache.match(key) || (root && await cache.match(new URL('index.html', self.registration.scope).href));
     if (hit) return hit;
     throw e;
   }

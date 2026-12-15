@@ -2160,18 +2160,20 @@ Module.onGameReady = function(){
       setTimeout(function(){ location.href = 'launcher.html'; }, 1800);
     });
   });
-  // The bundled package. file_packager's own fetch collects the download in pieces and then copies
-  // them into one new buffer, so for a moment the whole package (485 MB) is in memory twice. Instead:
-  // fetch the loader as text first (sw.js decides there whether the cached package is still current),
-  // stream the .data into one buffer of the size the loader names, and hand it over through
-  // Module.getPreloadedPackage, which the loader asks before fetching itself. MEMFS keeps slices of
-  // that buffer without copying. The engine loads meanwhile; a run dependency holds main() until the
-  // loader has run.
+  // The bundled package. file_packager's own loader (ja2-gamedata.js) collects the download in pieces
+  // and then copies them into one new buffer, so for a moment the whole package (485 MB) is in memory
+  // twice. Instead: fetch the loader as text (sw.js decides there whether the cached package is still
+  // current) and take only its file list, stream the .data into one buffer, and create the files in
+  // MEMFS as slices of it, without copying. The archives that lazyArchives reads on demand stay out
+  // of the buffer. The engine loads meanwhile; a run dependency holds main() until the files are there.
   function loadDataPackage(missing){
-    fetch('ja2-gamedata.js').then(function(r){ return r.ok ? r.text() : null; }, function(){ return null; }).then(function(js){
-      var m = js && js.match(/"remote_package_size":\s*(\d+)/);
-      if (!m) return missing();
-      var ready = false, held = false;
+    fetch('ja2-gamedata.js').then(function(r){ return r.ok ? r.text() : null; }, function(){ return false; }).then(function(js){
+      // Unreachable and not cached: offline the chooser is this page again, so going there would loop.
+      if (js === false) return dataError('The game data is not on this device yet',
+                                         'Connect to the Mac and start the game once. After that it also starts offline.');
+      var pkg = packageFiles(js);
+      if (!pkg) return missing();
+      var ready = false, held = false, layout;
       boot.start();
       boot.wait('data', 'game data');
       Module.preRun.push(function(){
@@ -2180,22 +2182,21 @@ Module.onGameReady = function(){
       load(__ENGINE_DIR + 'ja2.js');
       // Every start copies the package into memory, also from the cache, so the bar always counts to
       // the full size. Say where it comes from: reading it from the device takes seconds.
-      (window.caches && navigator.serviceWorker && navigator.serviceWorker.controller
-        ? caches.match('ja2-gamedata.version').then(function(r){ return !!r; }, function(){ return false; })
-        : Promise.resolve(false)
-      ).then(function(local){
-        return readPackage(+m[1], local ? 'Loading game data from this device…' : 'Downloading game data…');
-      }).then(function(buf){
-        // The engine's own ja2.data loader asks this hook too: answer only for the game data.
-        Module.getPreloadedPackage = function(name){
-          if (!/ja2-gamedata\.data$/.test(name)) return null;
-          var b = buf; buf = null; return b;
-        };
-        var s = document.createElement('script'); s.textContent = js; document.body.appendChild(s);
+      cachedVersion().then(function(ver){
+        return lazyArchives.prepare(pkg.files, ver).then(function(mode){
+          layout = packageLayout(pkg.size, mode === 'lazy' ? lazyArchives.files() : []);
+          return readPackage(pkg.size, ver ? 'Loading game data from this device…' : 'Downloading game data…',
+                             layout, mode === 'lazy' ? ver : null);
+        });
+      }).then(function(b){
+        var buf = new Uint8Array(b);
+        function install(){ installPackage(pkg.files, buf, layout); }
+        if (Module.FS_createPath) install(); else Module.preRun.push(install);
         ready = true;
         boot.done('data');
         boot.dataReady();
         if (held) removeRunDependency('ja2-gamedata-read');
+        lazyArchives.fillLater(buf, cachedVersion);
       }).catch(function(e){
         console.error('game data failed', e);
         boot.end();
@@ -2210,18 +2211,204 @@ Module.onGameReady = function(){
     if (ldStatusEl) ldStatusEl.textContent = title;
     subEl.textContent = detail;
   }
+  // The version of the cached package (sw.js: Content-Length|Last-Modified), null when none is cached.
+  function cachedVersion(){
+    if (!(window.caches && navigator.serviceWorker && navigator.serviceWorker.controller)) return Promise.resolve(null);
+    return caches.match('ja2-gamedata.version').then(function(r){ return r ? r.text() : null; }).catch(function(){ return null; });
+  }
+  // The file list in file_packager's loader: loadPackage({"files": [{filename, start, end}, …], "remote_package_size": n}).
+  function packageFiles(js){
+    var m = js && /loadPackage\((\{"files":[\s\S]*?"remote_package_size":\s*\d+\})\)/.exec(js);
+    if (!m) return null;
+    try { var p = JSON.parse(m[1]); return { files: p.files, size: p.remote_package_size }; } catch(e){ return null; }
+  }
+  // Where the package bytes go in the buffer: all of them in order, except the files in `skip`.
+  function packageLayout(size, skip){
+    var gaps = skip.map(function(f){ return [f.start, f.end]; }).sort(function(a, b){ return a[0] - b[0]; });
+    function at(p){
+      for (var i = 0, d = 0; i < gaps.length && gaps[i][1] <= p; i++) d += gaps[i][1] - gaps[i][0];
+      return p - d;
+    }
+    return {
+      size: at(size),
+      at: at,
+      // Copy the package bytes b, which start at package position p, into buf without the gaps.
+      put: function(buf, b, p){
+        var end = p + b.length, cur = p;
+        for (var i = 0; i < gaps.length && cur < end; i++){
+          if (gaps[i][1] <= cur) continue;
+          if (gaps[i][0] >= end) break;
+          if (gaps[i][0] > cur) buf.set(b.subarray(cur - p, gaps[i][0] - p), at(cur));
+          cur = gaps[i][1];
+        }
+        if (cur < end) buf.set(b.subarray(cur - p), at(cur));
+      },
+    };
+  }
+  // What file_packager's loader would do: every file a slice of the buffer, which MEMFS keeps (canOwn).
+  function installPackage(files, buf, layout){
+    files.forEach(function(f){
+      var dir = f.filename.slice(0, f.filename.lastIndexOf('/')), i = lazyArchives.index(f.filename);
+      Module.FS_createPath('/', dir.slice(1), true, true);
+      if (i >= 0) lazyArchives.node(dir, f.filename.slice(dir.length + 1), i);
+      else {
+        var o = layout.at(f.start);
+        Module.FS_createDataFile(f.filename, null, buf.subarray(o, o + f.end - f.start), true, true, true);
+      }
+    });
+  }
+
+  // --- Archives read on demand (data-worker.js, decisions/2026-12-15-read-archives-on-demand.md) ---
+  // The speech archives (177 MB) stay out of memory. They live in OPFS, and data-worker.js reads them
+  // with synchronous access handles while the page spins on a SharedArrayBuffer until the bytes are
+  // there: the engine reads synchronously, and the main thread may not block in Atomics.wait. The
+  // first start after a new package keeps them in memory as before and copies them to OPFS once the
+  // game runs; later starts read them from there. ?nolazy keeps everything in memory.
+  var lazyArchives = (function(){
+    var NAMES = /\/(speech|npc_speech)\.slf$/i, AREA = 1 << 20, CHUNK = 4 << 20, EIO = 29;
+    var mode = 'off', list = [], worker = null, ctl, area, seq = 0, calls = {}, broken = false;
+    function base(f){ return f.filename.slice(f.filename.lastIndexOf('/') + 1); }
+    function mb(){ return Math.round(list.reduce(function(n, f){ return n + f.end - f.start; }, 0) / 1048576); }
+    function note(t){ if (window.__ja2VerNote) window.__ja2VerNote('lazy', t); }
+    function call(msg, transfer){
+      return new Promise(function(resolve, reject){
+        msg.id = ++seq;
+        calls[msg.id] = { resolve: resolve, reject: reject };
+        worker.postMessage(msg, transfer || []);
+      });
+    }
+    function stop(why){
+      if (worker) worker.terminate();
+      worker = null;
+      if (why) note('Speech in memory (' + why + ')');
+    }
+    // Resolves to 'lazy' (the copies belong to package `ver` and are open), 'fill' (keep everything in
+    // memory, copy after the start) or 'off' (keep everything in memory).
+    function prepare(files, ver){
+      list = files.filter(function(f){ return NAMES.test(f.filename); });
+      if (!list.length || /[?&]nolazy\b/.test(location.search) || !self.crossOriginIsolated
+          || !(navigator.storage && navigator.storage.getDirectory)) return Promise.resolve(mode = 'off');
+      var sab = new SharedArrayBuffer(16 + AREA);
+      ctl = new Int32Array(sab, 0, 4);
+      area = new Uint8Array(sab, 16);
+      try { worker = new Worker('data-worker.js'); } catch(e){ return Promise.resolve(mode = 'off'); }
+      worker.onmessage = function(e){
+        var c = calls[e.data.id];
+        if (!c) return;
+        delete calls[e.data.id];
+        if (e.data.error) c.reject(new Error(e.data.error)); else c.resolve(e.data);
+      };
+      worker.onerror = function(e){
+        for (var k in calls) calls[k].reject(new Error(e.message || 'data-worker.js failed'));
+        calls = {};
+      };
+      var files = list.map(function(f){ return { name: base(f), size: f.end - f.start }; });
+      return Promise.race([
+        call({ open: { sab: sab, version: ver || '', files: files } }),
+        new Promise(function(_, reject){ setTimeout(function(){ reject(new Error('no answer')); }, 10000); }),
+      ]).then(function(r){
+        mode = r.ready && ver ? 'lazy' : r.supported ? 'fill' : 'off';
+        if (mode === 'lazy') note('Speech read from this device (' + mb() + ' MB less memory)');
+        if (mode === 'off') stop(r.error || 'no storage for it');
+        return mode;
+      }, function(e){
+        console.warn('[lazy] off:', e);
+        stop(e.message);
+        return mode = 'off';
+      });
+    }
+    // Blocking read of n bytes at `at` of archive i into dest from index off on; returns the count.
+    // After a timeout a late answer could land in the next read, so reading stops for good.
+    function readSync(i, at, n, dest, off){
+      if (broken) throw new FS.ErrnoError(EIO);
+      for (var done = 0; done < n;){
+        var len = Math.min(AREA, n - done), t0 = performance.now();
+        Atomics.store(ctl, 0, 1);
+        worker.postMessage({ read: [i, at + done, len] });
+        while (Atomics.load(ctl, 0) === 1){
+          if (performance.now() - t0 > 10000){
+            broken = true;
+            console.error('[lazy] reading ' + base(list[i]) + ' timed out');
+            throw new FS.ErrnoError(EIO);
+          }
+        }
+        if (ctl[0] === 3){
+          console.error('[lazy] reading ' + base(list[i]) + ' failed: ' + new TextDecoder().decode(area.slice(0, ctl[1])));
+          throw new FS.ErrnoError(EIO);
+        }
+        var got = ctl[1];
+        dest.set(area.subarray(0, got), off + done);
+        done += got;
+        if (got < len) break;
+      }
+      return done;
+    }
+    // A read-only MEMFS file whose bytes come from readSync.
+    function node(dir, name, i){
+      var size = list[i].end - list[i].start, n = FS.createFile(dir, name, {}, true, false);
+      Object.defineProperty(n, 'usedBytes', { get: function(){ return size; } });
+      n.stream_ops = Object.assign({}, n.stream_ops, {
+        read: function(stream, buffer, offset, length, position){
+          return position >= size ? 0 : readSync(i, position, Math.min(length, size - position), buffer, offset);
+        },
+        write: function(){ throw new FS.ErrnoError(2); },
+        mmap: function(){ throw new FS.ErrnoError(43); },
+      });
+    }
+    // First start after a new package: the archives are in memory. Once the game runs, copy them to
+    // OPFS in small pieces, with a pause between them, so the next start can leave them out.
+    function fillLater(buf, version){
+      if (mode !== 'fill') return;
+      note('Speech in memory · copying it to this device once the game runs');
+      (function wait(){
+        if (!window.__ja2Booted) return setTimeout(wait, 1000);
+        setTimeout(function(){
+          version().then(function(ver){
+            if (!ver) throw new Error('package not cached');
+            var p = call({ fillStart: { files: list.map(function(f){ return { name: base(f) }; }) } });
+            list.forEach(function(f, i){
+              for (var off = 0; off < f.end - f.start; off += CHUNK) (function(off){
+                p = p.then(function(){
+                  var c = buf.slice(f.start + off, Math.min(f.end, f.start + off + CHUNK));
+                  return call({ fillChunk: [i, off, c.buffer] }, [c.buffer]);
+                }).then(function(){ return new Promise(function(r){ setTimeout(r, 20); }); });
+              })(off);
+            });
+            return p.then(function(){ return call({ fillEnd: { version: ver } }); });
+          }).then(function(){
+            note('Speech copied to this device: the next start needs ' + mb() + ' MB less memory');
+            stop();
+          }, function(e){
+            console.warn('[lazy] copy failed', e);
+            stop('copy failed: ' + e.message);
+          });
+        }, 3000);
+      })();
+    }
+    return {
+      prepare: prepare,
+      files: function(){ return mode === 'lazy' ? list : []; },
+      index: function(filename){
+        if (mode === 'lazy') for (var i = 0; i < list.length; i++) if (list[i].filename === filename) return i;
+        return -1;
+      },
+      node: node,
+      fillLater: fillLater,
+    };
+  })();
   // A broken download goes on where it stopped instead of failing: iOS breaks it when the screen locks
   // or the app goes to the background, and a dead Wi-Fi connection can stall without an error. Each
   // retry asks only for the rest (through sw.js ?from=, without the worker a Range request) and keeps
   // what `buf` has; a response that starts earlier is skipped up to there. Only a different package
-  // on the Mac, or a server that does not have it, stops it.
+  // on the Mac, or a server that does not have it, stops it. `layout` (packageLayout) says where the
+  // bytes go in `buf`; with `expect`, a response of another package version stops it too.
   var STALL_MS = 20000;
-  function readPackage(size, label){
+  function readPackage(size, label, layout, expect){
     var mb = function(n){ return (n / 1048576) | 0; };
     function fatal(msg){ var e = new Error(msg); e.fatal = true; return e; }
     var changed = 'The game data on the Mac has changed';
     return new Promise(function(resolve, reject){
-      var buf = new Uint8Array(size), got = 0, fails = 0, ver = null;
+      var buf = new Uint8Array(layout.size), got = 0, fails = 0, ver = expect || null;
       // A stalled attempt is given up directly: aborting the fetch does not reliably end a read of a
       // body that comes from the service worker (Chrome kept waiting). `dead` keeps a late chunk of
       // a given-up attempt out of `buf`.
@@ -2268,7 +2455,7 @@ Module.onGameReady = function(){
               if (pos < got){ var drop = Math.min(got - pos, b.length); pos += drop; b = b.subarray(drop); }
               if (!b.length) return pump();
               if (got + b.length > size) throw fatal('ja2-gamedata.data is larger than its loader says');
-              buf.set(b, got);
+              layout.put(buf, b, got);
               got += b.length; pos += b.length; fails = 0;
               setProgress(got, size, label, mb(got) + ' / ' + mb(size) + ' MB');
               boot.progress();

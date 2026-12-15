@@ -19,3 +19,8 @@
 Keep the big archives (speech, about 175 MB) in Cache Storage and read them on demand instead of copying the whole package into memory at start. That frees about an eighth to a sixth of the memory, but it is a bigger change.
 
 Any additional data, such as Wildfire maps, makes this tighter.
+
+## Update 2026-12-15
+
+- Until then the package was in memory twice for a moment at start. Fixed in [Load the data package into one buffer](2026-12-15-load-data-package-into-one-buffer.md).
+- The speech archives (177 MB) are now read on demand from OPFS instead of being kept in memory, from the second start after a new package on. See [Read archives on demand](2026-12-15-read-archives-on-demand.md).
