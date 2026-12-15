@@ -1,6 +1,6 @@
 # Show the engine log from the options screen
 
-- **Status:** implemented; tested in desktop Chrome, not on the iPad yet
+- **Status:** implemented; the log works on the iPad (2026-12-15), the Copy button is tested in desktop Chrome only
 - **Date:** 2026-12-14
 
 ## Context
@@ -20,10 +20,11 @@ To tell which case it is, the log is needed. `settings.html` (the launcher's Log
 ## Decision
 
 - A **Log** button in the scale panel on the options screen, after a separator: "Scale 1× … | Log". It sits in the same line so the panel does not grow over the options. The options screen opens from the main menu (Preferences) and during a game, so the log can be read in the middle of a game without leaving it.
-- It opens `settings.html` in a full-screen frame over the game, on its Logs tab, scrolled to the newest lines, with a Close button. The frame is same-origin, so it reads the app's own IndexedDB.
+- It opens `settings.html` in a full-screen frame over the game, on its Logs tab, scrolled to the newest lines, with a Copy and a Close button. The frame is same-origin, so it reads the app's own IndexedDB.
 - Before the frame loads, `FS.syncfs(false)` pushes the in-memory `ja2.log` to IndexedDB, so the log is current, not up to 15 s old.
 - Only the Logs tab is shown (styles injected into the frame): Play and the map editor would start a second engine inside the frame, and the running game's IndexedDB sync writes its own `ja2.json` over settings changed there.
 - `settings.html` itself is unchanged.
+- **Copy** (added 2026-12-15, asked for by the user after the first test on the iPad) puts the whole log on the clipboard as plain text, for a bug report or a chat. The button shows "Copied" for 1.5 s. The Clipboard API needs a secure context (https through Tailscale, or localhost). Over plain http, e.g. on the LAN, it falls back to a hidden read-only textarea and `execCommand('copy')`.
 - The log covers the current run only: the engine starts a new `ja2.log` at every start. To read it after a hang, open the options screen and tap Log; do not close the app first.
 
 ## Alternatives

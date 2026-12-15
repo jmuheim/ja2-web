@@ -59,6 +59,7 @@
    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
    color:#c9bda0;font:600 14px/1 system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none}
   #ja2-log .head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px}
+  #ja2-log .head div{display:flex;gap:8px}
   #ja2-log iframe{flex:1;width:100%;border:0;background:#fff}
   /* Scale for the next start and the log button, on the options screen only (scaleSetting). */
   #ja2-scale{position:fixed;z-index:50;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 12px);
@@ -1724,9 +1725,34 @@ var scaleSetting = (function(){
 // editor would start a second engine in the frame, and the running game writes its own ja2.json over
 // settings changed there.
 var logView = (function(){
-  var box = null;
+  var box = null, frame = null, timer = 0;
 
-  function close(){ if (box){ box.remove(); box = null; } }
+  function close(){ if (box){ box.remove(); box = null; frame = null; } }
+  // The Clipboard API needs a secure context (https through Tailscale, or localhost);
+  // plain http on the LAN falls back to a hidden textarea and execCommand.
+  function copyText(text){
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    return new Promise(function(ok, fail){
+      var ta = document.createElement('textarea'), done = false;
+      ta.value = text; ta.readOnly = true;              // readonly: no iOS keyboard
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      document.body.appendChild(ta);
+      ta.select(); ta.setSelectionRange(0, text.length);
+      try { done = document.execCommand('copy'); } catch(e){}
+      ta.remove();
+      done ? ok() : fail();
+    });
+  }
+  function copy(btn){
+    var logs = frame && frame.contentDocument && frame.contentDocument.getElementById('logs');
+    if (!logs) return;                                 // frame not loaded yet
+    var say = function(t){
+      btn.textContent = t;
+      clearTimeout(timer);
+      timer = setTimeout(function(){ btn.textContent = 'Copy'; }, 1500);
+    };
+    copyText(logs.textContent).then(function(){ say('Copied'); }, function(){ say('Copy failed'); });
+  }
   function onLoad(frame){
     var d = frame.contentDocument, tab = d && d.querySelector('#tabs [data-tab="logs"]');
     if (!tab) return;
@@ -1745,11 +1771,13 @@ var logView = (function(){
     if (box) return;
     box = document.createElement('div');
     box.id = 'ja2-log';
-    box.innerHTML = '<div class="head"><span>Log</span><button type="button">Close</button></div><iframe title="Log"></iframe>';
+    box.innerHTML = '<div class="head"><span>Log</span><div><button type="button" data-act="copy">Copy</button>' +
+      '<button type="button" data-act="close">Close</button></div></div><iframe title="Log"></iframe>';
     // SDL listens for mouseup on the whole document: a click here is not one for the game.
     box.addEventListener('mouseup', function(e){ e.stopPropagation(); });
-    box.querySelector('button').addEventListener('click', close);
-    var frame = box.querySelector('iframe');
+    box.querySelector('[data-act="copy"]').addEventListener('click', function(){ copy(this); });
+    box.querySelector('[data-act="close"]').addEventListener('click', close);
+    frame = box.querySelector('iframe');
     frame.addEventListener('load', function(){ try { onLoad(frame); } catch(e){ console.warn('[log]', e); } });
     document.body.appendChild(box);
     var show = function(){ if (box) frame.src = 'settings.html'; };

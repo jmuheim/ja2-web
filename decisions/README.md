@@ -58,7 +58,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 
 | Date | Decision | Status |
 |---|---|---|
-| 2026-12-14 | [Show the engine log from the options screen](2026-12-14-engine-log-on-options-screen.md) | implemented, iPad test pending |
+| 2026-12-14 | [Show the engine log from the options screen](2026-12-14-engine-log-on-options-screen.md) | implemented, Copy button iPad test pending |
 
 ## Ideas
 
