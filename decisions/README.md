@@ -56,7 +56,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-13 | [iOS keyboard button for text fields](2026-12-13-ios-keyboard-button.md) | implemented |
 | 2026-12-13 | [The touch menu next to the finger needs an engine change](2026-12-13-touch-menu-at-finger-needs-engine-build.md) | deferred |
 | 2026-12-14 | [A JA2 icon for the browser tab and the home screen](2026-12-14-ja2-icon.md) | implemented, iPad test pending |
-| 2026-12-15 | [Side panel on wide screens: the merc panel beside the battlefield](2026-12-15-side-panel-on-wide-screens.md) | implemented, iPhone test pending |
+| 2026-12-15 | [Side panel on wide screens: the merc panel beside the battlefield](2026-12-15-side-panel-on-wide-screens.md) | implemented |
 | 2026-12-15 | [Play the sound when the iPhone is set to silent](2026-12-15-sound-in-silent-mode.md) | implemented |
 
 ## Debugging
@@ -70,6 +70,11 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | Date | Decision | Status |
 |---|---|---|
 | 2026-12-14 | [Two-player skirmish: each player picks a merc team, then they fight on one map](2026-12-14-two-player-skirmish-idea.md) | idea, deferred |
+| 2026-12-15 | [Pinch to zoom the battlefield](2026-12-15-pinch-zoom-idea.md) | idea, deferred |
+| 2026-12-15 | [A switch that makes a one-finger drag scroll the map](2026-12-15-pan-mode-switch-idea.md) | idea, deferred |
+| 2026-12-15 | [Quick save and quick load buttons](2026-12-15-quick-save-and-load-idea.md) | idea, deferred |
+| 2026-12-15 | [Do not reload the page when the game quits](2026-12-15-no-reload-on-quit-idea.md) | idea, deferred |
+| 2026-12-15 | [Floating panel pieces: portraits, radar and buttons over the battlefield](2026-12-15-floating-panel-pieces-idea.md) | idea, deferred |
 
 ## Wildfire
 
@@ -78,3 +83,10 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-14 | [Wildfire through the Stracciatella mod, not the 2004 source](2026-12-14-wildfire-via-stracciatella-mod.md) | decided, on hold |
 | 2026-12-14 | [Add Wildfire content in stages](2026-12-14-wildfire-content-in-stages.md) | planned, on hold |
 | 2026-12-14 | [Take over Wildfire's weapons slot for slot](2026-12-14-wildfire-weapons-slot-for-slot.md) | planned, on hold |
+
+## Other mods
+
+| Date | Decision | Status |
+|---|---|---|
+| 2026-12-15 | [Further mods: the bundled mini-mods first, then the Night Ops maps](2026-12-15-further-mods.md) | planned, on hold |
+| 2026-12-15 | [Do not port JA2 1.13](2026-12-15-no-port-of-ja2-113.md) | decided |

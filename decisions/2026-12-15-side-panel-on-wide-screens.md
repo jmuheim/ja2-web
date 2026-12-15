@@ -1,6 +1,6 @@
 # Side panel on wide screens
 
-- **Status:** implemented; tested in desktop Chrome in an iPhone-sized frame, not on the iPhone yet
+- **Status:** implemented; works on the user's iPhone (2026-12-15)
 - **Date:** 2026-12-15
 
 ## Context
@@ -51,3 +51,4 @@ On a phone in landscape (about 2.2:1) the engine renders at least 640×480. The 
 
 - Show the item description box unsplit as an overlay over the battlefield.
 - `viewport-fit=cover`, to also use the screen beside the camera cutout (then the column must keep clear of it).
+- The pieces as floating windows over a battlefield that fills the screen, see [Floating panel pieces](2026-12-15-floating-panel-pieces-idea.md).
