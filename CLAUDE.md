@@ -13,7 +13,7 @@ This is the ja2-web v1.0.4 release (JA2 Stracciatella as WebAssembly) with an ad
 
 ## Running and testing
 
-- `python3 server.py` in this folder serves http://localhost:8795. The iPad reaches it through `tailscale serve --bg 8795`.
+- `python3 server.py` in this folder serves http://localhost:8795. The iPad reaches it through `tailscale serve --bg 8795`. The iPhone has no Tailscale and uses https on port 8796 in the same Wi-Fi, see [decisions/2026-12-15-iphone-over-lan-https.md](decisions/2026-12-15-iphone-over-lan-https.md).
 - The game data package (`ja2-gamedata.js`, `ja2-gamedata.data`) is built outside the repository, see [decisions/2026-12-13-game-data-as-hosted-package.md](decisions/2026-12-13-game-data-as-hosted-package.md).
 - Controls: open the game with `?dev` and `controls.js` reloads live. Check syntax with `node --check controls.js`. Test in desktop Chrome with synthetic touch events; the final test happens on the user's iPad.
 - Phone-sized tests: open a page of the same origin (e.g. `50x.html`), put `index.html` into an iframe of the phone's size (an iPhone in landscape is about 734×393 inside the safe area) and script it through `contentWindow`. The game then sees that window size.

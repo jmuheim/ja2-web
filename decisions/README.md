@@ -10,6 +10,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 |---|---|---|
 | 2026-12-13 | [Play on the iPad as a web app built on the ja2-web release](2026-12-13-web-app-on-ipad.md) | implemented |
 | 2026-12-13 | [Host the game from the Mac through Tailscale](2026-12-13-host-from-mac-via-tailscale.md) | implemented |
+| 2026-12-15 | [Reach the game from the iPhone over HTTPS on the local network](2026-12-15-iphone-over-lan-https.md) | implemented |
 | 2026-12-13 | [No engine changes yet](2026-12-13-no-engine-changes-yet.md) | active |
 | 2026-12-13 | [Keep game data and savegames out of git](2026-12-13-git-history-without-game-data.md) | implemented |
 | 2026-12-14 | [Knowledge lives in the repository](2026-12-14-knowledge-in-repository.md) | active |

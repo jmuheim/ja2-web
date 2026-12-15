@@ -83,3 +83,6 @@ ja2-saves-backup/
 
 # Screenshots for the replies (see CLAUDE.md)
 screenshots/
+
+# TLS certificate and key for HTTPS on the local network (made with mkcert, see decisions/)
+tls-*.pem

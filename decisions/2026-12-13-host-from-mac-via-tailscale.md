@@ -17,6 +17,7 @@
 ## Practical notes
 
 - The server must run from this folder.
+- The Mac's `tailscale serve` is shared with the user's GTA project: JA2 has the default address (HTTPS port 443), GTA port 8443. To change JA2's entry, remove only it with `tailscale serve --https=443 off`, never with `tailscale serve reset`, which removes GTA's entry too. Check with `tailscale serve status`.
 - While the iPad downloads the data: `caffeinate -d` on the Mac, and auto-lock set to "Never" on the iPad.
 - Debugging on the iPad: enable the Web Inspector (Settings → Apps → Safari → Advanced) and open it from Safari on the Mac (Develop → iPad). The console shows output but does not run commands while the game runs.
 - Safari on the iPad kept opening a stale `/index.html?…` from its history when the address was typed. Going through `/` (launcher → "Play now") worked.

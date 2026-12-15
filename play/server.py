@@ -32,6 +32,13 @@ LAUNCHER = os.environ.get('OPENMW_LAUNCHER', '1').strip().lower() not in ('0', '
 # Cloud tile just stays hidden), matching a deploy without the cloud service.
 CLOUD_API = os.environ.get('CLOUD_API', '').rstrip('/')
 
+# HTTPS on the local network, for devices without Tailscale (e.g. an iPhone in the same Wi-Fi). The
+# engine needs crossOriginIsolated, which a browser only grants in a secure context, so plain http
+# on the LAN address is not enough. Starts only when the certificate files exist (made with mkcert).
+TLS_PORT = int(os.environ.get('TLS_PORT', '8796'))
+TLS_CERT = os.environ.get('TLS_CERT', 'tls-cert.pem')
+TLS_KEY = os.environ.get('TLS_KEY', 'tls-key.pem')
+
 # Savegame backup for the hosted setup (e.g. an iPad over Tailscale): index.html pulls saves that are
 # newer here at boot and pushes the ones it changed. Newest wins and nothing is ever deleted: an
 # overwritten save moves to history/ (last SAVE_HISTORY copies per name are kept).
@@ -235,4 +242,13 @@ class H(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 socketserver.TCPServer.allow_reuse_address = True
+if os.path.isfile(TLS_CERT) and os.path.isfile(TLS_KEY):
+    import ssl, threading
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.load_cert_chain(TLS_CERT, TLS_KEY)
+    tls = socketserver.ThreadingTCPServer(('', TLS_PORT), H)
+    # Handshake on the first read, i.e. in the request's own thread, so a slow client can't block accept().
+    tls.socket = ctx.wrap_socket(tls.socket, server_side=True, do_handshake_on_connect=False)
+    threading.Thread(target=tls.serve_forever, daemon=True).start()
+    print('HTTPS on port %d (%s)' % (TLS_PORT, TLS_CERT), flush=True)
 socketserver.ThreadingTCPServer(('', PORT), H).serve_forever()
