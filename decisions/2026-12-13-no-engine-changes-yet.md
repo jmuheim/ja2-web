@@ -16,6 +16,7 @@ All work so far is in the web layer. The engine (`ja2.wasm`) is the unchanged ja
 - Keep the multi-selection in pan mode (one extra condition in `Handle_UI.cc`). Worked around by [scrolling through arrow keys](2026-12-13-map-scrolling-through-arrow-keys.md).
 - An "always run when standing" option.
 - Reading big archives on demand instead of preloading them (see [iPad memory limit](2026-12-13-ipad-memory-limit.md)).
+- The fix for the militia AI deadlock at buried mines ([ja2-stracciatella PR #2546](https://github.com/ja2-stracciatella/ja2-stracciatella/pull/2546), on master for v0.23; our engine is v0.22.1). See [Show the engine log from the options screen](2026-12-14-engine-log-on-options-screen.md).
 
 ## Build path
 
