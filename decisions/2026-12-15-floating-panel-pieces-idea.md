@@ -39,6 +39,27 @@ The pieces of the bottom panel (the merc portraits, the radar, the buttons) floa
 
   The floating pieces then cover part of it. That is what hiding them is for.
 
+## Variant: the selected merc appears on selection and goes away on a tap on the map
+
+Suggested by the user, 2026-12-16. Selecting a merc shows his portrait and inventory (the single-merc piece). A tap on the map to walk or shoot hides them again, so they only take room while they are needed. The question was whether this is possible; the check is not finished.
+
+**Found in the engine source** (Stracciatella v0.22.1, `Interface_Panels.cc`, `Overhead.cc`, `Interface.cc`, read from GitHub; nothing of it is in the repository):
+- A right click on a portrait of the team panel (`MercFacePanelCallbackSecondary`) calls `SetNewPanel(s)`: that is the switch to the single-merc panel, and what a long press on a portrait does today.
+- A callback of the single-merc panel (`Interface_Panels.cc`, around line 1979) calls `SetNewPanel(0)`: back to the team panel.
+- `SelectSoldier` (`Overhead.cc`, around line 2109) ends with `SetCurrentTacticalPanelCurrentMerc(s)`, defined at `Interface.cc:297`.
+
+**Not checked yet:** what `SetCurrentTacticalPanelCurrentMerc` does, i.e. whether tapping a merc on the map makes the engine change the panel by itself. That decides the rest:
+- If it does, the page only has to show the piece once the panel detection sees the single-merc panel, and hide it again.
+- If it doesn't, the page makes the engine switch by replaying a long press on the portrait of the selected merc, the same way as the switch in the variant above. Going back needs the `SetNewPanel(0)` path, probably the same replayed press.
+
+**Likely feasible, not tried:**
+- Hiding: `controls.js` sees every tap on the battlefield (the `gestures` function), so the page knows when to hide the piece.
+- Showing: the page already detects which panel is up (`sidePanel`, the pixel probe).
+
+**The hard part:** the page cannot tell by itself whether a tap on the map selected another merc (the piece should then stay, showing him) or walked or shot (the piece should go). Ways to tell, to be tried: compare the portrait and name area of the single-merc panel before and after the tap; or look at what is under the finger when it lands. Without this, every tap on the map would hide the piece, even when it only picks another merc.
+
+Open: should the piece also go away by itself after some seconds, and should a pinned piece (one the player moved and fixed) stay?
+
 ## Work to investigate
 
 - **The single-merc piece on the iPhone:** the single-merc panel is 640 framebuffer px wide, at zoom 1.0 almost the whole width of the screen (734). While it is open, it acts much like a bottom panel again.
