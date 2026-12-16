@@ -21,6 +21,23 @@
 - **Link collection:** a short page of our own with the links, opened in the frame. A link goes into the frame if the site allows framing, otherwise into a new tab (Safari's in-app view in the home-screen app).
 - **Walkthrough of our own:** one entry per sector (e.g. A9, B13, underground sectors like `A10_B1`), each with a short tip first and the full solution behind a further tap, so it does not spoil more than wanted. The overlay opens at the current sector, and the player can browse the other sectors too.
 
+## Tip categories (suggested by the user, 2026-12-16)
+
+Each tip gets a category besides its spoiler level. The category says what kind of tip it is, the level says how much it gives away; they are independent. A first list, to be refined when the guide is planned:
+
+- **essential:** needed to get on in the main story.
+- **recommended:** not required, but makes the game much easier (mercs, militia, equipment).
+- **subquest:** a side quest, with its trigger and reward.
+- **loot:** extra or hidden items, shops and stock.
+- **recruit:** a person who can be hired or won over.
+- **secret:** easter eggs and hidden places.
+- **warning:** something that can be missed for good, a trap, a point of no return, a known bug.
+- **mechanic:** how a rule or a screen works.
+
+Possible extra flags on a tip instead of categories: `missable`, `time-limited`, and the game version a statement holds for (original, differs in 1.13 or a mod).
+
+A category label gives something away by itself: a "secret" chip on a sector tells the player that there is a secret. So the player can choose which categories are shown. **Decided by the user, 2026-12-16:** `essential` and `warning` are shown by default, because the tips appear only when the player opens the guide and can be ignored completely; the other categories stay hidden until the player switches them on.
+
 ## Work to investigate
 
 - **Collect the sources:** candidates are the JA2 guides on GameFAQs, the Jagged Alliance wiki on Fandom and the Bear's Pit forum (ja-galaxy-forum.com). Links still to be collected and checked.
