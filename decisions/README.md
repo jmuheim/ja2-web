@@ -75,6 +75,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-15 | [Quick save and quick load buttons](2026-12-15-quick-save-and-load-idea.md) | idea, deferred |
 | 2026-12-15 | [Do not reload the page when the game quits](2026-12-15-no-reload-on-quit-idea.md) | idea, deferred |
 | 2026-12-15 | [Floating panel pieces: portraits, radar and buttons over the battlefield](2026-12-15-floating-panel-pieces-idea.md) | idea, deferred |
+| 2026-12-15 | [Walkthroughs and guides one tap away, with tips for the current sector](2026-12-15-walkthroughs-in-game-idea.md) | idea, deferred |
 
 ## Wildfire
 
