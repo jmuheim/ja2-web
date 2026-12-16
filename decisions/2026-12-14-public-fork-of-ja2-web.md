@@ -17,6 +17,7 @@ Checked on 2026-12-14:
 - Fork `Virtastic/ja2-web` on GitHub as **`jmuheim/ja2-web`**. A public fork is fine.
 - Port our work onto a branch `ipad`, started from tag `v1.0.4`. Keep the history by replaying our commits with rewritten paths.
 - Wait until the current version has proven stable on the iPad.
+- A public site hosts no game data. Players import a ZIP of their own game in the browser, see [Import the player's own game ZIP in the browser](2026-12-16-import-own-game-zip-in-browser.md) (added 2026-12-16).
 
 ## Where our files go
 

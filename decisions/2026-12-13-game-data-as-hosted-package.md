@@ -23,7 +23,7 @@ python3 /opt/homebrew/opt/emscripten/libexec/tools/file_packager.py ja2-gamedata
 
 ## Alternatives
 
-- **One-time upload into the browser, like F2 Touch** (Fallout 2 web port: the user zips the game folder once, the app stores it): not done. The user only wants to change the controls, and the service worker already keeps the package, so it is not downloaded again (see [Offline play via a service worker](2026-12-13-offline-via-service-worker.md)). The waiting time during development came from page reloads, which [controls.js live reload](2026-12-13-controls-js-live-reload.md) solved. It stays a candidate if the page is ever hosted for others without game data; then store the data per file in IndexedDB or OPFS, not as one big blob.
+- **One-time upload into the browser, like F2 Touch** (Fallout 2 web port: the user zips the game folder once, the app stores it): not done. The user only wants to change the controls, and the service worker already keeps the package, so it is not downloaded again (see [Offline play via a service worker](2026-12-13-offline-via-service-worker.md)). The waiting time during development came from page reloads, which [controls.js live reload](2026-12-13-controls-js-live-reload.md) solved. It stays a candidate if the page is ever hosted for others without game data; then store the data per file in IndexedDB or OPFS, not as one big blob. **Update 2026-12-16:** planned for the public fork, see [Import the player's own game ZIP in the browser](2026-12-16-import-own-game-zip-in-browser.md). The package stays for the user's own Mac.
 
 ## Consequence
 
