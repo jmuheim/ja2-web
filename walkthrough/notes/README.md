@@ -9,3 +9,7 @@ Source tags:
 - `[JAS page]` jas-guide own pages (e.g. `v1.12-ref/sectors`)
 - `[GS p.x]` GameStar 8/1999, page x
 - `[SRC file]` JA2 Stracciatella source or data
+- `[M p.x]` the original manual (Gold Pak edition), page x (PDF numbering)
+- `[F page]` Jagged Alliance Wiki on Fandom, page name
+- `[ND §x]`, `[BR §x]` the GameFAQs strategy guides by ND (2002) and BRobinson (1999)
+- `[FAD page]` fadden.com, `[L part]` Lilura1, `[P hints]` / `[P sorted-Q]` Patusco's hints and question sections

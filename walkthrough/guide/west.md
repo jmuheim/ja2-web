@@ -111,7 +111,7 @@ sources: P §5.4.2; DE walkthrough/f8; JAS v1.12-ref/sectors
 1. One of the doctors could join you.
 2. Vince, an excellent medic and a good teacher, but a poor shot.
 3. He joins only once Martha's son is back home and Cambria's loyalty is high, and only if you never stole from the hospital.
-disputed: jas-guide says he is available after you control two towns (five on expert), and gives $1,000 a day on one page and $500 on another; Patusco and jaggedalliance.de tie him to the Joey quest and loyalty above 80%.
+disputed: jas-guide says he is available after you control two towns (five on expert), and gives $1,000 a day on one page and $500 on another; Patusco, jaggedalliance.de and ND (GameFAQs) tie him to the Joey quest and loyalty above 80%.
 sources: P §1.9.1; P §5.4.2; DE walkthrough/f8; DE quests
 
 ## F9 · Cambria
@@ -194,14 +194,15 @@ summary: A farm east of Cambria.
 ### hicks-fight · warning
 1. The family on this farm is armed and touchy.
 2. About 20 of them, with shotguns and rifles. Taking anything, even beer, or picking a lock in their sight starts a fight.
-3. Bring at least six mercs and tear gas; one of them hides in the shed. The chief sits in a small room next to the main door of the big house.
-sources: P §5.4.3; JAS v1.12-ref/sectors
+3. Bring several mercs and tear gas; one of them hides in the shed. The chief sits in a small room next to the main door of the big house.
+disputed: How many mercs it takes: at least six (Patusco), three are enough (ND on GameFAQs).
+sources: P §5.4.3; JAS v1.12-ref/sectors; ND
 
 ### hicks-wedding · secret · missable
 1. There is a way to their goods without a fight, but it costs you someone.
 2. A female merc can marry into the family. She leaves your team for good.
 3. After that you are family and can take everything from the shed. Choose who you can spare.
-disputed: Who proposes and to whom: the father's son (Patusco) or Daryl (jaggedalliance.de); jas-guide calls Daryl and Darrel brothers.
+disputed: Who proposes and to whom: the father's son (Patusco) or Daryl (jaggedalliance.de, ND on GameFAQs); jas-guide calls Daryl and Darrel brothers.
 sources: P §5.4.3; DE quests
 
 ### hicks-loot · loot
@@ -311,7 +312,7 @@ summary: A bounty hunter pays for wanted people hiding around Arulco.
 1. A bounty hunter visits the bars.
 2. Carmen gives you a list of six wanted people. They look like ordinary civilians until a fight starts.
 3. Bring him their heads one at a time (a machete does it). Pay comes a day later. Only the one in the Grumm bar (H2) is always in the same place; the others are placed at random, and not all appear in every game.
-disputed: Where each terrorist can be and how much Carmen pays differ between sources ($10,000 each per jaggedalliance.de, $10,000 to $25,000 per Patusco).
+disputed: Where each terrorist can be and how much Carmen pays differ between sources ($10,000 each per jaggedalliance.de and ND, $10,000 to $25,000 per Patusco).
 sources: P §6.3; DE quests; JAS v1.12-ref/sectors
 
 ## topic:weapon-cache · Weapon cache

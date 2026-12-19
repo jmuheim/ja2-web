@@ -19,7 +19,41 @@ Outside pages are not embedded in the game (see the idea file), so framing is on
 | 9 | StopGame.ru walkthrough (Russian) | unclear | laptop, tactics, whole campaign | medium | full | StopGame |
 | 10 | JA2 1.13 documentation | 1.13 only | — | for comparison only | — | — |
 
-Not rated yet: Fandom wiki, StrategyWiki, GameFAQs (the sites refuse automated fetches; the user delivers them by hand) and the original manual (see the end).
+Not rated yet: the GameFAQs guides themselves and the original manual (copies to be read from `raw/`). StrategyWiki and GameFAQs sit behind Cloudflare checks; the user passed them by hand in their Chrome on 2026-12-19.
+
+## StrategyWiki (first look, 2026-12-19)
+
+- **URL:** https://strategywiki.org/wiki/Jagged_Alliance_2 — table of contents with Gameplay (controls, characters, map, tactics), a walkthrough page per town (Omerta, Drassen, Cambria, Alma, Chitzena, Grumm, San Mona, Estoni, Balime, Meduna) and appendices (weapons, enemies).
+- **Depth:** thin; the wiki itself rates the guide at completion stage 0. The Drassen page has a few paragraphs per topic and agrees with the other sources (Skyrider in B15, C16, D12 or E14; Father Walker in D13 or C13). One extra fact: Bobby Ray's can also be reached from the links section of A.I.M.
+- **Licence:** CC BY-SA (StrategyWiki's standard licence). Adds little beyond what the notes already hold.
+
+## GameFAQs guide list (2026-12-19)
+
+https://gamefaqs.gamespot.com/pc/197667-jagged-alliance-2/faqs lists four guides, none read yet:
+
+| Guide | Author | Size, year | URL |
+|---|---|---|---|
+| Strategy Guide | ND | 136 KB, 2002 | https://gamefaqs.gamespot.com/pc/197667-jagged-alliance-2/faqs/2543 |
+| Strategy Guide | BRobinson | v1.0, 36 KB, 1999 | from the list |
+| Mercenary Stats | Velari | v1.0, 18 KB, 2006 | from the list |
+| Sci-Fi Mode FAQ | GeorgesIV | v1.3, 13 KB, 2011 (listed under Wildfire) | from the list |
+
+Rated 2026-12-19 from saved copies in `raw/` (facts in [notes/gamefaqs.md](notes/gamefaqs.md)):
+
+- **ND (2002):** written for v1.03 US on Experienced. Very good on NPCs, merc choices and mechanics; no sector walkthrough, nothing on SAM sites; some slips and several early-patch bugs. Full spoilers. It supports Patusco on Conrad, Dynamo, Joe and Brewster, and jaggedalliance.de on Armand, Carmen, the Hicks wedding and Vince.
+- **BRobinson (1999):** a Usenet FAQ for v1.0, before the patches. Thin and partly untested; medium spoilers.
+
+GameFAQs guides belong to their authors; facts in our own words only.
+
+## Jagged Alliance Wiki on Fandom (first look, 2026-12-19)
+
+- **URL:** https://jaggedalliance.fandom.com/wiki/Jagged_Alliance_2 — readable in the user's Chrome (plain fetches get HTTP 402).
+- **Licence:** CC BY-SA. The only source whose text may be adapted, but adapted text would have to be shared under the same licence; we keep writing in our own words.
+- **Coverage:** the whole series, JA2 among it. Categories with JA2 content: Sectors (60 pages), Jagged Alliance 2 Quests (15: letter, food, Doreen, Hicks, Joey, helicopter pilot, Dynamo, Shank, Maria, tourists, chalice, bloodcats, terrorists and more), NPCs (56), Recruitable mercs (21), Traders (16), Terrorists (7), I.M.P. (7), and one category per town. Many pages are stubs (270 across the wiki).
+- **Depth and quality:** quest pages are short but concrete (trigger, walkthrough, rewards). The JA2 overview explains the map and tactical screens, placement on entering a sector (along the edge you came from; an ambush puts the squad in the middle and rules out autoresolve) and that militia fight alone by autoresolve — facts missing elsewhere.
+- **Contradictions settled by a third source:** the food quest page says Dimitri can be recruited after Father Walker sets up the supply line, as jaggedalliance.de does.
+- **Version:** mostly the original; 1.13, Wildfire and Back in Action have their own categories.
+- **Spoilers:** quest pages full.
 
 ## 1. JA2 Stracciatella source and data
 

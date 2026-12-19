@@ -14,6 +14,12 @@ sources: P hints; L part1
 1. The H key opens the game's help screen.
 sources: L part1
 
+### laptop-sites · mechanic
+1. Not every site is on the first page.
+2. The A.I.M. site has a Links page that leads to Bobby Ray's and the insurance firm. New sites appear as bookmarks once a mail tells you about them.
+3. Some mails have several pages; the arrow button turns the page. The I.M.P. code is on the second page of the first mail.
+sources: M p.4; M p.5; M p.14
+
 ## screen:laptop/aim · A.I.M.
 kind: screen
 summary: The Association of International Mercenaries, the main agency, open from the start.
@@ -45,6 +51,23 @@ sources: P §1.3
 2. Hiring such a merc for one day and keeping their gear when they leave is a known trick.
 sources: P hints; L part1
 
+### aim-browse · mechanic
+1. The member list can be sorted.
+2. Sort by price, experience, marksmanship, medical, explosives or mechanical; clicking the same sort again reverses it.
+3. Key M shows all portraits, F opens a merc's file, A the alumni page with stories of mercs who have left the business.
+sources: M p.10; M p.11
+
+### aim-deposit · mechanic
+1. The medical deposit is not lost money.
+2. A merc who leaves unharmed returns it in full, a hurt one returns part, a dead one nothing.
+sources: M p.11; M p.13
+
+### aim-arrival · recommended
+1. New mercs arrive by helicopter, at first in Omerta.
+2. You can move the arrival point to another sector you hold: switch on the airspace filter on the map and drag the gold icon there.
+3. A merc busy elsewhere may arrive only some hours later.
+sources: M p.13; M p.41
+
 ## screen:laptop/merc · M.E.R.C.
 kind: screen
 summary: A smaller, cheaper agency, run by Speck. It opens a little after the start.
@@ -63,14 +86,20 @@ summary: An online gun shop. It delivers only to an airport you hold.
 ### bobbyr-airport · essential
 1. Bobby Ray's needs somewhere to deliver.
 2. The shop opens once you hold the Drassen airport (B13); later you can also have goods sent to the Meduna airport (N3).
-3. Talk to Pablo, who handles the shipments at Drassen, before opening the crates; see B13.
-sources: P §5.2.4; JAS v1.12-ref/bobby-bay
+3. You reach the shop from the Links page of A.I.M. Talk to Pablo, who handles the shipments at Drassen, before opening the crates; see B13.
+disputed: The manual only says you cannot collect before you hold an airport (M p.14); Patusco and jas-guide say the shop opens only then.
+sources: P §5.2.4; JAS v1.12-ref/bobby-bay; M p.14
 
 ### bobbyr-freight · recommended
 1. Shipping costs more than you might think.
 2. Freight is charged by weight; overnight is the most expensive. Order only what you need.
 3. Stock changes several times a day. Used goods are cheaper but damaged; repairing them yourself saves money.
 sources: P §2.8.2; P §3.12; JAS v1.12-ref/bobby-bay
+
+### bobbyr-order · mechanic
+1. Ordering takes three steps.
+2. Left-click items to put them in the cart (right-click takes them out), then on the order form choose the destination and the shipping speed, and press Order.
+sources: M p.14
 
 ## screen:laptop/imp · I.M.P.
 kind: screen
@@ -79,7 +108,7 @@ summary: The Institute for Mercenary Profiling: here you create your own merc, o
 ### imp-code · essential
 1. The access code is in your mail.
 2. The code is in the mail from Psych Pro Inc. The test costs $3,000, and you can create only one merc.
-3. The code is XEP624.
+3. The code is XEP624, on the second page of that mail.
 sources: P §1.8; L part1
 
 ### imp-quiz · mechanic
@@ -108,6 +137,38 @@ summary: Mail from your employer, the agencies and your mercs.
 1. Mail is how the game tells you about news.
 2. Mercs you left a message for, new M.E.R.C. recruits and your I.M.P. merc's personality all arrive by mail. If you idle too long, Enrico urges you on.
 sources: P hints; P §1.7; P §7.2
+
+### email-read · recommended
+1. Unread mail is shown in bold.
+2. Read Miguel's mails: they warn about the loyalty of your towns and militia.
+sources: M p.14; M p.56
+
+## screen:laptop/files · Files
+kind: screen
+summary: A viewer for computer files you collect during the campaign.
+
+### files-recon · recommended
+1. There is background reading here.
+2. At the start the only file is a reconnaissance report on Arulco. Worth a look before your first move.
+sources: M p.15; M p.5
+
+## screen:laptop/personnel · Personnel
+kind: screen
+summary: An overview of your mercs.
+
+### personnel-compare · recommended
+1. Use this page to decide whom to keep.
+2. It shows each merc's values, inventory, kills and contract, and compares mercs side by side.
+sources: M p.14; M p.15
+
+## screen:laptop/insurance · Insurance
+kind: screen
+summary: Malleus, Incus & Staple, a life insurance for your mercs, linked from A.I.M.
+
+### insurance-payout · mechanic
+1. Insurance softens the cost of a death.
+2. You pay a small premium per merc in advance. If an insured merc dies under contract, you get back the pay for the days he had left.
+sources: M p.14
 
 ## screen:laptop/finances · Finances
 kind: screen
@@ -155,8 +216,8 @@ sources: DE tips/anfangstips
 ### map-sector-inventory · loot
 1. Check what is lying around after a fight.
 2. The sector inventory shows items in a sector. After an attack on a town, the dead often leave armour, ammo and grenades.
-3. Items shown greyed out belong to someone; taking them in sight of the owner causes trouble.
-sources: P hints; P §5.5.3
+3. Items shown greyed out belong to someone; taking them in sight of the owner causes trouble. If one of your mercs is in that sector, you can move an item straight into his inventory.
+sources: P hints; P §5.5.3; M p.41
 
 ### map-depot · recommended
 1. Keep your spare gear in one place.
@@ -173,6 +234,54 @@ sources: P hints
 2. When a squad passes a sector with a notable person or vehicle, a message says you met someone.
 sources: P §4.2; P §5.2.3
 
+### map-time · mechanic
+1. You control how fast time passes.
+2. The clock runs paused or at 5, 30 or 60 game minutes per second; the space bar toggles pause. The game pauses by itself when something important happens.
+3. A march from Omerta to Drassen takes about eight game hours.
+sources: M p.9; M p.41; M p.42
+
+### map-routes · mechanic
+1. A squad goes nowhere until its route is confirmed.
+2. Click a merc's destination field, click sectors as waypoints and click the last one again to confirm. Right-click removes the last waypoint.
+3. Waypoints let you walk around an enemy-held sector. Shift forces the most direct route. A squad moves at the pace of its slowest merc, and overloaded mercs tire fast.
+sources: M p.42; M p.43
+
+### map-coordinated · recommended
+1. Several squads can arrive together.
+2. Give squads in neighbouring sectors the same target. When the first one reaches the border, the game asks whether to wait for the others.
+sources: M p.43; M p.55
+
+### map-filters · mechanic
+1. The buttons below the map show different layers.
+2. Towns with their loyalty, mines with their income, your teams, militia, and airspace (safe air in green). Right-click a sector for what you know about it. Other buttons switch to the underground levels.
+sources: M p.40; M p.41
+
+### map-sleep-heal · mechanic
+1. Mercs need sleep and time to heal.
+2. Click the bed column to send a merc to sleep. Bandages only stop bleeding; a merc assigned as doctor, with a medical kit, heals patients in the same sector for good.
+3. A repairer with a tool kit fixes jammed guns first, then gear in hands and armour, then pockets. Only the best trainer in a sector counts. A flashing assignment means the merc achieves nothing, for example a trainer without students.
+sources: M p.32; M p.38; M p.39; M p.54
+
+### map-contracts · mechanic
+1. Contracts run out on their own.
+2. Click a merc's departure field (or press C) to extend his contract by a day, a week or two weeks, or to end it.
+sources: M p.39; M p.50
+
+### map-items-vanish · warning
+1. Do not leave valuables lying around.
+2. Items left on the ground in a sector can disappear over time; someone takes them. Store what you want to keep, or carry it.
+sources: M p.54; DE tips/anfangstips
+
+## screen:prebattle · Before a battle
+kind: screen
+summary: The window that appears when a squad meets the enemy: autoresolve, go to the sector, or retreat.
+
+### prebattle-choices · mechanic
+1. You can choose how to meet the enemy.
+2. Auto Resolve lets the computer decide, Go To Sector starts the fight on the tactical screen, Retreat sends the squad back where it came from.
+3. Retreat is not offered when you are ambushed, and autoresolve is not offered when you attack a known stronghold.
+sources: M p.43; M p.44; F Jagged_Alliance_2
+
 ## screen:tactical · Tactical view
 kind: screen
 summary: The battlefield, in real time until an enemy is seen, then in turns.
@@ -185,9 +294,9 @@ sources: P hints; P sorted-Q
 
 ### tactical-aim · mechanic
 1. Aiming costs action points but pays off.
-2. Each extra point spent aiming raises the chance to hit; right-click adds aim. A yellow crosshair means maximum aim.
+2. Each extra point spent aiming raises the chance to hit; right-click adds aim, up to four extra points. Burst fire (B) allows no extra aim.
 3. Head shots hurt most and cost the target action points; bursts at long range mostly waste ammo.
-sources: FAD secrets; P sorted-Q; DE tips/anfangstips
+sources: FAD secrets; P sorted-Q; DE tips/anfangstips; M p.28
 
 ### tactical-reserve · recommended
 1. Do not spend every point.
@@ -214,6 +323,51 @@ sources: DE tips/anfangstips; P sorted-Q
 2. The same actions give the same results after a reload. Change something, such as who acts first.
 sources: P sorted-Q
 
+### tactical-moving · mechanic
+1. Each way of moving has its price.
+2. Running is fast but loud and tiring, crouching quieter, crawling slowest and safest. Keys: R run, S stand, C crouch, P prone; Z sneaks, Alt-Z sneaks with the whole squad.
+3. Double-click to run. Shift shows the exact path. Drag up from the edge of a wall to climb onto a flat roof; Tab switches between roof and ground.
+sources: M p.18; M p.19
+
+### tactical-ap · mechanic
+1. Unused action points are not all lost.
+2. Up to five unused points carry over to the next turn. A merc who used all his points cannot interrupt.
+3. Reloading costs 5 points, so take cover first. Being hit costs points; heavy fire can force your mercs down by themselves.
+sources: M p.29; M p.30; M p.53
+
+### tactical-cover-map · recommended
+1. The game can show you where you are hidden.
+2. Hold End to colour the ground by how visible you would be to known enemies; hold Delete to show the best cover nearby.
+3. Green is safest, red most exposed; plus and minus change the radius.
+sources: M p.34
+
+### tactical-wounds · warning
+1. Bleeding mercs lose health for good.
+2. The yellow part of the health bar is bleeding. Each point lost before bandaging lowers the merc's maximum. Below 15 he falls and cannot act; below 10 he is unconscious and dies without help.
+3. Put a first aid kit in the medic's hand and right-click the patient, or press A after the fight to bandage everyone.
+sources: M p.16; M p.32
+
+### tactical-doors · mechanic
+1. Locked doors and crates offer several ways in.
+2. Click one for its options: key, crowbar, lockpick, force, explosives, check for traps, disarm.
+3. A check for traps can be wrong. Hold Ctrl for the hand cursor to open, pick up and search. A blue flag marks something buried or a mine.
+sources: M p.24; M p.25; M p.26
+
+### tactical-talk · mechanic
+1. How you speak to people matters.
+2. Conversations offer Friendly, Direct, Threaten, Give, Buy/Sell, Repair and Recruit. Pick the tone that suits the person; threats work on some, but nobody likes them.
+sources: M p.27
+
+### tactical-roofs-targets · mechanic
+1. An enemy glowing yellow is on another level.
+2. He is usually on a roof. Press Tab to aim at the roof level.
+sources: M p.30; M p.53
+
+### tactical-water · warning
+1. Water is not harmless.
+2. Deep water drains energy, a merc with none left drowns, and gear can be damaged. Check your weapons after crossing.
+sources: M p.20
+
 ## screen:shop · Traders
 kind: screen
 summary: Buying and selling with a shopkeeper.
@@ -235,8 +389,9 @@ summary: Where your mercs start when they enter a sector.
 
 ### placement-edge · recommended
 1. The side you come from decides where you start.
-2. If an entry goes badly, pull back and come in from another edge. Two squads entering from different sides keep the enemy guessing.
-sources: P hints
+2. You place your mercs along the edge you came from: Spread lines them up (press again for another layout), Group keeps them together, or click a portrait and then a spot. Done starts the fight.
+3. In an ambush your squad starts in the middle of the map. If an entry goes badly, pull back and come in from another edge; two squads from different sides keep the enemy guessing.
+sources: P hints; M p.44; F Jagged_Alliance_2
 
 ## screen:autoresolve · Autoresolve
 kind: screen
@@ -244,9 +399,9 @@ summary: Let the computer decide a battle.
 
 ### autoresolve-when · recommended
 1. Autoresolve is only safe with a clear advantage.
-2. Use it when your side clearly outnumbers and outclasses the enemy; otherwise you do better by hand. You can make a merc flee by clicking their portrait. A lost fight can end with mercs captured.
-disputed: Patusco's general hints say never to autoresolve with mercs involved; his question section says it is fine when you are far stronger.
-sources: P sorted-Q; P hints; P §3.10
+2. Use it when your side clearly outnumbers and outclasses the enemy; otherwise you do better by hand. Mercs throw no grenades in autoresolve. You can make a merc flee by clicking their portrait. A lost fight can end with mercs captured. Militia without mercs always fight by autoresolve.
+disputed: Patusco's general hints and both GameFAQs guides say never to autoresolve with mercs involved; Patusco's question section says it is fine when you are far stronger.
+sources: P sorted-Q; P hints; P §3.10; M p.43; F Jagged_Alliance_2
 
 ## topic:hiring · Hiring
 kind: topic
@@ -453,8 +608,13 @@ summary: Novice, Experienced or Expert; realistic or sci-fi.
 ### difficulty-effects · mechanic
 1. Higher difficulty means less money and stronger enemies.
 2. Less starting money, less mine income, slower loyalty, larger and better-equipped enemy groups.
-3. Sci-fi mode adds creatures that infest the mines; realistic mode has none.
-sources: P §7.1; JAS v1.12-ref/game-options; P §6.1
+3. Sci-fi mode (the default) adds creatures that infest the mines; realistic mode has none. These choices are made once, at the start of a new game.
+sources: P §7.1; JAS v1.12-ref/game-options; P §6.1; M p.45; M p.46
+
+### difficulty-options · mechanic
+1. Two more choices at the start change the game.
+2. Iron Man forbids saving during combat; additional guns adds more weapon models.
+sources: M p.46
 
 ## topic:counterattacks · Counterattacks
 kind: topic
@@ -465,3 +625,13 @@ summary: The army tries to win back what you took.
 2. Expect attacks on towns, mines, airports and SAM sites. Stay near new conquests until militia are in place.
 3. Enemy patrols grow stronger over time. A former A.I.M. merc joins the queen around the middle of the game and shows up in an important place.
 sources: DE tips/anfangstips; P sorted-Q; P §3.11; P §1.9.2; FAD stats
+
+## topic:keys · Keys
+kind: topic
+summary: The most useful keyboard shortcuts.
+
+### keys-common · mechanic
+1. Many actions have a key.
+2. H help on every screen; M map; Space next merc (on the map: pause); F1–F6 select mercs; D ends the turn; A bandages everyone; B burst; Alt-S and Alt-L quick save and load.
+3. T hides treetops, W shows buildings as wireframes, G turns off merc lights at night, I makes items glow, E and Enter step through visible enemies.
+sources: M p.49; M p.50; M p.51

@@ -38,7 +38,7 @@ sources: P §1.9.1; JAS v1.12-ref/sectors; DE quests; GS p.149 tip 2
 1. The other rebels join later.
 2. Dimitri, Carlos and Miguel, the rebel leader, all work for free. Miguel is an outstanding leader and militia trainer.
 3. Miguel and Carlos join only once you hold several towns; ask Miguel again later. Dimitri can be fetched by any cheap merc; do not send your whole squad back.
-disputed: When they join: five towns or mines (Patusco); two towns, or five on harder settings (jas-guide); Dimitri after the food quest (jaggedalliance.de quest page).
+disputed: When Miguel and Carlos join: five towns or mines (Patusco); two towns, or five on harder settings (jas-guide). Dimitri joins after the food quest (jaggedalliance.de quest page, Fandom).
 sources: P §1.9.1; P §3.11; JAS v1.12-ref/sectors; DE quests
 
 ### rebels-food · essential
@@ -58,9 +58,10 @@ sources: DE walkthrough/b13; P §5.2.4; GS p.149 tip 3; JAS v1.12-ref/sectors
 
 ### drassen-pablo · warning
 1. Not every delivery arrives complete.
-2. Pablo, who runs the shipments, sometimes keeps part of your orders. A small bribe from your account, about $100, makes him honest.
+2. Pablo, who runs the shipments, sometimes keeps part of your orders. A small bribe from your account makes him honest.
 3. If something has gone missing, threaten him, then punch him: he returns something. Do not kill him: his replacement Sal is worse, and killing Sal too ruins Drassen's loyalty. Do not attack him while your militia hold the airport; they will kill him.
-sources: P §5.2.4; DE walkthrough/b13; JAS v1.12-ref/sectors
+disputed: The bribe: about $100 (jas-guide), $10 is enough (ND on GameFAQs, a poster quoted by Patusco).
+sources: P §5.2.4; DE walkthrough/b13; JAS v1.12-ref/sectors; ND
 
 ### drassen-waldo · essential
 1. The mechanic here knows about a pilot.
@@ -97,9 +98,9 @@ sources: DE walkthrough/d13; P §3.3; P §3.12; SRC
 
 ### drassen-walker · subquest
 1. The priest talks more freely with a drink.
-2. Father Walker is either in the church here or in the bar in C13; he changes place from day to day. Bring him wine or a few beers.
+2. Father Walker is either in the church here or in the bar in C13, and only by day; if he is not there, wait a few hours. Bring him wine or a few beers.
 3. Drunk, he talks about what the queen does with the dead and about a nurse in Cambria. Use a merc with good leadership, or Ira.
-sources: P §5.2.2; DE quests; GS p.150 tip 6; SRC
+sources: P §5.2.2; DE quests; GS p.150 tip 6; SRC; F Rebels_need_food
 
 ### drassen-hold · warning
 1. The army wants Drassen back.

@@ -32,7 +32,7 @@ sources: P §5.3; JAS v1.12-ref/sectors; GS tip 7
 1. An officer in this camp could be hired.
 2. Lieutenant Conrad in H13: a strong shot and a good teacher for militia. Talk to him with a high-leadership merc once the sector is clear.
 3. He asks $5,500 a day and drops to $3,300 if you say no. He loses patience fast; do not drag the talk out. He leaves Alma at some point, so do not wait long.
-disputed: GameStar gives $5,000 and says he must be healed first (GS tip 7); Patusco and jaggedalliance.de give $5,500 then $3,300.
+disputed: GameStar gives $5,000 and says he must be healed first (GS tip 7); Patusco, jaggedalliance.de and ND (GameFAQs) give $5,500 then $3,300.
 sources: P §1.9.1; DE walkthrough/h13; JAS v1.12-ref/sectors; SRC
 
 ## H14 · Alma
@@ -114,7 +114,7 @@ sources: DE walkthrough/l11; GS tip 22
 1. A rich man here can be persuaded to share.
 2. Armand Ricci, in the first house, gives you money if you threaten him.
 3. About $10,000. He claims to be a friend of the queen.
-disputed: jas-guide gives $10,800 (JAS v1.12-ref/sectors).
+disputed: jas-guide gives $10,800 (JAS v1.12-ref/sectors); ND (GameFAQs) agrees with $10,000.
 sources: P §5.8; DE walkthrough/l11
 
 ## L12 · Balime
@@ -149,7 +149,7 @@ sources: P §5.8; P §5.8.1; DE quests
 
 ## L10 · Gas station
 kind: wilderness
-summary: A road sector north of Balime with a gas station.
+summary: A road sector west of Balime with a gas station.
 
 ### l10-hummer · loot
 1. Someone here sells a vehicle.
@@ -172,7 +172,7 @@ sources: P §5.9; DE walkthrough/j9
 1. The gas can work for you instead of against you.
 2. The warden's office has two switches on the back wall: one sounds the alarm, the other floods the prison with gas.
 3. Put on gas masks and use only the gas switch: unalarmed guards collapse. The warden's husband Brewster, in the house to the south-east, gives you the office key if you are kind to him; come around 17:00, when she is at dinner.
-disputed: jaggedalliance.de says Brewster has no role in the story (DE walkthrough/j9); Patusco says he hands over the key.
+disputed: jaggedalliance.de says Brewster has no role in the story (DE walkthrough/j9); Patusco and the GameFAQs guides say he hands over the key.
 sources: P §5.9; DE walkthrough/j9
 
 ### tixa-retaken · mechanic
@@ -189,7 +189,7 @@ summary: The high-security cell block below Tixa.
 1. Someone here is waiting for a family member.
 2. Dynamo, Matt's brother from Alma, sits badly wounded in a cell. Heal him and talk to him with a high-leadership merc.
 3. The silver key from the warden's office opens his cell. He is good with locks and repairs. Freeing him raises Alma's loyalty.
-disputed: Patusco places him in the basement, jaggedalliance.de on the surface; pay $50 a day (Patusco) or nothing (jas-guide); whether he must meet Matt in Alma for the loyalty gain.
+disputed: Patusco and the GameFAQs guides place him in the basement, jaggedalliance.de on the surface; pay $50 a day (Patusco) or nothing (jas-guide); whether he must meet Matt in Alma for the loyalty gain.
 sources: P §5.9; P §5.9.1; DE walkthrough/j9; DE quests
 
 ### tixa-shank · recruit
@@ -356,7 +356,7 @@ sources: DE walkthrough/p3; GS tip 37
 1. The queen is not where you would expect her.
 2. She waits in a bunker below the palace. The chimney in her living room leads down.
 3. Elliot is in the palace too, wounded and harmless.
-disputed: Patusco says she may also be found in the palace or the throne room (P §5.13); jaggedalliance.de, jas-guide and GameStar place her only in the bunker.
+disputed: Patusco and ND (GameFAQs) say she may also be found in the palace (P §5.13); jaggedalliance.de, jas-guide and GameStar place her only in the bunker.
 sources: DE walkthrough/p3; P §5.13; GS tip 38
 
 ## P3_B1 · Bunker
@@ -367,7 +367,7 @@ summary: The queen's bunker below the palace.
 1. This is the final fight.
 2. Joe, the queen's bodyguard, waits at the entrance. A lever near the entrance disables the door alarm; a switch in another room controls the minefield in front of her quarters.
 3. Kill Joe at once and take cover. A key off a dead guard opens the guard room door. A cabinet in the living area holds a prototype auto rocket rifle. The queen is heavily armoured: gas her room, put on gas masks, then go in. Killing her ends the game.
-disputed: Patusco says Joe can be paid to leave (P §5.13); jaggedalliance.de says to kill him quickly.
+disputed: Patusco and the GameFAQs guides say Joe can be paid to leave (P §5.13); jaggedalliance.de says to kill him quickly.
 sources: DE walkthrough/p3-1; GS tip 41; GS tip 42; P §5.13
 
 ## N7 · Barracks

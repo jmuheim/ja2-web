@@ -123,3 +123,13 @@ sources: P §5.3; DE walkthrough/h13
 - `### <id> · <category> · <flags>` starts a tip. The numbered lines are levels 1–3.
 - `sources:` uses the tags from [notes/README.md](notes/README.md); the build resolves them to URLs.
 - Statements that hold only before patch 1.05 (bugs, exploits) or only in 1.13 are left out.
+
+## Open work
+
+State of 2026-12-19:
+
+1. **GameFAQs facts not yet in the guide:** [notes/gamefaqs.md](notes/gamefaqs.md) holds about 85 new facts from the guides by ND and BRobinson (mostly NPCs, merc choices and mechanics). Only their evidence on disputed points and their corrections are in the guide so far. Next: sort the new facts into `guide/*.md` in the format above.
+2. **Fandom not mined yet:** the wiki is rated in [sources.md](sources.md) (CC BY-SA; quests, NPCs, sectors, traders). Its quest and NPC pages could fill gaps and settle disputes. Plain fetches get HTTP 402; it opens in the user's Chrome.
+3. **Gaps no source fills:** the laptop pages Finances, History, Florist and Funeral; most mine levels and wilderness sectors (see [coverage.md](coverage.md)).
+4. **Build script and overlay:** `guide.json` from `guide/*.md`, the overlay in the game, `guide.json` in `SHELL_FILES` of `sw.js`.
+5. **Detecting the place and screen:** needs an engine change that reports the loaded map file and the current screen and laptop page (see the idea file).
