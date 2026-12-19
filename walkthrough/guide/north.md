@@ -32,19 +32,21 @@ summary: The rebels' cellar below A10.
 ### rebels-ira · recruit
 1. Do not leave the hideout alone.
 2. Ira joins you at once and for free. She teaches well, which makes her a good first militia trainer, and has some medical skill.
-sources: P §1.9.1; JAS v1.12-ref/sectors; DE quests; GS p.149 tip 2
+3. She is a poor shot: use her to train, to spot or to carry.
+sources: P §1.9.1; JAS v1.12-ref/sectors; DE quests; GS p.149 tip 2; ND §6 Hirable NPCs; BR §6 Hirable NPCs
 
 ### rebels-miguel · recruit
 1. The other rebels join later.
-2. Dimitri, Carlos and Miguel, the rebel leader, all work for free. Miguel is an outstanding leader and militia trainer.
+2. Dimitri, Carlos and Miguel, the rebel leader, all work for free. Miguel is an outstanding leader and militia trainer. Carlos throws well but shoots poorly; Dimitri is a fair mechanic and a very good thrower.
 3. Miguel and Carlos join only once you hold several towns; ask Miguel again later. Dimitri can be fetched by any cheap merc; do not send your whole squad back.
-disputed: When Miguel and Carlos join: five towns or mines (Patusco); two towns, or five on harder settings (jas-guide). Dimitri joins after the food quest (jaggedalliance.de quest page, Fandom).
-sources: P §1.9.1; P §3.11; JAS v1.12-ref/sectors; DE quests
+disputed: When Miguel and Carlos join: five towns or mines (Patusco); five towns, namely Drassen, Chitzena, Cambria, Grumm and Alma (ND and BR on GameFAQs); two towns, or five on harder settings (jas-guide). Dimitri joins after the food quest (jaggedalliance.de quest page, Fandom, ND, BR).
+sources: P §1.9.1; P §3.11; JAS v1.12-ref/sectors; DE quests; ND §6 Hirable NPCs; BR §6 Hirable NPCs
 
 ### rebels-food · essential
 1. The rebels need supplies, and they point you east.
 2. Miguel sends you to Father Walker, a priest in Drassen.
-sources: P §5.1.1; DE walkthrough/a10; DE quests
+disputed: BR (GameFAQs) says skipping the priest costs only Dimitri and some loyalty in Drassen; ND adds that helping him also raises Omerta's loyalty.
+sources: P §5.1.1; DE walkthrough/a10; DE quests; BR §6 Father; ND §6 Father
 
 ## B13 · Drassen airport
 kind: special
@@ -56,19 +58,29 @@ summary: Drassen's airport, the only airfield outside Meduna. Drassen has three 
 3. About 8 to 10 mostly weak soldiers. Cut the fence with wire cutters, lure them with a shot into the air and wait in cover.
 sources: DE walkthrough/b13; P §5.2.4; GS p.149 tip 3; JAS v1.12-ref/sectors
 
+### drassen-deliveries · mechanic
+1. Orders from the gun shop do not come to your squad.
+2. Bobby Ray's goods arrive in a crate in the small storeroom in the north-west corner of the airfield. A mail tells you when they are there.
+sources: BR §1; ND §6 Pablo
+
 ### drassen-pablo · warning
 1. Not every delivery arrives complete.
 2. Pablo, who runs the shipments, sometimes keeps part of your orders. A small bribe from your account makes him honest.
-3. If something has gone missing, threaten him, then punch him: he returns something. Do not kill him: his replacement Sal is worse, and killing Sal too ruins Drassen's loyalty. Do not attack him while your militia hold the airport; they will kill him.
+3. You know something is missing only when a merc says so while unpacking the crate. Then threaten him, then punch him: he returns something. Do not kill him: his replacement Sal loses whole shipments and cannot be bribed or scared, and if Sal dies too, nobody replaces him: deliveries end for good and Drassen's loyalty drops sharply. Do not attack him while your militia hold the airport; he runs and they kill him.
 disputed: The bribe: about $100 (jas-guide), $10 is enough (ND on GameFAQs, a poster quoted by Patusco).
-sources: P §5.2.4; DE walkthrough/b13; JAS v1.12-ref/sectors; ND
+sources: P §5.2.4; DE walkthrough/b13; JAS v1.12-ref/sectors; ND §6 Pablo; BR §6 Pablo
+
+### drassen-pilot · mechanic
+1. A remark about a dead pilot is not about the pilot you are looking for.
+2. When Pablo says you killed the pilot, he means the queen's pilot. Skyrider is fine.
+sources: ND §6 Skyrider; BR §6 Skyrider
 
 ### drassen-waldo · essential
 1. The mechanic here knows about a pilot.
 2. Waldo, in the upper middle hangar, tells you a helicopter pilot is hiding in the swamps nearby, and where the first SAM site is.
 3. The pilot, Skyrider, is in one of B15, C16, D12 or E14 (random each game), usually in a house. Talk to him in a friendly tone with a merc of decent leadership and walk him back to the helicopter here.
-disputed: jaggedalliance.de also lists B13 as a possible place; jas-guide names only E14. The engine uses B15, C16, D12, E14.
-sources: DE walkthrough/b13; P §5.2.3; JAS v1.12-ref/sectors; SRC
+disputed: jaggedalliance.de also lists B13 as a possible place; jas-guide names only E14. The engine uses B15, C16, D12, E14. The GameFAQs guides name no sector, only houses in the swamp near Drassen; BR names one north-east and one south-east of the town.
+sources: DE walkthrough/b13; P §5.2.3; JAS v1.12-ref/sectors; SRC; BR §6 Skyrider; ND §6 Skyrider
 
 ## C13 · Drassen
 kind: town
@@ -77,14 +89,14 @@ summary: The centre of Drassen, with a factory and a bar.
 ### drassen-doreen · subquest
 1. Ask the townspeople, especially the children, about the factory.
 2. Doreen runs the factory in the lower right and works children there. Persuade her to leave with a high-leadership merc, or get rid of her.
-3. Talk her into leaving, then deal with her outside, away from the children: doing both gives the most loyalty. Her key opens the back room of the factory with boosters and ammo; if you spared her, the key may lie in a cabinet nearby, otherwise force the lock.
-disputed: The tone that works on her: friendly (Patusco), friendly or direct (GameStar), threats (jaggedalliance.de).
-sources: P §5.2.1; DE walkthrough/c13; DE quests; GS p.150 tip 4
+3. Talk her into leaving, then deal with her outside, away from the children: doing both gives the most loyalty. Her key opens the back room of the factory with boosters and ammo; if you spared her, the key may lie in a cabinet nearby, otherwise force the lock. What lies in the room changes from game to game.
+disputed: The tone that works on her: friendly (Patusco), friendly or direct (GameStar), friendly or threats (ND on GameFAQs), threats (jaggedalliance.de, BR on GameFAQs).
+sources: P §5.2.1; DE walkthrough/c13; DE quests; GS p.150 tip 4; ND §6 Doreen; BR §6 Doreen
 
 ### drassen-bar · loot
 1. The bar sells something the priest likes.
-2. Herve's bar sells beer, wine and spirits. The bounty hunter Carmen and the explosives dealer Devin sometimes visit Drassen's bars.
-sources: JAS v1.12-ref/sectors; P §6.3; SRC
+2. Herve's bar sells beer, wine and spirits. The bounty hunter Carmen, the explosives dealer Devin and Micky, who buys animal parts, move between the bars of Drassen, San Mona, Cambria and Grumm.
+sources: JAS v1.12-ref/sectors; P §6.3; SRC; ND §6 Micky, Devin, Carmen
 
 ## D13 · Drassen mine
 kind: mine
@@ -100,7 +112,8 @@ sources: DE walkthrough/d13; P §3.3; P §3.12; SRC
 1. The priest talks more freely with a drink.
 2. Father Walker is either in the church here or in the bar in C13, and only by day; if he is not there, wait a few hours. Bring him wine or a few beers.
 3. Drunk, he talks about what the queen does with the dead and about a nurse in Cambria. Use a merc with good leadership, or Ira.
-sources: P §5.2.2; DE quests; GS p.150 tip 6; SRC; F Rebels_need_food
+disputed: ND and BR (GameFAQs) say he is in the C13 bar before noon and in the church in the afternoon.
+sources: P §5.2.2; DE quests; GS p.150 tip 6; SRC; F Rebels_need_food; ND §6 Father; BR §6 Father
 
 ### drassen-hold · warning
 1. The army wants Drassen back.
@@ -172,10 +185,10 @@ sources: DE walkthrough/a2; GS p.151 tip 13; JAS v1.12-ref/sectors
 
 ### chitzena-tourists · subquest · missable
 1. Two foreigners here would like to go home.
-2. John and Mary, tourists, want an escort to the Drassen airport (B13).
-3. Walk them there alive. They pay about $2,000, and if John survives he later sends an Automag pistol through the airport. Do not give John a weapon: he cannot use it and you will not get it back.
-disputed: One or two Automags, delivered a few days later (jaggedalliance.de) or five days later (jas-guide).
-sources: P §5.6.1; DE walkthrough/a2; GS p.151 tip 13; JAS v1.12-ref/sectors
+2. John and Mary, tourists, want an escort to the Drassen airport (B13). Look for them in the ruins in the morning.
+3. Walk them there alive, or fly them with at least one merc along. They pay about $2,000, and if John survives he later sends an Automag pistol through the airport. Do not give John a weapon: he cannot use it and you will not get it back.
+disputed: One or two Automags, delivered a few days later (jaggedalliance.de) or five days later (jas-guide). ND (GameFAQs) says two strong pistols, some time later.
+sources: P §5.6.1; DE walkthrough/a2; GS p.151 tip 13; JAS v1.12-ref/sectors; ND §6 John and Mary; BR §6 Tourists
 
 ### chitzena-yanni · subquest
 1. The caretaker of the ruins has lost something precious.
@@ -190,8 +203,8 @@ summary: The south of Chitzena with the silver mine.
 ### chitzena-mine · essential
 1. Talk to the head miner once the sector is yours.
 2. Oswald, in the house next to the mine entrance, starts paying the mine's income.
-disputed: jaggedalliance.de calls him Calvin.
-sources: P §5.6; JAS v1.12-ref/sectors; GS p.150 tip 12
+disputed: jaggedalliance.de and ND (GameFAQs) call him Calvin.
+sources: P §5.6; JAS v1.12-ref/sectors; GS p.150 tip 12; ND §6 Head miners
 
 ### chitzena-wirecutters · loot
 1. Something useful lies around here.
@@ -225,8 +238,14 @@ summary: A helicopter pilot hides in the swamps near Drassen.
 1. The helicopter is only as safe as the sky it flies in.
 2. Over sectors controlled by an army-held SAM site the helicopter can be shot down. Skyrider tells you where the SAM sites are.
 3. He refuels at Drassen, later also at Estoni. He will not fly if you owe him money or Drassen's loyalty is low.
-disputed: Whether Skyrider names all SAM sites soon after you find him (Patusco) or one at a time (the engine code).
-sources: P §5.2.3; P §5.12; P §4.1; SRC
+disputed: Whether Skyrider names all SAM sites some time after you find him (Patusco, ND on GameFAQs) or one at a time (the engine code).
+sources: P §5.2.3; P §5.12; P §4.1; SRC; ND §6 Skyrider
+
+### skyrider-landing · mechanic
+1. The pilot is choosy about where he lands, but not about where he flies.
+2. Skyrider will not land in a sector where he has seen enemies, but he does fly squads into sectors covered by an army SAM site.
+3. Fly in and out by the same route: after a hit on the way in, another on the way back is likely.
+sources: ND §6 Skyrider
 
 ## topic:conquer-order · Where to go next
 kind: topic

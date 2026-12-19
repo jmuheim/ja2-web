@@ -1,5 +1,7 @@
 # Notes from the GameFAQs guides
 
+**Merged into the guide on 2026-12-19.** What was left out and why: see "Open work" in [../README.md](../README.md). The `status:` remarks below describe the guide before the merge.
+
 Source tags: [ND §section] (ND 2002), [BR §section] (BRobinson 1999). ND sections: 1 Mercs, 2 Raising stats, 3 Armament, 4 Equipment and funds, 5 Militia, 6 NPCs FAQ (by NPC name), 7 Vehicles, 8 Tactical tips, 9 Bugs. BR sections: 1 Interface, 2 Militia, 3 Bugs, 4 Items, 5 Mercs (incl. IMP tables), 6 NPCs, 7 Mining, 8 Vehicles, 9 The Queen, 10 Tips (raw newsgroup posts). Own words throughout; no source sentences copied.
 
 **ND** (Andy "ND" Chorosinski, GameFAQs "Strategy Guide", page shows update 2002-01-06, no version history). Written for the Experienced level, realistic mode, normal guns, **version 1.03 US**, so it predates the later patches up to 1.12; sci-fi mode is explicitly not covered. About 136 KB, ten sections: merc ratings, stat raising, weapons, money and loot, militia, a long NPC FAQ, vehicles, tactics, bugs, links. Very strong on NPCs, merc picks and mechanics; there is no sector-by-sector walkthrough and nothing on SAM sites or town battle plans. Quality: mostly accurate and careful (it marks guesses with "(?)"), but with some slips (Pablo placed in D11, Howard called an Alma merchant, the chalice "to Estoni", head-miner names that match no other source) and several early-patch bugs. Spoiler level: high (names, places and solutions in plain Q and A). Terms: the file only says that trademarks belong to their owners; no licence or reuse terms. It says it builds on BR.
@@ -287,3 +289,12 @@ Source tags: [ND §section] (ND 2002), [BR §section] (BRobinson 1999). ND secti
 - ND's Skyrider fees ($100 safe or $1,000 unsafe) and BR's mine base values (400 to 1600 times 6 to 14 points) are 1.0x figures from play or memory; check against the engine before citing.
 - Looks like 1.13 or mod content: nothing found. ND mentions the "normal guns" option, which exists in the original game.
 - ND's Eldin text is self-contradictory (do not enter at night, but sneak in at night); treat as a light warning.
+
+## Checked in the source (2026-12-19)
+
+Three of ND's bug reports, checked against the JA2 Stracciatella source, branch master as of 2026-12-18 (commit c96f8e3). Our build, ja2-web v1.0.4, is older; these parts look like Sir-Tech's original code, so they are probably the same there. None of the three goes into the guide.
+
+- **Items and nuggets coming back:** do not. Once a sector has been loaded, entering it again throws away the map's own items and puts back only the saved list (`src/game/Tactical/Tactical_Save.cc`, `LoadAndAddWorldItemsFromTempFile`, checks `SF_ALREADY_LOADED`; `src/game/Tactical/World_Items.cc`, `LoadWorldItemsFromMap`). No code creates silver or gold nuggets during the game; they come only from the maps.
+- **1 percent loyalty for taking nuggets:** no such penalty. Nothing in the town loyalty code (`src/game/Strategic/Strategic_Town_Loyalty.cc`, all callers of `DecrementTownLoyalty`) or in the item pickup code lowers loyalty for picking items up. Taking items that belong to someone can make their owners hostile, which is a different thing.
+- **Kingpin killed with mustard gas, nobody turning hostile:** does not work. Gas from a grenade a merc threw or placed counts as an attack by that merc (`src/game/TileEngine/Explosion_Control.cc`, `DishOutGasDamage` calls `ProcessImplicationsOfPCAttack`; the thrower is kept with the gas cloud in `SmokeEffects.cc`, a placed charge keeps it in `ubBombOwner`). For a neutral member of a civilian group such as Kingpin's, the whole group then changes sides (`src/game/Tactical/Overhead.cc`, `ProcessImplicationsOfPCAttack` → `CivilianGroupMemberChangesSides`).
+- **Found on the way, about Pablo** (`src/game/Strategic/Strategic_Event_Handler.cc`): while he is bribed, a shipment is safe from theft; without a bribe the chance grows with each shipment. Stracciatella also has a game setting `pablo_wont_steal` that switches the thefts off.

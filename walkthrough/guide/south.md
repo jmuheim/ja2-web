@@ -31,9 +31,9 @@ sources: P §5.3; JAS v1.12-ref/sectors; GS tip 7
 ### alma-conrad · recruit · time-limited
 1. An officer in this camp could be hired.
 2. Lieutenant Conrad in H13: a strong shot and a good teacher for militia. Talk to him with a high-leadership merc once the sector is clear.
-3. He asks $5,500 a day and drops to $3,300 if you say no. He loses patience fast; do not drag the talk out. He leaves Alma at some point, so do not wait long.
+3. He asks $5,500 a day and drops to $3,300 if you say no. He loses patience fast and can turn hostile; do not drag the talk out. He leaves Alma at some point, so do not wait long.
 disputed: GameStar gives $5,000 and says he must be healed first (GS tip 7); Patusco, jaggedalliance.de and ND (GameFAQs) give $5,500 then $3,300.
-sources: P §1.9.1; DE walkthrough/h13; JAS v1.12-ref/sectors; SRC
+sources: P §1.9.1; DE walkthrough/h13; JAS v1.12-ref/sectors; SRC; ND §6 Hirable NPCs; BR §6 Hirable NPCs
 
 ## H14 · Alma
 kind: town
@@ -87,8 +87,8 @@ sources: DE walkthrough/i14; P §3.3; P §5.3.1
 ### alma-auntie · subquest
 1. Someone in town has trouble with wild animals.
 2. Auntie, in the house opposite the bar, asks you to clear the bloodcat lair east of Alma.
-3. The lair is in I16, about 19 bloodcats. Report back to her afterwards; Alma's loyalty rises, and the pelts and claws sell.
-sources: DE walkthrough/i14; P §6.2; JAS v1.12-ref/sectors
+3. The lair is in I16, about 19 bloodcats. Report back to her afterwards; Alma's loyalty rises, and the pelts and claws sell to Micky, who visits the bars (BR: also to Gabby).
+sources: DE walkthrough/i14; P §6.2; JAS v1.12-ref/sectors; ND §6 Micky; BR §4 Items
 
 ## I14_B1 · Alma mine
 kind: mine
@@ -113,9 +113,9 @@ sources: DE walkthrough/l11; GS tip 22
 ### balime-armand · loot
 1. A rich man here can be persuaded to share.
 2. Armand Ricci, in the first house, gives you money if you threaten him.
-3. About $10,000. He claims to be a friend of the queen.
+3. About $10,000; mention his wife. He claims to be a friend of the queen.
 disputed: jas-guide gives $10,800 (JAS v1.12-ref/sectors); ND (GameFAQs) agrees with $10,000.
-sources: P §5.8; DE walkthrough/l11
+sources: P §5.8; DE walkthrough/l11; ND §6 Armand and Laura
 
 ## L12 · Balime
 kind: town
@@ -123,22 +123,22 @@ summary: Balime's centre with the museum and several shops.
 
 ### balime-shops · loot
 1. Balime is a good place to shop.
-2. Franz Hinkle sells electronics (and buys armour and small items), Sam Rozen sells tools and cheap ammo, Howard Filmore runs the pharmacy (boosters, medical supplies).
-3. Franz is open 9:30–17:30 with a daily cash limit of $5,000; Sam 10:00–18:00; Howard 9:30–17:30. Franz has the video camera the robot quest needs.
-sources: P §5.8; DE walkthrough/l12; JAS v1.12-ref/sectors
+2. Franz Hinkle sells electronics (and buys armour and small items), Sam Rozen sells tools and cheap ammo but buys nothing, Howard Filmore runs the pharmacy (boosters, medical supplies) and buys nothing either.
+3. Franz is open 9:30–17:30 with a daily cash limit of $5,000; Sam 10:00–18:00; Howard 9:30–17:30. Franz, Sam and the museum have the video camera the robot quest needs.
+sources: P §5.8; DE walkthrough/l12; JAS v1.12-ref/sectors; ND §6 Sam, Howard, Franz, Madlab
 
 ### balime-xray · secret
 1. A useful gadget can be put together from parts sold here.
 2. Balime sells every part of the X-ray detector except one.
-3. The missing tube may be had from Jake in Estoni.
-sources: DE walkthrough/l12; P §5.8
+3. An X-ray tube, chewing gum and a fumble pack make the unit; a Lameboy and copper wire make the display; join the two. It needs a merc with the electronics skill, shows unseen enemies nearby and runs on batteries. The tube may be had from Jake in Estoni.
+sources: DE walkthrough/l12; P §5.8; ND §4 Weird items; BR §4 Items
 
 ### balime-chalice · subquest · missable
 1. The museum holds something two people elsewhere would pay for.
 2. The chalice in the Balime museum is wanted by Yanni in Chitzena and by Kingpin in San Mona. Eldin Fiddes guards it from 7:00 to 22:00.
-3. Never kill Eldin: Balime's loyalty drops to zero and you can never train militia there. By day, block him in his room with several mercs, switch off the alarm in the side room behind the chalice and take it. At night, one sneaky merc can disable the red alarm switch and take it alone. Darts, drinks and talking do not get you past him.
+3. Never kill Eldin: Balime's loyalty drops to zero and you can never train militia there. Ask him when he goes off duty. By day, block him in his room with several mercs, switch off the alarm in the side room behind the chalice and take it. At night, one sneaky merc can disable the red alarm switch and take it alone. Darts, drinks and talking do not get you past him.
 disputed: GameStar advises killing the guard first (GS tip 23); Patusco, jaggedalliance.de and jas-guide warn against it.
-sources: P §5.8.1; DE walkthrough/l12; DE quests
+sources: P §5.8.1; DE walkthrough/l12; DE quests; ND §6 Eldin
 
 ### balime-chalice-reward · subquest
 1. Who gets the chalice matters.
@@ -154,8 +154,8 @@ summary: A road sector west of Balime with a gas station.
 ### l10-hummer · loot
 1. Someone here sells a vehicle.
 2. Dave at the gas station sells a Hummer for $10,000. It carries one squad.
-3. Vehicles need gas; Dave sometimes gives some for free.
-sources: P §5.8; GS tip 44; JAS v1.12-ref/sectors
+3. You collect it the next morning. Vehicles need gas; Dave refuels it for free when he has some.
+sources: P §5.8; GS tip 44; JAS v1.12-ref/sectors; ND §6 Dave; BR §8
 
 ## J9 · Tixa
 kind: special
@@ -171,9 +171,9 @@ sources: P §5.9; DE walkthrough/j9
 ### tixa-warden-switch · secret · time-limited
 1. The gas can work for you instead of against you.
 2. The warden's office has two switches on the back wall: one sounds the alarm, the other floods the prison with gas.
-3. Put on gas masks and use only the gas switch: unalarmed guards collapse. The warden's husband Brewster, in the house to the south-east, gives you the office key if you are kind to him; come around 17:00, when she is at dinner.
+3. Put on gas masks and use only the gas switch (ND: the right one; the left one is the alarm): unalarmed guards collapse. The warden herself is hostile on sight. The warden's husband Brewster, in the house to the south-east, gives you the office key if you are kind to him; come around 17:00, when she is at dinner.
 disputed: jaggedalliance.de says Brewster has no role in the story (DE walkthrough/j9); Patusco and the GameFAQs guides say he hands over the key.
-sources: P §5.9; DE walkthrough/j9
+sources: P §5.9; DE walkthrough/j9; ND §6 Brewster; ND §6 Warden
 
 ### tixa-retaken · mechanic
 1. This prison does not stay yours for long.
@@ -189,14 +189,14 @@ summary: The high-security cell block below Tixa.
 1. Someone here is waiting for a family member.
 2. Dynamo, Matt's brother from Alma, sits badly wounded in a cell. Heal him and talk to him with a high-leadership merc.
 3. The silver key from the warden's office opens his cell. He is good with locks and repairs. Freeing him raises Alma's loyalty.
-disputed: Patusco and the GameFAQs guides place him in the basement, jaggedalliance.de on the surface; pay $50 a day (Patusco) or nothing (jas-guide); whether he must meet Matt in Alma for the loyalty gain.
-sources: P §5.9; P §5.9.1; DE walkthrough/j9; DE quests
+disputed: Patusco and the GameFAQs guides place him in the basement, jaggedalliance.de on the surface; pay $50 a day (Patusco) or nothing (jas-guide), and ND says he asks $50 but works for free if you refuse, which may take a few tries; whether he must meet Matt in Alma for the loyalty gain (ND says no).
+sources: P §5.9; P §5.9.1; DE walkthrough/j9; DE quests; ND §6 Hirable NPCs; BR §6 Hirable NPCs
 
 ### tixa-shank · recruit
 1. Another prisoner here can be useful, though not in a fight.
-2. Shank, from Balime, can be hired cheaply. He learns fast; good for training militia, repairs or minding a shop.
+2. Shank, from Balime, can be hired cheaply ($20 a day). He learns fast; good for training militia, repairs or minding a shop.
 3. Take him to Jake in Estoni (I6): afterwards Jake sells gas, and the helicopter base can move to Estoni.
-sources: DE walkthrough/j9-1; P §5.9.2; P §1.9.1
+sources: DE walkthrough/j9-1; P §5.9.2; P §1.9.1; ND §6 Hirable NPCs
 
 ### tixa-basement-assault · recommended
 1. The cell block is cramped; plan for close combat.
@@ -244,14 +244,15 @@ sources: DE walkthrough/k4-1; JAS v1.12-ref/sectors
 ### orta-rocket-rifles · loot
 1. This lab is where the rocket rifles come from.
 2. Ernest, the station chief, hides in the west rooms. He opens the storeroom with rocket rifles that anyone can use.
-3. He starts hostile: threaten him three times, or pay about $20,000. The last specialist also carries a keycard to a rear room with rare items.
+3. He sits in a small locked room on the left of the vault and starts hostile: threaten him three times, or pay about $20,000 and knock him out afterwards to get it back. The last specialist also carries a keycard to a rear room with rare items.
 disputed: The number of rocket rifles: 5 or 6 to 8 (Patusco), 6 (jaggedalliance.de).
-sources: P §5.11; P §2.4; DE walkthrough/k4-1
+sources: P §5.11; P §2.4; DE walkthrough/k4-1; ND §6 Ernest
 
 ### orta-fingerprint · mechanic
 1. Not every rocket rifle works for everyone.
 2. Rocket rifles taken from soldiers are locked to their owner's fingerprint. The electronics shop in Grumm can remove the lock.
-sources: P §2.4; P §5.7
+3. Rocket rifles take no attachments, fire slowly and are hard to repair.
+sources: P §2.4; P §5.7; ND §3 Recommended guns
 
 ## N3 · Meduna airport
 kind: special
@@ -266,8 +267,8 @@ sources: DE walkthrough/n3; JAS v1.12-ref/sectors; P §5.13; GS tip 30
 ### meduna-tanks · mechanic
 1. Ordinary bullets do nothing against tanks.
 2. A LAW or a mortar round usually destroys a tank.
-3. Spot the tank with a camouflaged merc at night and fire from a distance, then take cover.
-sources: P §5.13.1; DE walkthrough/n3
+3. Spot the tank with a camouflaged merc at night and fire from a distance, then take cover: the shot gives you away. A strong charge (C4 is best) planted next to a tank under cover of smoke also works; ordinary grenades do it slowly.
+sources: P §5.13.1; DE walkthrough/n3; ND §8 tip 11
 
 ## N4 · Meduna SAM site
 kind: sam
@@ -307,15 +308,15 @@ summary: The queen's private garden with a hedge maze.
 ### garden-mines · warning
 1. Watch where you start this sector.
 2. A large minefield covers the beach to the south. Start from the north.
-3. About 15 soldiers and two tanks; few soldiers inside the maze.
-sources: GS tip 33; JAS v1.12-ref/sectors; DE walkthrough/o3
+3. About 15 soldiers and two tanks; few soldiers inside the maze. Bring an explosives expert with a metal detector.
+sources: GS tip 33; JAS v1.12-ref/sectors; DE walkthrough/o3; ND §6 Deidranna
 
 ### garden-statues · secret
 1. There may be a shorter way to the end.
 2. A remote control lies in a locked cabinet in the garden house. Use it at the statues.
 3. The middle statue's pedestal opens onto a tunnel that leads straight to the queen's bunker. You do not have to take the rest of Meduna.
-disputed: Patusco only says the remote is near the statues (P §5.13).
-sources: DE walkthrough/o3; GS tip 34; P §5.13
+disputed: Patusco only says the remote is near the statues (P §5.13). ND says it lies lost in the maze, probably dropped by Elliot, and works on one of four statues; BR says a switch in the small house at the bottom left opens one of three statues, and that a second way down from the maze needs a keycard.
+sources: DE walkthrough/o3; GS tip 34; P §5.13; ND §6 Deidranna; BR §9
 
 ## O3_B1 · Tunnel
 kind: underground
@@ -386,6 +387,13 @@ sources: DE walkthrough/n7; P §3.10
 3. About 12 soldiers. Attack at night from the north with wire cutters. The crates are trapped; let an explosives expert open them.
 sources: DE walkthrough/n7; JAS v1.12-ref/sectors; P §2.8.1
 
+### n7-surrender · secret
+1. Being captured on purpose can get you somewhere.
+2. ND describes wearing a Deidranna or Arulco T-shirt, entering an enemy sector and surrendering: you are taken to N7 and questioned by the queen.
+3. From there you can break out, and ND says you can even kill her. It seems to need Tixa and Alma taken first. Save before you try.
+disputed: Only ND reports this, and asks to test it with a save.
+sources: ND §4 Weird items
+
 ## topic:scientist · The missing scientist
 kind: topic
 summary: A side quest that starts with a scene between the queen and Elliot about a missing scientist.
@@ -393,9 +401,9 @@ summary: A side quest that starts with a scene between the queen and Elliot abou
 ### scientist-robot · recruit
 1. Someone has fled the queen's service and is hiding on a farm.
 2. The scientist hides in a farmhouse with a lab in the barn, in one of the sectors H7, H16, I11 or E4.
-3. A switch in a cabinet in the house opens the barn. He builds you a robot if you bring a video camera (Franz in Balime) and a rifle. Choose the rifle well: the robot keeps it for good. One merc must wear the remote headset.
+3. A switch in a cabinet in the house opens the barn. He builds you a robot if you bring a video camera (Franz in Balime) and a rifle. Choose a good rifle in good condition (ND likes the C-7): the robot keeps it for good. It shoots well, takes little damage and has high health, but it is slow, cannot reload and is repaired by a mechanic. One merc must wear the remote headset.
 disputed: The sources name different sectors; the engine picks one of H7, H16, I11, E4 at random.
-sources: P §6.4; DE quests; SRC
+sources: P §6.4; DE quests; SRC; ND §6 Madlab
 
 ## topic:creatures · Creatures
 kind: topic

@@ -59,6 +59,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-14 | [A JA2 icon for the browser tab and the home screen](2026-12-14-ja2-icon.md) | implemented, iPad test pending |
 | 2026-12-15 | [Side panel on wide screens: the merc panel beside the battlefield](2026-12-15-side-panel-on-wide-screens.md) | implemented |
 | 2026-12-15 | [Play the sound when the iPhone is set to silent](2026-12-15-sound-in-silent-mode.md) | implemented |
+| 2026-12-19 | [The in-game guide: an overlay over the player's strategic map, the place detected from file reads](2026-12-19-guide-overlay.md) | implemented, iPad test pending |
 
 ## Debugging
 
@@ -76,7 +77,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-15 | [Quick save and quick load buttons](2026-12-15-quick-save-and-load-idea.md) | idea, deferred |
 | 2026-12-15 | [Do not reload the page when the game quits](2026-12-15-no-reload-on-quit-idea.md) | idea, deferred |
 | 2026-12-15 | [Floating panel pieces: portraits, radar and buttons over the battlefield](2026-12-15-floating-panel-pieces-idea.md) | idea, deferred |
-| 2026-12-15 | [Walkthroughs and guides one tap away, with tips for the current sector](2026-12-15-walkthroughs-in-game-idea.md) | in progress, guide drafted |
+| 2026-12-15 | [Walkthroughs and guides one tap away, with tips for the current sector](2026-12-15-walkthroughs-in-game-idea.md) | in progress, guide drafted, overlay built |
 
 ## Wildfire
 

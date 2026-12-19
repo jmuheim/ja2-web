@@ -17,7 +17,7 @@
 
 const SHELL = 'ja2-shell-v1';
 const DATA = 'ja2-data-v2';
-const SHELL_FILES = ['index.html', 'controls.js', 'settings.html', 'manifest.webmanifest', 'data-worker.js'];
+const SHELL_FILES = ['index.html', 'controls.js', 'settings.html', 'manifest.webmanifest', 'data-worker.js', 'guide.js', 'guide.json'];
 const DATA_JS = new URL('ja2-gamedata.js', self.registration.scope).href;
 const DATA_BIN = new URL('ja2-gamedata.data', self.registration.scope).href;
 const DATA_VER = new URL('ja2-gamedata.version', self.registration.scope).href;

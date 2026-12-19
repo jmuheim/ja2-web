@@ -13,9 +13,9 @@ sources: P §5.5; P §5.5.3
 ### sanmona-tony · loot
 1. Someone in town sells weapons, but not openly.
 2. Tony, the weapons dealer, works in the back room of Hans's shop in the large house in the middle of C5.
-3. Hans will not let you through while his customer Brenda is in the shop. Give her the video she wants (in a chest in a house on the east side of the map, or in the brothel) or get rid of her. Tony is often away restocking; wait a day and check again. He has the best prices for weapons and ammo in the country, also rare calibres, mortars and grenade launchers.
-disputed: How long Tony stays away: jaggedalliance.de suggests checking every two days; jas-guide says 1 to 15 days.
-sources: P §5.5.1; DE walkthrough/c5; DE quests; JAS v1.12-ref/sectors
+3. Hans will not let you through while his customer Brenda is in the shop. Give her the video she wants (in a chest in a house on the east side of the map, or in the brothel) or get rid of her. Afterwards a friendly word to Hans lets you through each time. Tony is often away restocking; wait a day and check again. He has the best prices for weapons and ammo in the country, also rare calibres, mortars and grenade launchers.
+disputed: How long Tony stays away: jaggedalliance.de suggests checking every two days; jas-guide says 1 to 15 days; ND (GameFAQs) says he leaves every few days.
+sources: P §5.5.1; DE walkthrough/c5; DE quests; JAS v1.12-ref/sectors; ND §6 Tony; BR §6 Tony
 
 ### sanmona-brothel · subquest
 1. The brothel in this sector matters for a quest that starts elsewhere in town.
@@ -39,7 +39,15 @@ sources: P §6.3; JAS v1.12-ref/sectors; SRC
 1. A boy from another town may be hiding here.
 2. Joey, Martha's son from Cambria, is often in C5 near the brothel, or in the old mine at D4.
 3. Talk to him several times until he agrees to go home, then escort him to G8. Hans gives hints where he is.
-sources: DE quests; P §5.4.1; JAS v1.12-ref/sectors
+disputed: ND (GameFAQs) says to threaten him into coming.
+sources: DE quests; P §5.4.1; JAS v1.12-ref/sectors; ND §6 Martha and Joey; BR §6 Joey
+
+### sanmona-iggy · recruit
+1. A heavy weapons man drinks in town.
+2. Iggy, usually in the bar above the Shady Lady, can be hired: a heavy weapons expert and a good shot.
+3. He is not cheap. ND says he appears only after your first encounter with Mike, the former A.I.M. merc working for the queen.
+disputed: His daily pay: $1,500 (BR) or $1,950 (ND).
+sources: ND §6 Hirable NPCs; BR §6 Hirable NPCs
 
 ## C6 · San Mona
 kind: town
@@ -53,10 +61,10 @@ sources: P §5.5.2; DE quests; DE walkthrough/c6
 
 ### sanmona-maria · subquest · missable
 1. The rescue can be done quietly or loudly, and that decides how the town sees you.
-2. Pay the Madame at the Shady Lady to see a girl and find Maria in the back. Alternatively come in by the back door after switching off the alarm.
-3. The key is in an open office in the hall; the red switch turns off the alarm. If only Billy and the other guard die and nobody else sees you, the town stays calm; if Kingpin's men see you with Maria, San Mona stays hostile. Maria cannot travel on the strategic map: walk her to C6 in tactical view. Angel then gives you the jacket and the deed to his shop, and tells you where Kingpin hides his money.
-disputed: Where Maria's room is: the last room in the corridor (Patusco) or the first door on the left behind the back door (jaggedalliance.de).
-sources: P §5.5.2.1; P §5.5.2.2; DE walkthrough/c5; DE quests
+2. Pay the Madame at the Shady Lady (about $100) to see a girl and find Maria in the back. Alternatively come in by the back door after switching off the alarm.
+3. The back door's alarm is very hard to disarm. The key is in an open office in the hall; the red switch turns off the alarm, and without the key a mechanic can open the double back door from outside. If only Billy and the other guard die and nobody else sees you, the town stays calm; if Kingpin's men see you with Maria, San Mona stays hostile. Maria cannot travel on the strategic map: walk her to C6 in tactical view. Angel then gives you the jacket and the deed to his shop, and tells you where Kingpin hides his money. What Maria says to Angel tells you whether you stayed unseen.
+disputed: Where Maria's room is: the last room in the corridor (Patusco, ND on GameFAQs) or the first door on the left behind the back door (jaggedalliance.de). ND also warns that even a fight with the guard alone brings the others.
+sources: P §5.5.2.1; P §5.5.2.2; DE walkthrough/c5; DE quests; ND §6 Angel and Maria
 
 ### sanmona-jacket · recommended
 1. The leather jacket is better than it looks.
@@ -70,9 +78,10 @@ summary: Kingpin's district with his house and a fight club.
 
 ### sanmona-fights · subquest · time-limited
 1. You can earn money here with your fists.
-2. The club runs bare-handed fights in the evening, from 18:00 to 23:00. Spike at the door lets in only some mercs; the back door can be picked.
-3. Bring a strong hand-to-hand fighter and an energy booster. Each win pays the bet back double, up to $5,000. Never use a gun in the ring, even if the opponent does, or the whole town turns on you. Save before each fight. After three wins in a row, Kingpin invites you to his house.
-sources: P §5.5.3.1; DE walkthrough/d5; JAS v1.12-ref/sectors
+2. The club runs fights in the evening; only knuckles and brass knuckles are allowed in the ring. Spike at the door lets in only some mercs; the back door can be picked.
+3. Bring a merc with the hand-to-hand or martial arts skill (ND names Fidel, Grizzly, Thor, Malice, Bull and Bubba, and for martial arts Blood, Dr Q and Numb). Let him sleep first, strike first, and use an energy booster or marbles; knock out, never kill. Each win pays the bet back double, up to $5,000. Never use a gun in the ring, even if the opponent does, or the whole town turns on you. Save before each fight. After three wins in a row, Kingpin invites you to his house. A good fighter can make about $15,000 this way.
+disputed: When fights take place: 18:00 to 23:00 (Patusco); every second night from about 20:00, and not again until you have been away two days (ND on GameFAQs).
+sources: P §5.5.3.1; DE walkthrough/d5; JAS v1.12-ref/sectors; ND §6 Darren; ND §4 Funds
 
 ### sanmona-kingpin · subquest
 1. The boss of the town wants something from you.
@@ -89,8 +98,8 @@ summary: San Mona's old gold mine. It is exhausted and produces nothing.
 1. The old mine hides something that belongs to Kingpin.
 2. Angel tells you about it after the Maria quest: Kingpin's cash, about $30,000, in a room full of chests deeper in the mine (D5_B1).
 3. If you take it while Kingpin lives, he mails you about two days later and sends killers dressed as civilians after you. You can pay it back or deal with him. If he is already dead, the money is free to take. Leave by the way you came: the ladder in the money room leads into his house.
-disputed: jas-guide says repay 125% within 48 hours and gives $33,750, which does not match 125% of $30,000.
-sources: P §5.5.3.3; DE walkthrough/d4; JAS v1.12-ref/sectors; SRC
+disputed: jas-guide says repay 125% within 48 hours and gives $33,750, which does not match 125% of $30,000. The GameFAQs guides mention no repayment; ND says San Mona and Tony turn hostile afterwards.
+sources: P §5.5.3.3; DE walkthrough/d4; JAS v1.12-ref/sectors; SRC; ND §6 Kingpin; BR §6 Kingpin
 
 ## F8 · Cambria
 kind: town
@@ -111,8 +120,8 @@ sources: P §5.4.2; DE walkthrough/f8; JAS v1.12-ref/sectors
 1. One of the doctors could join you.
 2. Vince, an excellent medic and a good teacher, but a poor shot.
 3. He joins only once Martha's son is back home and Cambria's loyalty is high, and only if you never stole from the hospital.
-disputed: jas-guide says he is available after you control two towns (five on expert), and gives $1,000 a day on one page and $500 on another; Patusco, jaggedalliance.de and ND (GameFAQs) tie him to the Joey quest and loyalty above 80%.
-sources: P §1.9.1; P §5.4.2; DE walkthrough/f8; DE quests
+disputed: jas-guide says he is available after you control two towns (five on expert), and gives $1,000 a day on one page and $500 on another (ND also says $500); Patusco, jaggedalliance.de and ND (GameFAQs) tie him to the Joey quest and loyalty above 80%.
+sources: P §1.9.1; P §5.4.2; DE walkthrough/f8; DE quests; ND §6 Hirable NPCs
 
 ## F9 · Cambria
 kind: town
@@ -149,6 +158,12 @@ summary: Cambria's town centre with a general store and a repair shop.
 disputed: Keith's daily cash: $1,500 (Patusco, jaggedalliance.de) or $3,000 (jas-guide).
 sources: P §2.8.2; P §3.12; DE walkthrough/g9; JAS v1.12-ref/sectors
 
+### cambria-perko · loot
+1. The repairman here is slow.
+2. Perko repairs slowly and not always well. Hand him one item at a time, just after midnight, for quicker work.
+3. Repairing badly worn gear can cost more than it sells for; repair only what you keep.
+sources: ND §6 Perko
+
 ### cambria-hillbillies · subquest · missable
 1. Keith is having trouble with neighbours.
 2. The Hicks family on the farm in F10 terrorises Cambria. Keith will not buy weapons until they are dealt with, and may even close his shop.
@@ -168,8 +183,8 @@ summary: Cambria's silver mine, one of the richest in Arulco.
 1. This mine will be attacked again and again.
 2. Train militia here at once and keep mercs nearby until it is full.
 3. Talk to the head miner to get the income. The income grows with Cambria's loyalty.
-disputed: The head miner's name: Calvin (jas-guide); Patusco gives that name to the Grumm miner.
-sources: P §5.4; P §3.3; DE walkthrough/h8; JAS v1.12-ref/sectors
+disputed: The head miner's name: Calvin (jas-guide) or Carl (ND on GameFAQs); Patusco gives the name Calvin to the Grumm miner.
+sources: P §5.4; P §3.3; DE walkthrough/h8; JAS v1.12-ref/sectors; ND §6 Head miners
 
 ## I8 · SAM site
 kind: sam
@@ -193,17 +208,17 @@ summary: A farm east of Cambria.
 
 ### hicks-fight · warning
 1. The family on this farm is armed and touchy.
-2. About 20 of them, with shotguns and rifles. Taking anything, even beer, or picking a lock in their sight starts a fight.
-3. Bring several mercs and tear gas; one of them hides in the shed. The chief sits in a small room next to the main door of the big house.
+2. About 20 of them, with shotguns and Mini-14 rifles that hurt even through good armour. Taking anything, even beer, or picking a lock in their sight starts a fight.
+3. Bring several mercs and tear gas; one of them hides in the shed. The chief sits in a small room next to the main door of the big house. With fewer mercs (ND): three with good interrupts crouch in the small windowless room facing its door; lure a Hick into the doorway and shoot without aiming, to save action points. Sniping from the roof also works.
 disputed: How many mercs it takes: at least six (Patusco), three are enough (ND on GameFAQs).
-sources: P §5.4.3; JAS v1.12-ref/sectors; ND
+sources: P §5.4.3; JAS v1.12-ref/sectors; ND §6 Daryl and the Hicks
 
 ### hicks-wedding · secret · missable
 1. There is a way to their goods without a fight, but it costs you someone.
 2. A female merc can marry into the family. She leaves your team for good.
-3. After that you are family and can take everything from the shed. Choose who you can spare.
+3. After that you are family and can take everything from the shed; its key lies in the hovel next to the house. Choose who you can spare.
 disputed: Who proposes and to whom: the father's son (Patusco) or Daryl (jaggedalliance.de, ND on GameFAQs); jas-guide calls Daryl and Darrel brothers.
-sources: P §5.4.3; DE quests
+sources: P §5.4.3; DE quests; ND §6 Daryl and the Hicks
 
 ### hicks-loot · loot
 1. The shed is worth it.
@@ -217,14 +232,14 @@ summary: Estoni, a junkyard with a garage. No soldiers are stationed here and no
 ### estoni-maddog · recruit
 1. Someone here joins for free.
 2. Maddog, Jake's son: a lockpicking expert with a CAWS shotgun.
-3. He is a psycho and sometimes fires wildly in combat.
-sources: P §1.9.1; P §5.10; DE walkthrough/i6
+3. He is a psycho and sometimes fires wildly; ND rates him a poor shot but a good mechanic with excellent health.
+sources: P §1.9.1; P §5.10; DE walkthrough/i6; ND §6 Hirable NPCs; BR §6 Hirable NPCs
 
 ### estoni-jake · loot
 1. The junk dealer buys what others do not.
-2. Jake trades junk, tools, batteries, ceramic plates and alcohol, and sometimes has the X-ray tube. He pays well for bloody knives and used LAWs.
-3. He has about $3,000 cash a day.
-sources: P §2.8.1; P §5.10; DE quests
+2. Jake trades junk, tools, batteries, ceramic plates, Compound 18 and alcohol, and sometimes has the X-ray tube. He pays well for bloody knives and used LAWs.
+3. He has about $3,000 cash a day. He can also tell you about a prison in the desert, which then appears on your map.
+sources: P §2.8.1; P §5.10; DE quests; ND §6 Jake
 
 ### estoni-gas · subquest · missable
 1. Estoni could supply fuel, if the right person put in a word.
@@ -236,8 +251,8 @@ sources: P §4.5; P §5.9.2; DE walkthrough/i6; JAS v1.12-ref/sectors
 1. An old man here has a key you will want later.
 2. Skipper, in the junkyard, gives you a keycard for the basement door at Orta in exchange for a small gift.
 3. Any item works, for example cigars or alcohol. He may only turn up some days after your first visit.
-disputed: jas-guide says he wants a Walkman bought from Jake.
-sources: P §5.10; P §5.11; DE walkthrough/i6
+disputed: jas-guide says he wants a Walkman bought from Jake; ND (GameFAQs) says any junk item.
+sources: P §5.10; P §5.11; DE walkthrough/i6; ND §6 Skipper
 
 ## G1 · Grumm
 kind: town
@@ -271,7 +286,8 @@ sources: P §5.7; P §2.4; DE walkthrough/h1; JAS v1.12-ref/sectors
 ### grumm-no-stealing · warning
 1. Do not steal from the shops here.
 2. If an owner sees you, they refuse to repair anything.
-sources: P §2.4; DE walkthrough/h1
+3. At Arnie's, taking anything from the workshop, even from the crates, ends his repairs. ND's trick: leave a merc in the workshop overnight and take the mortar shells while Arnie is away.
+sources: P §2.4; DE walkthrough/h1; ND §6 Arnie
 
 ## H2 · Grumm
 kind: town
@@ -291,8 +307,8 @@ summary: Grumm's gold mine.
 1. Talk to the head miner once the town is yours.
 2. He starts paying the mine's income to you.
 3. A night attack from the north works well here.
-disputed: The miner's name: Calvin (Patusco) or Carl (jas-guide).
-sources: P §5.7; DE walkthrough/h3; JAS v1.12-ref/sectors
+disputed: The miner's name: Calvin (Patusco), Carl (jas-guide) or Oswald (ND on GameFAQs).
+sources: P §5.7; DE walkthrough/h3; JAS v1.12-ref/sectors; ND §6 Head miners
 
 ## topic:hamous · Hamous and the ice cream truck
 kind: topic
@@ -301,8 +317,8 @@ summary: A man with an ice cream truck travels the roads of central Arulco.
 ### hamous-truck · recruit
 1. You may meet a man with a vehicle on the roads.
 2. Hamous drives an ice cream truck that moves between road sectors, among them D3, D7, D9, F12 and G6. A message tells you when your squad meets him.
-3. Hire him (cheap, sneaky, a decent shot) and the truck comes with him. It holds six mercs and needs gas.
-sources: P §4.2; P §1.9.1; SRC
+3. Hire him ($250 a day, sneaky, a decent shot) and the truck comes with him; you can let him go once it is yours. He turns up only once. The truck holds six mercs, keeps to roads and needs gas.
+sources: P §4.2; P §1.9.1; SRC; ND §6 Hirable NPCs; ND §7; BR §8
 
 ## topic:terrorists · The bounty hunter's list
 kind: topic
@@ -311,9 +327,16 @@ summary: A bounty hunter pays for wanted people hiding around Arulco.
 ### terrorists-carmen · subquest
 1. A bounty hunter visits the bars.
 2. Carmen gives you a list of six wanted people. They look like ordinary civilians until a fight starts.
-3. Bring him their heads one at a time (a machete does it). Pay comes a day later. Only the one in the Grumm bar (H2) is always in the same place; the others are placed at random, and not all appear in every game.
+3. Bring him their heads one at a time: with a machete or combat knife, right-click for the knife cursor and click the body; only one square works, so it may take a few tries. He pays in the Drassen bar a day later; if you miss him, look in the other bars. Only the one in the Grumm bar (H2) is always in the same place; the others are placed at random, and not all appear in every game.
 disputed: Where each terrorist can be and how much Carmen pays differ between sources ($10,000 each per jaggedalliance.de and ND, $10,000 to $25,000 per Patusco).
-sources: P §6.3; DE quests; JAS v1.12-ref/sectors
+sources: P §6.3; DE quests; JAS v1.12-ref/sectors; ND §6 Carmen; BR §6 Bounties
+
+### terrorists-spotting · subquest
+1. The wanted people look like anyone else.
+2. Each one matches a face on Carmen's disk, says little and cannot be hired. ND names them Chris, Charlie (the Grumm barman), Joe, Annie, Terry and Jasmin; apart from the barman they are placed among San Mona, Chitzena, Cambria, Grumm and Balime.
+3. Save, attack a suspect and see whether the name changes. They wear good armour and shoot well: lure one into a building, let him waste his turn on a distant prone merc, and shoot him from beneath the windows. Their guns are worth having; explosives ruin them.
+disputed: BR puts Joe in the Grumm factory and Terry at the Cambria university (F9).
+sources: ND §6 Bounties; BR §6 Bounties
 
 ## topic:weapon-cache · Weapon cache
 kind: topic

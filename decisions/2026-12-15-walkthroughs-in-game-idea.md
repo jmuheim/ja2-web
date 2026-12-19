@@ -1,6 +1,6 @@
 # Walkthroughs and guides one tap away, with tips for the current sector
 
-- **Status:** in progress: sources rated and a first guide written in [walkthrough/](../walkthrough/) (2026-12-19); the overlay waits for an engine change that reports the current screen and laptop page
+- **Status:** in progress: sources rated and a first guide written in [walkthrough/](../walkthrough/) (2026-12-19); the overlay is built and finds the sector without an engine change, see [The in-game guide](2026-12-19-guide-overlay.md) (2026-12-19)
 - **Date:** 2026-12-15
 
 ## Idea

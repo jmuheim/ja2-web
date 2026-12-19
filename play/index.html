@@ -299,6 +299,7 @@
   </div>
 </div>
 <div id="fps"></div>
+<script src="guide.js"></script>
 <script>
 var statusEl = document.getElementById('status');
 var subEl = document.getElementById('substatus');
@@ -702,6 +703,7 @@ window.__ja2SetScreen = function(screen){
   if (window.__ja2Controls) window.__ja2Controls.update();
   saveTransfer.update();
   scaleSetting.update();
+  if (window.__ja2Guide) window.__ja2Guide.update();
 };
 
 // Short notice at the top of the screen; kind 'err' is red-edged and stays longer.
@@ -1885,6 +1887,8 @@ var Module = {
   monitorRunDependencies: function(n){ boot.deps(n); },
   preRun: [presetAudioContext, function(){
     // Persistent home: config (~/.ja2), ja2.json, savegames all live here.
+    // The guide learns the sector from the maps the engine reads (guide.js); hooked before any open.
+    try { if (window.__ja2Guide) window.__ja2Guide.watchMaps(); } catch(e){ console.warn('[guide]', e); }
     ENV.HOME = '/userdata';
     ENV.TMPDIR = '/userdata/.ja2'; // ja2.log lands here → visible in launcher Logs tab, persisted
     FS.mkdir('/userdata');
@@ -2137,6 +2141,7 @@ Module.onGameReady = function(){
   if (window.__ja2Controls) window.__ja2Controls.update();
   saveTransfer.update();
   scaleSetting.update();
+  if (window.__ja2Guide) window.__ja2Guide.update();
   try { localStorage.setItem('ja2_alive', String(Date.now())); } catch(e){}
 };
 </script>
