@@ -13,20 +13,27 @@
 //   laptop    the laptop page (Laptop.h LaptopMode) on the laptop screen, else null
 //   mapSel    the sector selected on the strategic map, on that screen, else null
 //   minute    the game clock (GetWorldTotalMin)
+//   canSave   a quick save is possible now (ja2_quick_save); canLoad: a quick load (ja2_quick_load)
 //   mercs     the player's mercs in the loaded sector: profile id, name, selected, in the multi-
 //             selection, and on the tactical screen where they stand, in framebuffer px (null when
 //             off screen)
 #include "WebState.h"
 
 #include "Game_Clock.h"
+#include "GameScreen.h"
+#include "GameSettings.h"
 #include "Handle_UI.h"
 #include "Interface.h"
 #include "Isometric_Utils.h"
 #include "Laptop.h"
 #include "Map_Information.h"
+#include "Map_Screen_Interface_Bottom.h"
 #include "Map_Screen_Interface_Map.h"
+#include "Options_Screen.h"
 #include "Overhead.h"
+#include "PreBattle_Interface.h"
 #include "RenderWorld.h"
+#include "SaveLoadScreen.h"
 #include "ScreenIDs.h"
 #include "Soldier_Control.h"
 #include "StrategicMap.h"
@@ -39,6 +46,41 @@
 extern ScreenID guiCurrentScreen;
 
 namespace {
+
+// Quick save and load, as the Alt+S and Alt+L keys allow them on the tactical screen and the
+// strategic map (Turn_Based_Input.cc, MapScreen.cc).
+bool canQuickSave()
+{
+	if (!CanGameBeSaved()) return false;
+	if (guiCurrentScreen == GAME_SCREEN) return !fDisableMapInterfaceDueToBattle && !(gTacticalStatus.uiFlags & ENGAGED_IN_CONV);
+	if (guiCurrentScreen == MAP_SCREEN) return AllowedToExitFromMapscreenTo(MAP_EXIT_TO_SAVE);
+	return false;
+}
+bool canQuickLoad()
+{
+	if (guiCurrentScreen == GAME_SCREEN) return !(gTacticalStatus.uiFlags & ENGAGED_IN_CONV);
+	if (guiCurrentScreen == MAP_SCREEN) return AllowedToExitFromMapscreenTo(MAP_EXIT_TO_LOAD);
+	return false;
+}
+
+enum class Pending { None, Save, Load };
+Pending gPending = Pending::None;
+
+void runPending()
+{
+	Pending const p = gPending;
+	gPending = Pending::None;
+	if (p == Pending::Save && canQuickSave())
+	{
+		guiPreviousOptionScreen = guiCurrentScreen;
+		DoQuickSave();
+	}
+	else if (p == Pending::Load && canQuickLoad())
+	{
+		if (guiCurrentScreen == GAME_SCREEN) LeaveTacticalScreen(GAME_SCREEN);
+		DoQuickLoad();
+	}
+}
 
 void str(std::string& out, const char* s)
 {
@@ -105,6 +147,10 @@ std::string buildState()
 	if (guiCurrentScreen == MAP_SCREEN && sSelMap.IsValid()) str(j, sSelMap.AsShortString().c_str()); else j += "null";
 	j += ",\"minute\":";
 	num(j, GetWorldTotalMin());
+	j += ",\"canSave\":";
+	j += canQuickSave() ? "true" : "false";
+	j += ",\"canLoad\":";
+	j += canQuickLoad() ? "true" : "false";
 
 	j += ",\"mercs\":[";
 	bool first = true;
@@ -147,8 +193,25 @@ std::string buildState()
 
 }
 
+// For buttons on the page: a quick save or load, as with Alt+S and Alt+L. Returns 1 when it is
+// possible now; it then runs at the end of this frame, between game cycles (ReportWebGameState).
+// The quick load does nothing without a quick save (DoQuickLoad).
+extern "C" EMSCRIPTEN_KEEPALIVE int ja2_quick_save()
+{
+	if (!canQuickSave()) return 0;
+	gPending = Pending::Save;
+	return 1;
+}
+extern "C" EMSCRIPTEN_KEEPALIVE int ja2_quick_load()
+{
+	if (!canQuickLoad()) return 0;
+	gPending = Pending::Load;
+	return 1;
+}
+
 void ReportWebGameState()
 {
+	if (gPending != Pending::None) runPending();
 	static std::string last;
 	std::string state = buildState();
 	if (state == last) return;
