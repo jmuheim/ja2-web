@@ -11,7 +11,9 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-13 | [Play on the iPad as a web app built on the ja2-web release](2026-12-13-web-app-on-ipad.md) | implemented |
 | 2026-12-13 | [Host the game from the Mac through Tailscale](2026-12-13-host-from-mac-via-tailscale.md) | implemented |
 | 2026-12-15 | [Reach the game from the iPhone over HTTPS on the local network](2026-12-15-iphone-over-lan-https.md) | implemented |
-| 2026-12-13 | [No engine changes yet](2026-12-13-no-engine-changes-yet.md) | active |
+| 2026-12-13 | [No engine changes yet](2026-12-13-no-engine-changes-yet.md) | superseded |
+| 2026-12-19 | [Build the engine from source, with our changes as patches](2026-12-19-build-engine-from-source.md) | implemented |
+| 2026-12-19 | [Regression tests before changing the engine](2026-12-19-regression-tests-before-engine-changes.md) | implemented |
 | 2026-12-13 | [Keep game data and savegames out of git](2026-12-13-git-history-without-game-data.md) | implemented |
 | 2026-12-14 | [Knowledge lives in the repository](2026-12-14-knowledge-in-repository.md) | active |
 | 2026-12-14 | [Turn the work into a public fork of ja2-web](2026-12-14-public-fork-of-ja2-web.md) | decided, on hold |

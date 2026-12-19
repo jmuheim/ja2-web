@@ -1,0 +1,37 @@
+# Engine build
+
+The engine (`e/<hash>/ja2.{js,wasm,data}`) is built from the source of [Virtastic/ja2-web](https://github.com/Virtastic/ja2-web) at tag `v1.0.4`, with our changes on top. See [decisions/2026-12-19-build-engine-from-source.md](../decisions/2026-12-19-build-engine-from-source.md).
+
+## Setting up (once)
+
+```sh
+engine/setup-toolchain.sh      # emsdk 6.0.1, Rust nightly-2026-07-02, cmake, ninja → engine/toolchain (2.5 GB)
+engine/fetch-deps.sh           # the source archives CMake would download → engine/toolchain/downloads
+engine/setup-source.sh         # ja2-web v1.0.4 → engine/src, our patches applied on branch ipad-engine
+```
+
+The first build fetches the Rust crates and the emscripten SDL2 port; after that it needs no network.
+
+## Building
+
+```sh
+engine/build.sh                # → e/<hash>/, prints the hash
+```
+
+Then open the game or the tests with `?engine=<hash>`, e.g. http://localhost:8795/index.html?engine=0123456789ab. The game switches to a build only when `__ENGINE_VER` in `index.html` is set to its hash.
+
+`ENGINE_SRC` and `ENGINE_BUILD` point elsewhere (Claude's sandbox may not write `.git/config` or `.gitmodules` inside the repository, so it keeps the checkout and the build tree in `/private/tmp/claude-501/ja2-engine/`). The build replaces this Mac's paths in the binary with `/src`, `/build`, `/rustup` and `/cargo`.
+
+## Our changes
+
+They are commits on branch `ipad-engine` of the checkout, kept here as patch files:
+
+```sh
+cd engine/src && git format-patch -o ../patches v1.0.4..ipad-engine     # after a change
+```
+
+`setup-source.sh` applies them with `git am`. Each patch is one change with its reasons in the commit message; the decisions in `decisions/` say what the change is for.
+
+## Reproducibility
+
+The unchanged source (build `d00d96d1efa1`) gives the same `ja2.data` byte for byte and a `ja2.js` that differs only in addresses; the wasm differs in the embedded source paths. All tests pass with it and its frames match the prebuilt engine's (tests/README.md).

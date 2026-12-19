@@ -25,7 +25,8 @@ class GuideStub {
     this.btn.click();
     await waitFor(() => this.box && this.box.querySelector('.entry'), 5000, 'the guide to render');
   }
-  click(sel) { const el = this.box.querySelector(sel); if (!el) throw new Error('no ' + sel); el.click(); }
+  // A click by event: the sector cells are SVG elements, which have no click().
+  click(sel) { const el = this.box.querySelector(sel); if (!el) throw new Error('no ' + sel); el.dispatchEvent(new this.win.MouseEvent('click', { bubbles: true, cancelable: true })); }
   tip(id) { return this.box.querySelector('[data-tip="' + id + '"]'); }
   destroy() {
     try { this.win.localStorage.removeItem('ja2_guide'); this.win.localStorage.removeItem('ja2_guide_map'); } catch (e) {}
@@ -69,11 +70,24 @@ session('guide overlay (no engine)', { game: false }, (test) => {
     t.ok(!s.box.querySelector('.entry .here'), 'not marked as here');
   });
 
+  guideTest(test, 'tips come grouped by category; a single tip stands alone', async (t, s) => {
+    s.loadMap('b13.dat');
+    await s.show();
+    // B13 with the defaults (essential and warning on): two essential tips in a group, one warning tip.
+    const grp = s.box.querySelector('[data-grp="B13|essential"]');
+    t.ok(grp && /2 tips/.test(grp.textContent), 'the essential tips are a group of two, collapsed');
+    t.ok(!s.tip('drassen-airport'), 'its tips are hidden while collapsed');
+    t.ok(s.tip('drassen-pablo'), 'the single warning tip is shown on its own');
+    grp.click();
+    t.ok(s.tip('drassen-airport'), 'a tap on the group opens it');
+    s.click('[data-grp="B13|essential"]');
+    t.ok(!s.tip('drassen-airport'), 'another tap closes it');
+  });
+
   guideTest(test, 'spoiler levels: one tap per level, Hide closes them again', async (t, s) => {
     s.loadMap('b13.dat');
     await s.show();
-    const id = 'drassen-airport';
-    t.ok(s.tip(id), 'the essential tip is shown');
+    const id = 'drassen-pablo';
     t.eq(s.tip(id).querySelectorAll('p').length, 0, 'no level open at first');
     t.eq(s.tip(id).querySelector('.more').textContent, 'Tap for a hint', 'it offers a hint');
     for (let i = 1; i <= 3; i++) { s.tip(id).click(); t.eq(s.tip(id).querySelectorAll('p').length, i, i + ' level(s) open after ' + i + ' tap(s)'); }
@@ -83,19 +97,44 @@ session('guide overlay (no engine)', { game: false }, (test) => {
     t.eq(s.tip(id).querySelectorAll('p').length, 0, 'Hide closes all levels');
   });
 
+  guideTest(test, 'Open all, Close all, Always show full contents', async (t, s) => {
+    s.loadMap('b13.dat');
+    await s.show();
+    const all = () => s.box.querySelector('[data-act=alltips]');
+    t.eq(all().textContent, 'Open all', 'Open all is offered');
+    all().click();
+    t.ok(s.tip('drassen-airport') && s.tip('drassen-airport').querySelectorAll('p').length === 1, 'groups open, each tip at its first hint');
+    t.eq(s.tip('drassen-pablo').querySelectorAll('p').length, 1, 'the single tip too');
+    t.eq(all().textContent, 'Close all', 'then it says Close all');
+    all().click();
+    t.ok(!s.tip('drassen-airport') && s.tip('drassen-pablo').querySelectorAll('p').length === 0, 'Close all closes everything');
+    const full = s.box.querySelector('[data-cat="*full"]');
+    full.checked = true;
+    full.dispatchEvent(new s.win.Event('change', { bubbles: true }));
+    t.eq(s.tip('drassen-pablo').querySelectorAll('p').length, 3, 'full contents: every level of every tip');
+    t.ok(s.tip('drassen-airport'), 'and every group open');
+  });
+
   guideTest(test, 'categories: off by default are counted, a switch shows them', async (t, s) => {
     s.loadMap('b13.dat');
     await s.show();
-    t.ok(s.tip('drassen-airport') && s.tip('drassen-pablo'), 'essential and warning tips are on by default');
     const off = s.box.querySelector('.entry .off');
-    t.ok(off && /switched off/.test(off.textContent), 'the others are counted (' + (off && off.textContent) + ')');
-    t.ok(!s.tip('drassen-deliveries'), 'a mechanic tip is not shown');
+    t.ok(off && /2 tips are in categories that are switched off/.test(off.textContent), 'the others are counted (' + (off && off.textContent) + ')');
+    t.ok(!s.box.querySelector('[data-grp="B13|mechanic"]'), 'the mechanic tips are not shown');
     const cb = s.box.querySelector('.cats [data-cat=mechanic]');
     cb.checked = true;
     cb.dispatchEvent(new s.win.Event('change', { bubbles: true }));
-    t.ok(s.tip('drassen-deliveries'), 'switched on, it shows');
+    t.ok(s.box.querySelector('[data-grp="B13|mechanic"]'), 'switched on, they show');
+    t.ok(!s.box.querySelector('.entry .off'), 'nothing is switched off here any more');
     const saved = JSON.parse(s.win.localStorage.getItem('ja2_guide') || '{}');
     t.ok(saved.cats && saved.cats.mechanic === true, 'the choice is kept in localStorage');
+  });
+
+  guideTest(test, 'the button counts the tips here, per category', async (t, s) => {
+    s.loadMap('b13.dat');
+    await waitFor(() => s.btn.querySelectorAll('.badges i').length, 5000, 'the badges');
+    t.eq(Array.from(s.btn.querySelectorAll('.badges i')).map((i) => i.textContent), ['2', '1'], 'essential 2, warning 1');
+    t.ok(/2 Essential, 1 Warning/.test(s.btn.title), 'named in the tooltip (' + s.btn.title + ')');
   });
 
   guideTest(test, 'hidden places stay empty until found', async (t, s) => {
@@ -120,6 +159,19 @@ session('guide overlay (no engine)', { game: false }, (test) => {
     s.click('[data-tab=topics]');
     t.ok(s.box.querySelectorAll('.list [data-entry^="topic:"]').length >= 1, 'the Topics tab lists topics');
   }, 10);
+
+  guideTest(test, 'the shortcut key opens and closes it', async (t, s) => {
+    const key = (type) => s.doc.dispatchEvent(new s.win.KeyboardEvent(type, { key: '`', code: 'Backquote', bubbles: true, cancelable: true }));
+    key('keydown'); key('keyup');
+    await waitFor(() => s.box, 2000, 'the overlay to open');
+    t.ok(s.box, 'Backquote opens the guide');
+    key('keydown'); key('keyup');
+    t.ok(!s.box, 'and closes it');
+    t.eq(s.win.gameKeys, 0, 'the game got neither key');
+    s.screen(15);
+    key('keydown');
+    t.ok(!s.box, 'not where the button does not show (main menu)');
+  });
 
   guideTest(test, 'while open the game gets no keys; Escape closes it', async (t, s) => {
     await s.show();

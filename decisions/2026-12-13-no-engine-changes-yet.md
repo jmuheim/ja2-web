@@ -1,6 +1,6 @@
 # No engine changes yet
 
-- **Status:** active
+- **Status:** superseded on 2026-12-19 by [Build the engine from source, with our changes as patches](2026-12-19-build-engine-from-source.md)
 - **Date:** 2026-12-13
 
 ## Decision

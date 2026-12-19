@@ -1,0 +1,56 @@
+# Tests
+
+Regression tests for the web layer and its seams with the engine. They answer one question: does everything that worked still work, after a change to the web layer or a new engine build? See [decisions/2026-12-19-regression-tests-before-engine-changes.md](../decisions/2026-12-19-regression-tests-before-engine-changes.md).
+
+## Running
+
+```sh
+tests/serve.sh                      # test instance of server.py on port 8797
+python3 -m unittest tests/test_server.py
+```
+
+Then open http://localhost:8797/tests/run.html?auto in desktop Chrome. The page shows the results, stores them in `tests/out/results/` (`latest.json` and one file per run), and sets its title to `PASS` or `FAIL`. `tests/results.py` prints the last run.
+
+| Parameter | |
+|---|---|
+| `?engine=<hash>` | the engine under test, from `e/<hash>/` (default: the one `index.html` starts) |
+| `?ref=<hash>` | the engine whose frames are the reference (default `657728f4e689`, the prebuilt v1.0.4) |
+| `?only=<regex>` | only tests whose `session: name` matches, e.g. `only=^phone` |
+| `?auto` | start at once |
+| `?keep` | leave the last session's game running, reachable as `window.__game` |
+
+A full run takes about three minutes. The browser tab must stay visible: Chrome stops drawing in hidden tabs.
+
+## Why a test page and a test server
+
+- **No headless Chrome:** Claude's sandbox forbids what Chrome needs to start (`sysctl`), so the tests run in a normal tab, started through the Chrome extension, or by hand. The page also runs on the iPad.
+- **Port 8797 is another origin** than the game on 8795: its own IndexedDB, service worker and localStorage. The tests never see or change the saves of the game on this Mac.
+- **Its savegame backup is `tests/out/saves`**, seeded by `serve.sh` from `ja2-saves-backup/` with the saves in `saves.txt`. Uploads to the backup are answered by the harness and never sent, so even that folder only changes when `serve.sh` seeds it.
+
+## What is tested
+
+| Suite | Runs | Covers |
+|---|---|---|
+| `suite-engine.js` | the game in an iframe, 1024×768 desktop and 734×393 phone with touch | boot, the calls out of the engine (`__ja2SetScreen`, `__ja2Sync`, `onGameReady`), the pump, data package and lazy speech archives, version line, audio, service worker, savegame export and import, the options screen with scale and log, loading a save with mouse and with taps, strategic map and tactical screen, the guide's sector from the map reads, the side panel (painted, a tap in the column reaches the engine), a long press scrolling the battlefield, Quit reloading the page |
+| `suite-controls.js` | `controls.js` on `controls-stub.html` | which events each gesture hands to SDL: tap, drag, double tap, long press, two-finger tap and pan, arrow pad, keyboard button, wheel, mouse leaving the window, `destroy()` |
+| `suite-guide.js` | `guide.js` on `guide-stub.html` | where the button shows, where the overlay opens, map keys from file names, tip groups, spoiler levels, Open all and full contents, categories, hidden places, badges, shortcut key, keys kept from the game |
+| `test_server.py` | a copy of `server.py` in a temporary folder | COOP/COEP/CORP and caching headers, Range requests, the savegame backup (newest wins, history), the test output |
+
+## Reference frames
+
+The harness copies frames from the engine's own upload (`texSubImage2D` of the whole framebuffer), not from the screen. Each frame is stored as `tests/out/frames/<engine>/<name>.png` and compared with the reference engine's frame of the same name; differing pixels are marked in `<name>.diff.png`. Menus must match to 0.1 %, the battle screens to a few percent (blinking, animations).
+
+The frames are game art: `tests/out/` is not in git. To make new references, run the suite with `?engine=657728f4e689` (or the `?ref` engine).
+
+Before a frame the mouse moves to (40, 40): the engine only draws when something changes, and closer than 15 px to an edge it scrolls the map.
+
+## The test save
+
+`2026-12-13t21-31-37z-start.sav`: day 1, Drassen airport (B13), five mercs, the player's turn in a battle. Nothing moves until the player acts, which keeps the frames comparable. It was saved on the strategic map and loads there; Escape goes to the tactical screen. The tests remove every other save from the test origin first, so it is the only slot on the load screen.
+
+## Pitfalls found while writing them
+
+- On the options screen Escape leaves on key-down, and the main menu then quits on key-up: one Escape quits the game. The tests use the Done button.
+- The load screen fades in after it reports itself; clicks during the fade are lost. `waitScreen` waits until the raw screen calls (fades 13, message boxes 14) have settled.
+- `index.html` runs `controls.js` while the page is still parsing, possibly before the harness makes the frame a touch device; the harness runs it again after boot.
+- `offsetParent` is `null` for `position:fixed` elements; `shown()` looks at the client rects instead.
