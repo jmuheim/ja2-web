@@ -368,6 +368,59 @@ session('phone 734x393, touch, side panel', { w: 734, h: 393, query: 'side=1', t
     t.ok(sp.active() && !col.hidden, 'back on the tactical screen, the column is back');
   }, { timeout: 60000 });
 
+  // A one-finger tap through controls.js (it replays it to SDL once the finger lifts).
+  async function tapAt(g, x, y) {
+    const p = g.toClient(x, y), pt = { id: 11, x: p.x, y: p.y };
+    g.touch('touchstart', [pt]);
+    await sleep(90);
+    g.touch('touchend', [pt]);
+    await sleep(900);
+  }
+  // Two of our mercs standing well inside the battlefield, from the reported state.
+  function mercsOnScreen(g) {
+    const bfH = g.canvas.height - g.win.__ja2SidePanel.panelHeight();
+    return g.win.__ja2GameState.mercs.filter((m) => m.pos && m.pos.x > 40 && m.pos.x < g.canvas.width - 60 && m.pos.y > 60 && m.pos.y < bfH - 20);
+  }
+
+  // Open ground near a merc: 80 px to the side away from the nearer edge, 70 px up.
+  function groundNear(g, m) { return [m.pos.x + (m.pos.x > g.canvas.width / 2 ? -80 : 80), Math.max(40, m.pos.y - 70)]; }
+
+  test('touch menu opens beside the finger, X closes it', async (t) => {
+    const g = t.game, st = gameState(t, g);
+    if (!st) return;
+    const [m] = mercsOnScreen(g);
+    if (!t.ok(m, 'a merc on screen')) return;
+    await tapAt(g, m.pos.x, m.pos.y - 10);
+    t.ok(g.win.__ja2GameState.mercs.find((x) => x.id === m.id).sel, 'a tap on ' + m.name + ' selects that merc');
+    const [tx, ty] = groundNear(g, m);
+    await tapAt(g, tx, ty);
+    const menu = g.win.__ja2GameState.touchMenu;
+    if (!t.ok(menu, 'a tap on open ground shows the touch menu')) return;
+    t.note('tap ' + tx + ',' + ty + ', menu ' + JSON.stringify(menu));
+    t.eq(menu.w, 48, 'buttons 48 px wide');
+    // ±2 px: the finger's CSS px are rounded to framebuffer px on the way in.
+    t.ok(Math.abs(menu.x - (tx + 28)) <= 2 || Math.abs(menu.x + menu.w - (tx - 28)) <= 2, 'beside the finger, 28 px off');
+    const bfH = g.canvas.height - g.win.__ja2SidePanel.panelHeight();
+    t.ok(menu.y >= 0 && menu.y + menu.h <= bfH, 'inside the battlefield');
+    t.ok((ty >= menu.y && ty <= menu.y + menu.h) || menu.y === 0 || menu.y + menu.h === bfH, 'level with the finger, unless at an edge');
+    // X is the top button. controls.js passes a touch there straight to the engine.
+    await tapAt(g, menu.x + 24, menu.y + 24);
+    t.eq(g.win.__ja2GameState.touchMenu, null, 'X closes it');
+  });
+
+  test('a tap on another merc while the menu is up selects that merc', async (t) => {
+    const g = t.game, st = gameState(t, g);
+    if (!st) return;
+    const on = mercsOnScreen(g), a = on.find((m) => m.sel) || on[0], b = on.find((m) => m !== a);
+    if (!t.ok(a && b, 'two mercs on screen')) return;
+    await tapAt(g, ...groundNear(g, a));
+    if (!t.ok(g.win.__ja2GameState.touchMenu, 'the touch menu is up')) return;
+    await tapAt(g, b.pos.x, b.pos.y - 10);
+    const now = g.win.__ja2GameState;
+    t.eq(now.mercs.filter((m) => m.sel).map((m) => m.name), [b.name], b.name + ' is selected');
+    t.eq(now.touchMenu, null, 'the menu is gone');
+  });
+
   test('long press scrolls the battlefield (controls.js scroller in the pump)', async (t) => {
     const g = t.game, c = g.canvas, bfH = c.height - g.win.__ja2SidePanel.panelHeight();
     const before = await g.frame();

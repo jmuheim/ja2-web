@@ -42,14 +42,20 @@
     var h = r.height * (canvas.height - PANEL_H) / canvas.height;
     return { left:r.left, top:r.top, width:r.width, height:h, cx:r.left + r.width / 2, cy:r.top + h / 2 };
   }
-  // A point (CSS px) on the battlefield, but not on the engine's Do/Run/X column: Touch_UI.cc stacks
-  // up to four 32 px buttons at the viewport's bottom-right corner.
+  // A point (CSS px) on the battlefield, but not on the engine's Do/Run/X menu. Engines that report
+  // their state (window.__ja2GameState) say where the menu is, next to the finger; the prebuilt one
+  // stacks up to four 32 px buttons at the viewport's bottom-right corner.
   function onBattlefield(x, y){
     var r = canvas.getBoundingClientRect();
     if (!r.width || !r.height) return false;
     var fx = (x - r.left) * canvas.width / r.width, fy = (y - r.top) * canvas.height / r.height;
     var bottom = canvas.height - PANEL_H;
     if (fy < 0 || fy >= bottom || fx < 0 || fx >= canvas.width) return false;
+    var st = window.__ja2GameState;
+    if (st){
+      var m = st.touchMenu, pad = 8;
+      return !(m && fx >= m.x - pad && fx < m.x + m.w + pad && fy >= m.y - pad && fy < m.y + m.h + pad);
+    }
     return !(fx >= canvas.width - 40 && fy >= bottom - 4 * 32 - 8);
   }
   // Synthetic input on the canvas: SDL's emscripten handlers take it like a real mouse/keyboard, and
