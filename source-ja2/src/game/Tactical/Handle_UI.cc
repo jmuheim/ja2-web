@@ -592,7 +592,8 @@ ScreenID HandleTacticalUI(void)
 	if ( gTacticalStatus.fAtLeastOneGuyOnMultiSelect )
 	{
 		// If not in MOVE_MODE, CONFIRM_MOVE_MODE, RUBBERBAND_MODE, stop....
-		if ( gCurrentUIMode != MOVE_MODE && gCurrentUIMode != CONFIRM_MOVE_MODE && gCurrentUIMode != RUBBERBAND_MODE && gCurrentUIMode != ADJUST_STANCE_MODE && gCurrentUIMode != TALKCURSOR_MODE && gCurrentUIMode != LOOKCURSOR_MODE )
+		// PAN_MODE keeps them too: scrolling the map with two fingers must not drop the selection.
+		if ( gCurrentUIMode != MOVE_MODE && gCurrentUIMode != CONFIRM_MOVE_MODE && gCurrentUIMode != RUBBERBAND_MODE && gCurrentUIMode != ADJUST_STANCE_MODE && gCurrentUIMode != TALKCURSOR_MODE && gCurrentUIMode != LOOKCURSOR_MODE && gCurrentUIMode != PAN_MODE )
 		{
 			ResetMultiSelection( );
 		}
