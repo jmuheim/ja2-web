@@ -20,7 +20,9 @@
 #include <algorithm>
 #include <memory>
 
-#define TACTICAL_TOUCH_UI_BUTTON_SIZE 32
+// Buttons a finger can hit, beside the spot they act on: the finger that tapped it does not cover them.
+#define TACTICAL_TOUCH_UI_BUTTON_SIZE 48
+#define TACTICAL_TOUCH_UI_GAP 28
 
 void TacticalTouchUIConfirmCallback(GUI_BUTTON*, UINT32);
 void TacticalTouchUICancelCallback(GUI_BUTTON*, UINT32);
@@ -33,17 +35,21 @@ void TacticalTouchUIBurstCallback(GUI_BUTTON*, UINT32);
 void TacticalTouchUIItemCallback(GUI_BUTTON*, UINT32);
 void TacticalTouchUIRunCallback(GUI_BUTTON*, UINT32);
 
+SGPPoint gLastViewPortCursorPosition = SGPPoint{};
+
 class TacticalTouchUI {
 	public:
 		TacticalTouchUI(TacticalTouchUIMode mode);
 		~TacticalTouchUI();
 		void changeMode(TacticalTouchUIMode mode);
 		void changeCursor(UINT16 const crsr);
+		void moveTo(SGPPoint target);
 		bool isPointerOver() const;
 		TacticalTouchUIMode getMode() const { return mode; }
 		SGPRect getRect() const;
 	private:
 		TacticalTouchUIMode mode;
+		SGPPoint target;
 		std::vector<GUIButtonRef> buttons;
 
 		void rebuiltButtons();
@@ -51,7 +57,15 @@ class TacticalTouchUI {
 
 TacticalTouchUI::TacticalTouchUI(TacticalTouchUIMode mode) {
 	this->mode = mode;
+	this->target = gLastViewPortCursorPosition;
 	rebuiltButtons();
+}
+
+void TacticalTouchUI::moveTo(SGPPoint target) {
+	if (target.iX != this->target.iX || target.iY != this->target.iY) {
+		this->target = target;
+		rebuiltButtons();
+	}
 }
 
 TacticalTouchUI::~TacticalTouchUI() {
@@ -101,8 +115,19 @@ void TacticalTouchUI::rebuiltButtons() {
 		RemoveButton(button);
 	}
 	buttons.clear();
-	auto const x = gViewportRegion.RegionBottomRightX - TACTICAL_TOUCH_UI_BUTTON_SIZE;
-	auto y = gViewportRegion.RegionBottomRightY - TACTICAL_TOUCH_UI_BUTTON_SIZE;
+	// A column beside the target: right of it, or left where the viewport ends; centred on it
+	// across, kept inside the viewport. Do at the bottom, X at the top, as before.
+	INT32 const size = TACTICAL_TOUCH_UI_BUTTON_SIZE;
+	INT32 const count = mode == TacticalTouchUIMode::ConfirmAction ? 3 : 4;
+	INT32 const left = gViewportRegion.RegionTopLeftX, top = gViewportRegion.RegionTopLeftY;
+	INT32 const right = gViewportRegion.RegionBottomRightX, bottom = gViewportRegion.RegionBottomRightY;
+	INT32 bx = target.iX + TACTICAL_TOUCH_UI_GAP;
+	if (bx + size > right) bx = target.iX - TACTICAL_TOUCH_UI_GAP - size;
+	bx = std::max(left, std::min(right - size, bx));
+	INT32 by = target.iY + count * size / 2 - size;
+	by = std::max(top + (count - 1) * size, std::min(bottom - size, by));
+	INT16 const x = bx;
+	INT16 y = by;
 
 	buttons.push_back(CreateTextButton("Do", FONT12POINT1, FONT_BLACK, FONT_BLACK, x, y, TACTICAL_TOUCH_UI_BUTTON_SIZE, TACTICAL_TOUCH_UI_BUTTON_SIZE, MSYS_PRIORITY_HIGH, TacticalTouchUIConfirmCallback));
 	y -= TACTICAL_TOUCH_UI_BUTTON_SIZE;
@@ -133,7 +158,6 @@ void TacticalTouchUI::rebuiltButtons() {
 }
 
 std::unique_ptr<TacticalTouchUI> gTacticalTouchUI = nullptr;
-SGPPoint gLastViewPortCursorPosition = SGPPoint{};
 
 void ShowTacticalTouchUI(TacticalTouchUIMode mode) {
 	// Never show touch ui on non-touch devices
@@ -141,6 +165,7 @@ void ShowTacticalTouchUI(TacticalTouchUIMode mode) {
 
 	if (gTacticalTouchUI) {
 		gTacticalTouchUI->changeMode(mode);
+		gTacticalTouchUI->moveTo(gLastViewPortCursorPosition);
 		gTacticalTouchUI->changeCursor(gUICursors[guiCurrentUICursor].usFreeCursorName);
 	} else {
 		gTacticalTouchUI.reset(new TacticalTouchUI(mode));

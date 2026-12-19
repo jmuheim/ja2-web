@@ -655,6 +655,12 @@ void TacticalViewPortMovementCallback(MOUSE_REGION* region, UINT32 reason) {
 }
 
 void TacticalViewPortTouchCallback(MOUSE_REGION* region, UINT32 reason) {
+	// While the touch menu is up it pins the cursor to its target (ShowTacticalTouchUI). A finger that
+	// lands beside the menu aims where it is: a tap on another merc selects him instead of moving the
+	// target there.
+	if ((reason & MSYS_CALLBACK_REASON_TFINGER_DWN) && !IsPointerOnTacticalTouchUI()) {
+		ClearManualCursorPos();
+	}
 	UpdateCurrentCursorTarget();
 
 	if (!(gTacticalStatus.uiFlags & INCOMBAT))
