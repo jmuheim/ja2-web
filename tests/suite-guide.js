@@ -6,6 +6,8 @@
 
 class GuideStub {
   async open(screen) {
+    // The engine suite's guide shares this origin's settings: start from none.
+    try { localStorage.removeItem('ja2_guide'); localStorage.removeItem('ja2_guide_map'); } catch (e) {}
     const f = this.iframe = document.createElement('iframe');
     f.style.cssText = 'width:1024px;height:768px;border:0;display:block';
     f.src = 'guide-stub.html';
@@ -150,6 +152,68 @@ session('guide overlay (no engine)', { game: false }, (test) => {
     s.loadMap('j9.dat');
     s.click('[data-s="J9"]');
     t.eq(s.box.querySelector('.entry h2').textContent, 'Tixa', 'once a map there was loaded, it shows anyway');
+  });
+
+  // A made-up report in the shape of Module._ja2_world_report (engine patch 0006).
+  const WORLD = { minute: 1440 + 13 * 60 + 37,
+    people: [
+      { id: 1, name: 'Ann', full: 'Ann A', kind: 'rpc', sector: 'G9', level: 0, team: false, dead: false, left: false, away: false },
+      { id: 2, name: 'Bob', full: 'Bob B', kind: 'npc', sector: 'G9', level: 0, team: false, dead: false, left: false, away: false },
+      { id: 3, name: 'Cy', full: 'Cy C', kind: 'npc', sector: 'G9', level: 1, team: false, dead: false, left: false, away: false },
+      { id: 4, name: 'Dee', full: 'Dee D', kind: 'npc', sector: 'C5', level: 0, team: false, dead: true, left: false, away: false },
+      { id: 5, name: 'Eve', full: 'Eve E', kind: 'aim', sector: null, team: false, dead: false, left: false, away: false },
+      { id: 6, name: 'Fox', full: 'Fox F', kind: 'aim', sector: 'B13', level: 0, team: true, dead: false, left: false, away: false },
+      { id: 7, name: 'RPC65', full: '', kind: 'rpc', sector: null, team: false, dead: false, left: false, away: false }],
+    quests: [{ id: 0, name: 'Deliver Letter', state: 2 }, { id: 1, name: 'Food Route', state: 1 }, { id: 2, name: 'Terrorists', state: 0 }, { id: 23, name: 'No 23 Yet', state: 0 }],
+    secrets: [{ sector: 'J9', sam: false, found: true }, { sector: 'K4', sam: false, found: false }],
+    enemies: [{ sector: 'G9', level: 0, troops: 3, elites: 1, admins: 0, creatures: 0, cats: 0, moving: 2 },
+              { sector: 'I16', level: 0, troops: 0, elites: 0, admins: 0, creatures: 0, cats: 5, moving: 0 }],
+    items: { sector: 'G9', level: 0, list: [
+      { name: 'Clip', n: 1, vis: 1 }, { name: 'Clip', n: 1, vis: 1 }, { name: 'Money', n: 500, money: true, vis: -2 },
+      { name: 'Rifle', n: 1, vis: -4 }, { name: 'Mine', n: 1, vis: -3, trap: true }] } };
+
+  guideTest(test, 'live game data: a switch only with an engine that reports it', async (t, s) => {
+    await s.show();
+    t.ok(!s.box.querySelector('[data-cat="*live"]'), 'no switch without the report');
+    t.ok(s.box.querySelector('[data-tab=people]').hidden, 'no People tab');
+    s.win.Module = { _ja2_world_report() { s.win.__ja2World = JSON.stringify(WORLD); return 1; } };
+    s.click('[data-tab=map]');
+    let cb = s.box.querySelector('.cats [data-cat="*live"]');
+    t.ok(cb && !cb.checked, 'with the report the switch is there, off');
+    t.ok(s.box.querySelector('[data-tab=people]').hidden, 'tabs only once it is on');
+    s.click('[data-s="J9"]');
+    t.ok(/No tips for this place/.test(s.box.querySelector('.entry').textContent), 'off: Tixa stays hidden');
+    cb = s.box.querySelector('.cats [data-cat="*live"]');   // drawn anew with the entry
+    cb.checked = true;
+    cb.dispatchEvent(new s.win.Event('change', { bubbles: true }));
+    t.eq(s.box.querySelector('.entry h2').textContent, 'Tixa', 'on: the engine says Tixa was found');
+    t.ok(!s.box.querySelector('[data-tab=people]').hidden && !s.box.querySelector('[data-tab=quests]').hidden, 'People and Quests tabs');
+    s.click('[data-s="G9"]');
+    const here = s.box.querySelector('.entry .live');
+    t.eq(here && Array.from(here.querySelectorAll('.nm')).map((e) => e.textContent), ['Ann', 'Bob'], 'who is here on the surface of G9');
+    t.ok(/can be recruited/.test(here.textContent), 'Ann can be recruited');
+    t.ok(s.box.querySelector('circle[fill="#c09ad9"]'), 'a recruitable dot on the map');
+    const blocks = Array.from(s.box.querySelectorAll('.entry .live'));
+    const enemies = blocks.find((b) => /Enemies here now/.test(b.textContent));
+    t.ok(enemies && /4 soldiers: 1 elite, 3 regular \(2 on the move\)/.test(enemies.textContent), 'the enemies in G9 (' + (enemies && enemies.textContent) + ')');
+    const items = blocks.find((b) => /Items here/.test(b.textContent));
+    t.eq(items && Array.from(items.querySelectorAll('.person')).map((r) => r.querySelector('.nm').textContent + ': ' + r.querySelector('.st').textContent),
+         ['Mine: trap', 'Rifle: hidden', '$500: in a container', 'Clip ×2: seen'], 'the items, traps and hidden ones first');
+    const nums = Array.from(s.box.querySelectorAll('svg.grid text[font-weight="700"]')).map((e) => e.textContent);
+    t.eq(nums, ['4', '5'], 'enemy counts on the map (G9 soldiers, I16 bloodcats)');
+    s.click('[data-tab=people]');
+    const groups = Array.from(s.box.querySelectorAll('.entry .live h3')).map((e) => e.textContent);
+    t.eq(groups, ['Can be recruited (1)', 'People of Arulco (2)', 'Your team (1)', 'Dead or gone (1)'], 'the groups; unhired mercs and placeholders left out');
+    t.ok(/day 1, 13:37/.test(s.box.querySelector('.livenote').textContent), 'the game day and time');
+    s.click('[data-goto="G9_B1"]');
+    t.ok(s.box.querySelector('[data-tab=map]').classList.contains('on'), 'a sector button goes to the map');
+    t.eq(Array.from(s.box.querySelectorAll('.entry .live .nm')).map((e) => e.textContent), ['Cy'], 'at level 1 below G9');
+    s.click('[data-tab=quests]');
+    t.eq(Array.from(s.box.querySelectorAll('.entry .live h3')).map((e) => e.textContent), ['In progress (1)', 'Done (1)', 'Not started (1)'], 'quests by state, unused slots left out');
+    const cb2 = s.box.querySelector('.cats [data-cat="*live"]');
+    cb2.checked = false;
+    cb2.dispatchEvent(new s.win.Event('change', { bubbles: true }));
+    t.ok(s.box.querySelector('[data-tab=map]').classList.contains('on') && s.box.querySelector('[data-tab=people]').hidden, 'off again: back on the map, tabs gone');
   });
 
   guideTest(test, 'on the laptop it opens on the Screens tab', async (t, s) => {

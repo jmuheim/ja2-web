@@ -82,7 +82,8 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-15 | [Quick save and quick load buttons](2026-12-15-quick-save-and-load-idea.md) | idea, engine hooks done |
 | 2026-12-15 | [Do not reload the page when the game quits](2026-12-15-no-reload-on-quit-idea.md) | idea, deferred |
 | 2026-12-15 | [Floating panel pieces: portraits, radar and buttons over the battlefield](2026-12-15-floating-panel-pieces-idea.md) | idea, deferred |
-| 2026-12-19 | [A "god mode" for the guide: live facts from the engine](2026-12-19-god-mode-guide-from-engine-data-idea.md) | idea, researched |
+| 2026-12-19 | [A "god mode" for the guide: live facts from the engine](2026-12-19-god-mode-guide-from-engine-data-idea.md) | steps 1–4 implemented |
+| 2026-12-19 | [Live game data in the guide: people, quests, secret places, enemies, items](2026-12-19-live-game-data-in-the-guide.md) | implemented, iPad test pending |
 | 2026-12-15 | [Walkthroughs and guides one tap away, with tips for the current sector](2026-12-15-walkthroughs-in-game-idea.md) | in progress, guide drafted, overlay built |
 
 ## Wildfire

@@ -263,6 +263,58 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0' }, (test) => {
     t.eq(st.touchMenu, null, 'no touch menu with the mouse');
   });
 
+  test('live game data: people, quests, secret places', async (t) => {
+    const g = t.game, M = g.win.Module;
+    if (typeof M._ja2_world_report !== 'function') return t.note('this engine has no world report');
+    t.eq(M._ja2_world_report(), 1, 'report built');
+    const w = JSON.parse(g.win.__ja2World);
+    t.note(g.win.__ja2World.length + ' bytes, ' + w.people.length + ' people');
+    const team = w.people.filter((p) => p.team);
+    t.eq(team.map((p) => p.name).sort(), ['Blood', 'Igor', 'Ira', 'Mud66', 'Wolf'], 'the team');
+    t.ok(team.every((p) => p.sector === SAVE.sector), 'all in ' + SAVE.sector);
+    const rpc = w.people.filter((p) => p.kind === 'rpc' && p.sector);
+    t.ok(rpc.length >= 10, rpc.length + ' recruitable characters placed on the map');
+    const by = (n) => w.people.find((p) => p.name === n) || {};
+    t.eq(by('Miguel').sector, 'A10', 'Miguel in Omerta\'s basement sector');
+    t.eq(by('Pablo').sector, SAVE.sector, 'Pablo at the airport');
+    t.eq(w.quests.length, 30, 'all quest slots');
+    t.eq(w.quests.filter((q) => q.state).map((q) => q.name + ':' + q.state), ['Deliver Letter:2', 'Food Route:1'], 'the quests started in the test save');
+    t.eq(w.secrets.map((s) => s.sector), ['J9', 'K4', 'D2', 'D15', 'I8', 'N4'], 'the secret places');
+    t.eq(w.minute, g.win.__ja2GameState.minute, 'same clock as the game state');
+    const here = w.enemies.find((e) => e.sector === SAVE.sector && !e.level);
+    t.ok(here && here.troops + here.elites + here.admins > 0, 'enemies in ' + SAVE.sector + ', where the battle is: ' + JSON.stringify(here));
+    t.ok(w.enemies.length > 30, w.enemies.length + ' sectors with enemies');
+    t.ok(w.enemies.some((e) => e.cats > 0), 'bloodcats somewhere');
+    t.eq(w.items && w.items.sector, SAVE.sector, 'items of the loaded sector');
+    t.ok(w.items.list.length > 0 && w.items.list.every((i) => i.name && i.n > 0), w.items.list.length + ' items with names: ' + w.items.list.map((i) => i.name).join(', '));
+  });
+
+  test('guide with live game data', async (t) => {
+    const g = t.game, M = g.win.Module, btn = g.doc.getElementById('ja2-guide-btn');
+    if (typeof M._ja2_world_report !== 'function') return t.note('this engine has no world report');
+    btn.click();
+    const box = await waitFor(() => { const b = g.doc.getElementById('ja2-guide'); return b && b.querySelector('.entry') && b; }, 5000, 'the guide overlay');
+    const cb = box.querySelector('[data-cat="*live"]');
+    t.ok(cb, 'the switch is offered');
+    cb.checked = true;
+    cb.dispatchEvent(new g.win.Event('change', { bubbles: true }));
+    const here = box.querySelector('.entry .live');
+    const names = here ? Array.from(here.querySelectorAll('.nm')).map((e) => e.textContent) : [];
+    t.ok(names.indexOf('Pablo') >= 0 && names.indexOf('Blood') < 0, 'who is here in ' + SAVE.sector + ', the team left out: ' + names.join(', '));
+    const entry = box.querySelector('.entry').textContent;
+    t.ok(/Enemies here now/.test(entry) && /Items here/.test(entry), 'enemies and items in the entry');
+    box.querySelector('[data-tab=people]').click();
+    t.ok(/Can be recruited/.test(box.querySelector('.entry').textContent), 'the People tab');
+    box.querySelector('[data-tab=quests]').click();
+    t.ok(/In progress \(1\)/.test(box.querySelector('.entry').textContent), 'the Quests tab');
+    const cb2 = box.querySelector('[data-cat="*live"]');
+    cb2.checked = false;
+    cb2.dispatchEvent(new g.win.Event('change', { bubbles: true }));
+    g.win.__ja2Guide.close();
+    await sleep(200);
+    t.ok(!g.doc.getElementById('ja2-guide'), 'closed');
+  });
+
   test('guide overlay opens at the current sector', async (t) => {
     const g = t.game, btn = g.doc.getElementById('ja2-guide-btn');
     if (!btn) return t.fail('no guide button');

@@ -27,7 +27,7 @@ Then open the game or the tests with `?engine=<hash>`, e.g. http://localhost:879
 They are commits on branch `ipad-engine` of the checkout, kept here as patch files:
 
 ```sh
-cd engine/src && git format-patch -o ../patches v1.0.4..ipad-engine     # after a change
+cd engine/src && git format-patch -N -o ../patches v1.0.4..ipad-engine  # after a change
 ```
 
 `setup-source.sh` applies them with `git am`. Each patch is one change with its reasons in the commit message; the decisions in `decisions/` say what the change is for.
@@ -37,7 +37,8 @@ cd engine/src && git format-patch -o ../patches v1.0.4..ipad-engine     # after 
 | Build | Source | Status |
 |---|---|---|
 | `657728f4e689` | prebuilt ja2-web v1.0.4 | the default (`__ENGINE_VER`) |
-| `0b096cf6d383` | v1.0.4 + patches 0001–0005 | in git, try with `?engine=0b096cf6d383`; all tests pass |
+| `0b096cf6d383` | v1.0.4 + patches 0001–0005 | in git; all tests pass |
+| `f99770b97b5d` | v1.0.4 + patches 0001–0007 (world report for the guide) | in git, try with `?engine=f99770b97b5d`; all tests pass |
 
 ## Reproducibility
 

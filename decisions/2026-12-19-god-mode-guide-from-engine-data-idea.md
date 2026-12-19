@@ -1,6 +1,6 @@
 # A "god mode" for the guide: live facts from the engine
 
-- **Status:** idea, researched; not started
+- **Status:** steps 1 to 4 implemented (items in the loaded sector only), see [Live game data in the guide](2026-12-19-live-game-data-in-the-guide.md); step 5 open
 - **Date:** 2026-12-19
 
 ## Context

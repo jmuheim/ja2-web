@@ -8,7 +8,9 @@
 //
 // The sector comes from the map file the engine reads: Maps.slf lies in MEMFS, and its table of
 // contents tells which map starts at which offset. The laptop page comes the same way from the
-// graphics read out of Laptop.slf. The engine is untouched.
+// graphics read out of Laptop.slf. With an engine that has the world report (patch 0006), the switch
+// "Live game data (spoilers)" adds where everyone is, the quests, the secret places, the enemies in
+// every sector and the items in the loaded one.
 (function(){
   'use strict';
   // Reloaded live (?dev, see guideHost in index.html): the new copy takes over from the one running.
@@ -29,7 +31,7 @@
   var SHORTCUT = 'Backquote', keyLabel = '`';
 
   // --- Settings: categories on, levels open, sectors seen. Per viewer; storage may be missing. -------
-  var st = { cats:null, lvl:{}, seen:[], grp:{}, full:false, hidden:false, tab:'map', sel:null, entry:{} };
+  var st = { cats:null, lvl:{}, seen:[], grp:{}, full:false, hidden:false, live:false, tab:'map', sel:null, entry:{} };
   try { var saved = JSON.parse(localStorage.getItem(STORE) || 'null'); if (saved) for (var k in saved) st[k] = saved[k]; } catch(e){}
   function save(){ try { localStorage.setItem(STORE, JSON.stringify(st)); } catch(e){} }
 
@@ -201,10 +203,44 @@
     for (var i = 0; i < TOWNS.length; i++) if (p.name.indexOf(TOWNS[i]) === 0) return TOWNS[i];
     return null;
   }
-  // Hidden places (Tixa, Orta) stay out of sight until the player has been in their sector.
+  // Hidden places (Tixa, Orta) stay out of sight until the player has been in their sector, or the
+  // engine says they were found (live game data).
   function visible(key){
     var p = place(key);
-    return !!p && (!p.hidden || st.hidden || st.seen.indexOf(sectorOf(key)) >= 0);
+    return !!p && (!p.hidden || st.hidden || st.seen.indexOf(sectorOf(key)) >= 0 || liveFound(sectorOf(key)));
+  }
+
+  // --- Live game data (spoilers): what the engine knows, see decisions/2026-12-19-live-game-data-in-the-guide.md
+  // Module._ja2_world_report() (engine patch 0006) puts one JSON object into window.__ja2World: where every
+  // person is, the quests, the secret places. Read when the guide draws; older engines have no report.
+  var live = null;
+  function liveSupported(){ return !!(window.Module && typeof Module._ja2_world_report === 'function'); }
+  function readLive(){
+    live = null;
+    if (!st.live || !liveSupported()) return;
+    try { if (Module._ja2_world_report()) live = JSON.parse(window.__ja2World); } catch(e){ console.warn('[guide] live data', e); }
+  }
+  function liveFound(sector){
+    return !!live && live.secrets.some(function(s){ return s.found && s.sector === sector; });
+  }
+  // People worth showing: the characters of Arulco and the player's own team. Unhired mercs live in
+  // the laptop, and a few profiles are unused placeholders (RPC65).
+  function people(){
+    return live ? live.people.filter(function(p){
+      return (p.team || p.kind === 'rpc' || p.kind === 'npc') && !/^(RPC|NPC)\d+$/.test(p.name);
+    }) : [];
+  }
+  function personKey(p){ return p.sector ? p.sector + (p.level ? '_B' + p.level : '') : null; }
+  function peopleAt(sector){ return people().filter(function(p){ return p.sector === sector; }); }
+  function personState(p){
+    var out = [];
+    if (p.dead) out.push('dead');
+    else if (p.team) out.push(p.escort ? 'escorted' : 'on your team');
+    else if (p.kind === 'rpc') out.push('can be recruited');
+    if (p.angry && !p.dead) out.push('angry with you');
+    if (p.left) out.push('left Arulco');
+    if (p.away && !p.dead && !p.team) out.push('not there now');
+    return out;
   }
   function levelsOf(sector){
     var out = [];
@@ -278,6 +314,20 @@
     '#ja2-guide .off{margin:12px 0;font-size:13px;color:#a5987e}',
     '#ja2-guide .off button{height:28px;font-size:13px;margin-left:6px}',
     '#ja2-guide .empty{color:#a5987e;margin:10px 0}',
+    '#ja2-guide .live{margin:8px 0 10px;padding:8px 10px;border-radius:8px;border:1px solid rgba(192,154,217,.45);background:rgba(192,154,217,.08)}',
+    '#ja2-guide .live h3{margin:0 0 4px;font-size:13px;font-weight:600;color:#c09ad9;text-transform:uppercase;letter-spacing:.04em}',
+    '#ja2-guide .person{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:5px 0;border-top:1px solid rgba(201,189,160,.1)}',
+    '#ja2-guide .live h3 + .person{border-top:0}',
+    '#ja2-guide .person .nm{color:#f3e2bd;font-weight:600;min-width:6em}',
+    '#ja2-guide .person .full{color:#857a64;font-size:13px;flex:1 1 8em;min-width:0}',
+    '#ja2-guide .person .st{font-size:12px;color:#c09ad9;white-space:nowrap;margin-left:auto}',
+    '#ja2-guide .person .st.dead{color:#e0835f}',
+    '#ja2-guide .person button{height:26px;padding:0 8px;font-size:13px;flex:none}',
+    '#ja2-guide .person.gone .nm{color:#a5987e;text-decoration:line-through}',
+    '#ja2-guide .quest{display:flex;gap:8px;padding:5px 0;border-top:1px solid rgba(201,189,160,.1)}',
+    '#ja2-guide .live h3 + .quest{border-top:0}',
+    '#ja2-guide .livenote{font-size:12px;color:#857a64;margin:4px 0 10px}',
+    '#ja2-guide .cats label.spoiler{border-color:rgba(192,154,217,.6)}',
     '@media (max-width:640px) and (orientation:portrait){',
     ' #ja2-guide .body{flex-direction:column}',
     ' #ja2-guide .grid{height:auto;width:100%}',
@@ -325,6 +375,14 @@
                (img ? '' : ' stroke="rgba(201,189,160,.16)" stroke-width=".3"') + '/>');
       if (img && lv.length)                                   // tips here
         out.push('<circle cx="' + (x + CW - 2) + '" cy="' + (y + 2) + '" r="1.3" fill="#dcb56c" stroke="#0c0a08" stroke-width=".4" pointer-events="none"/>');
+      var here = live ? peopleAt(sector).filter(function(q){ return !q.dead && !q.team && !q.left; }) : [];
+      if (here.length)                                        // people here (live game data)
+        out.push('<circle cx="' + (x + 2.2) + '" cy="' + (y + CH - 2.2) + '" r="1.4" fill="' +
+                 (here.some(function(q){ return q.kind === 'rpc'; }) ? CAT_COLOR.recruit : '#e7dcc2') + '" stroke="#0c0a08" stroke-width=".4" pointer-events="none"/>');
+      var foe = live ? enemiesAt(sector, 0) : null;
+      if (foe)                                                // enemies here (live game data)
+        out.push('<text x="' + (x + .8) + '" y="' + (y + 4.4) + '" font-size="4.2" font-weight="700" fill="' + (soldiers(foe) ? '#ff6a4d' : '#e0a35f') +
+                 '" stroke="#0c0a08" stroke-width=".9" paint-order="stroke" pointer-events="none">' + enemyCount(foe) + '</text>');
       if (p && p.kind === 'mine' && !img) out.push('<path d="M' + (x + 2) + ' ' + (y + 2) + 'l2 0 -2 2z" fill="#e9d39f" pointer-events="none"/>');
       if (lv.some(function(k){ return k !== sector; }))       // something below ground
         out.push('<path d="M' + (x + CW - 2) + ' ' + (y + CH - 3.5) + 'l-2 2.5h4z" fill="#c9bda0" stroke="#0c0a08" stroke-width=".3" pointer-events="none"/>');
@@ -352,6 +410,9 @@
         '<span><i style="background:rgba(150,170,130,.45)"></i>Other</span>' +
         '<span><i style="background:linear-gradient(135deg,#e9d39f 40%,transparent 40%)"></i>Mine</span>') +
       '<span><i style="background:#c9bda0;clip-path:polygon(50% 20%,100% 100%,0 100%)"></i>Below ground</span>' +
+      (live ? '<span><i style="background:' + CAT_COLOR.recruit + ';border-radius:50%"></i>Recruitable</span>' +
+              '<span><i style="background:#e7dcc2;border-radius:50%"></i>People</span>' +
+              '<span style="color:#ff6a4d;font-weight:700">3</span><span style="margin-left:-6px">Enemies</span>' : '') +
       '<span><i style="outline:1px dashed #fff;outline-offset:-2px"></i>You are here</span></div>');
     return out.join('');
   }
@@ -401,8 +462,9 @@
     } else if (p){
       h.push('<h2>' + esc(p.name) + '</h2><div class="where">' + esc(KIND[p.kind] || p.kind) + '</div>');
     }
-    if (!p){ h.push('<p class="empty">No tips for this place.</p>'); return h.join(''); }
-    h.push('<p class="summary">' + esc(p.summary) + '</p>');
+    var liveHere = live && key.indexOf(':') < 0 ? hereHtml(key) : '';
+    if (!p){ h.push(liveHere + '<p class="empty">No tips for this place.</p>'); return h.join(''); }
+    h.push('<p class="summary">' + esc(p.summary) + '</p>' + liveHere);
     // Tips of one category come as one group: a collapsed header with the count, the tips inside.
     var off = 0, groups = [], byCat = {};
     p.tips.forEach(function(t){
@@ -428,6 +490,91 @@
                     '<button type="button" data-act="cats">Categories</button></div>');
     return h.join('');
   }
+  // --- Live game data: who is in a sector, the People and Quests tabs ---------------------------------------
+  function personHtml(p, withSector){
+    var s = personState(p), k = personKey(p);
+    return '<div class="person' + (p.dead || p.left ? ' gone' : '') + '"><span class="nm">' + esc(p.name) + '</span>' +
+           '<span class="full">' + (p.full && p.full !== p.name ? esc(p.full) : '') + '</span>' +
+           (s.length ? '<span class="st' + (p.dead ? ' dead' : '') + '">' + esc(s.join(', ')) + '</span>' : '') +
+           (withSector && k ? '<button type="button" data-goto="' + esc(k) + '">' + esc(k.replace('_B', ' B')) + '</button>' : '') + '</div>';
+  }
+  function hereHtml(key){
+    var lv = +(key.split('_B')[1] || 0), sector = sectorOf(key), h = [];
+    var ps = peopleAt(sector).filter(function(p){ return (p.level || 0) === lv && !p.team; });
+    if (ps.length) h.push('<div class="live"><h3>Who is here now</h3>' + ps.map(function(p){ return personHtml(p); }).join('') + '</div>');
+    var e = enemiesAt(sector, lv);
+    if (e) h.push('<div class="live enemies"><h3>Enemies here now</h3>' + enemyLines(e).map(function(l){ return '<div class="quest">' + esc(l) + '</div>'; }).join('') + '</div>');
+    var it = live.items;
+    if (it && it.sector === sector && (it.level || 0) === lv) h.push(itemsHtml(it.list));
+    return h.join('');
+  }
+  function enemiesAt(sector, lv){
+    var e = null;
+    (live.enemies || []).forEach(function(x){ if (x.sector === sector && (x.level || 0) === lv) e = x; });
+    return e;
+  }
+  function soldiers(e){ return e.troops + e.elites + e.admins; }
+  function enemyCount(e){ return soldiers(e) + e.creatures + e.cats; }
+  function enemyLines(e){
+    var out = [], kinds = [];
+    if (e.elites) kinds.push(e.elites + ' elite');
+    if (e.troops) kinds.push(e.troops + ' regular');
+    if (e.admins) kinds.push(e.admins + ' admin');
+    if (soldiers(e)) out.push(soldiers(e) + (soldiers(e) === 1 ? ' soldier: ' : ' soldiers: ') + kinds.join(', ') +
+                              (e.moving ? ' (' + e.moving + ' on the move)' : ''));
+    if (e.creatures) out.push(e.creatures + (e.creatures === 1 ? ' creature' : ' creatures'));
+    if (e.cats) out.push(e.cats + (e.cats === 1 ? ' bloodcat' : ' bloodcats'));
+    return out;
+  }
+  // Visibility (Handle_Items.h): 1 seen by the player, 0 and -1 not seen yet, -2 in a container, -3 buried, -4 hidden.
+  var ITEM_STATE = { '1':'seen', '0':'not seen yet', '-1':'not seen yet', '-2':'in a container', '-3':'buried', '-4':'hidden' };
+  var ITEM_ORDER = { '-4':0, '-3':1, '-2':2, '-1':3, '0':3, '1':4 };
+  function itemsHtml(list){
+    if (!list.length) return '';
+    var rows = {}, order = [];
+    list.forEach(function(i){
+      var state = i.trap ? 'trap' : ITEM_STATE[i.vis] || 'not seen yet', k = i.name + '|' + state + '|' + (i.roof ? 1 : 0);
+      if (!rows[k]){ rows[k] = { name:i.name, state:state, roof:i.roof, n:0, money:i.money, rank:i.trap ? -1 : (ITEM_ORDER[i.vis] != null ? ITEM_ORDER[i.vis] : 3) }; order.push(rows[k]); }
+      rows[k].n += i.n;
+    });
+    order.sort(function(a, b){ return a.rank - b.rank || a.name.localeCompare(b.name); });
+    return '<div class="live"><h3>Items here (' + list.length + ')</h3>' + order.map(function(r){
+      return '<div class="person"><span class="nm">' + (r.money ? '$' + r.n : esc(r.name) + (r.n > 1 ? ' ×' + r.n : '')) + '</span>' +
+             '<span class="full"></span><span class="st' + (r.state === 'trap' ? ' dead' : '') + '">' + esc(r.state) + (r.roof ? ', on a roof' : '') + '</span></div>';
+    }).join('') + '</div>';
+  }
+  function byName(a, b){ return a.name.localeCompare(b.name); }
+  function peopleHtml(){
+    if (!live) return '<p class="empty">The engine reports no live data here.</p>';
+    var all = people(), groups = [
+      ['Can be recruited', function(p){ return p.kind === 'rpc' && !p.team && !p.dead && !p.left && p.sector; }],
+      ['People of Arulco', function(p){ return p.kind === 'npc' && !p.dead && !p.left && p.sector; }],
+      ['Your team', function(p){ return p.team; }],
+      ['Not on the map now', function(p){ return !p.team && !p.dead && !p.left && !p.sector; }],
+      ['Dead or gone', function(p){ return !p.team && (p.dead || p.left); }]
+    ];
+    var h = ['<p class="livenote">Where everyone is now, straight from the game. People move: this is day ' +
+             Math.floor(live.minute / 1440) + ', ' + clock(live.minute) + '.</p>'];   // GetWorldDay: day 1 starts at minute 1440
+    groups.forEach(function(g){
+      var ps = all.filter(g[1]).sort(byName);
+      if (ps.length) h.push('<div class="live"><h3>' + g[0] + ' (' + ps.length + ')</h3>' + ps.map(function(p){ return personHtml(p, true); }).join('') + '</div>');
+    });
+    return h.join('');
+  }
+  function clock(min){ var m = min % 1440; return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); }
+  var QUEST_STATE = ['Not started', 'In progress', 'Done'];
+  function questsHtml(){
+    if (!live) return '<p class="empty">The engine reports no live data here.</p>';
+    var qs = live.quests.filter(function(q){ return !/^No \d+ Yet$/.test(q.name); }), h = [];
+    [1, 2, 0].forEach(function(state){
+      var list = qs.filter(function(q){ return q.state === state; });
+      if (list.length) h.push('<div class="live"><h3>' + QUEST_STATE[state] + ' (' + list.length + ')</h3>' +
+                              list.map(function(q){ return '<div class="quest">' + esc(q.name) + '</div>'; }).join('') + '</div>');
+    });
+    h.push('<p class="livenote">The quest names are the game\'s own short names.</p>');
+    return h.join('');
+  }
+
   function listHtml(prefix, sel){
     var h = ['<div class="list">'];
     Object.keys(guide.places).forEach(function(k){
@@ -441,8 +588,15 @@
   function render(){
     if (!box || !guide) return;
     var body = box.querySelector('.body'), html;
-    box.querySelectorAll('[data-tab]').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === st.tab); });
-    if (st.tab === 'map'){
+    readLive();
+    if (!live && LIVE_TABS.indexOf(st.tab) >= 0) st.tab = 'map';
+    box.querySelectorAll('[data-tab]').forEach(function(b){
+      b.classList.toggle('on', b.dataset.tab === st.tab);
+      if (LIVE_TABS.indexOf(b.dataset.tab) >= 0) b.hidden = !live;
+    });
+    if (st.tab === 'people') html = '<div class="entry">' + peopleHtml() + '</div>';
+    else if (st.tab === 'quests') html = '<div class="entry">' + questsHtml() + '</div>';
+    else if (st.tab === 'map'){
       var sel = st.sel || current || 'A9', sector = sectorOf(sel);
       html = '<div class="side">' + gridSvg(sector) + '</div><div class="entry">' + entryHtml(sel, levelsOf(sector)) + '</div>';
     } else {
@@ -460,11 +614,13 @@
     on.innerHTML = Object.keys(guide.categories).map(function(c){
       return '<label><input type="checkbox" data-cat="' + c + '"' + (st.cats[c] ? ' checked' : '') + '>' +
              '<span class="chip" style="background:' + CAT_COLOR[c] + '">' + esc(guide.categories[c].label) + '</span></label>';
-    }).join('') + '<label><input type="checkbox" data-cat="*hidden"' + (st.hidden ? ' checked' : '') + '>Places not found yet</label>';
+    }).join('') + '<label><input type="checkbox" data-cat="*hidden"' + (st.hidden ? ' checked' : '') + '>Places not found yet</label>' +
+      (liveSupported() ? '<label class="spoiler"><input type="checkbox" data-cat="*live"' + (st.live ? ' checked' : '') + '>Live game data (spoilers)</label>' : '');
   }
+  var LIVE_TABS = ['people', 'quests'];
 
   function onClick(e){
-    var el = e.target.closest ? e.target.closest('[data-act],[data-tab],[data-s],[data-level],[data-entry],[data-hide],[data-tip],[data-grp],a') : null;
+    var el = e.target.closest ? e.target.closest('[data-act],[data-tab],[data-s],[data-level],[data-entry],[data-goto],[data-hide],[data-tip],[data-grp],a') : null;
     if (!el) return;
     if (el.tagName === 'BUTTON') el.blur();                // Space/Enter belong to the game, not this button
     if (el.tagName === 'A') return;                       // a source link opens in a new tab
@@ -483,6 +639,7 @@
     if (d.s){ st.sel = d.s; save(); render(); return; }
     if (d.level){ st.sel = d.level; save(); render(); return; }
     if (d.entry){ st.entry[st.tab] = d.entry; save(); render(); return; }
+    if (d.goto){ st.tab = 'map'; st.sel = d.goto; save(); render(); return; }
     if (d.hide){ delete st.lvl[d.hide]; save(); render.keep = true; render(); return; }
     if (d.tip){
       var t = null;
@@ -493,7 +650,7 @@
   function onChange(e){
     var c = e.target.dataset && e.target.dataset.cat;
     if (!c) return;
-    if (c === '*hidden') st.hidden = e.target.checked; else if (c === '*full') st.full = e.target.checked; else st.cats[c] = e.target.checked;
+    if (c === '*hidden') st.hidden = e.target.checked; else if (c === '*live') st.live = e.target.checked; else if (c === '*full') st.full = e.target.checked; else st.cats[c] = e.target.checked;
     save(); refreshBadge(); render.keep = true; render();
   }
   // While the guide is open the game gets no keys; Escape closes it.
@@ -548,7 +705,8 @@
     box.id = 'ja2-guide';
     box.innerHTML = '<div class="head"><span class="title">Guide</span>' +
       '<button type="button" data-tab="map">Map</button><button type="button" data-tab="screens">Screens</button>' +
-      '<button type="button" data-tab="topics">Topics</button><span class="gap"></span>' +
+      '<button type="button" data-tab="topics">Topics</button>' +
+      '<button type="button" data-tab="people" hidden>People</button><button type="button" data-tab="quests" hidden>Quests</button><span class="gap"></span>' +
       '<button type="button" data-act="cats">Categories</button><button type="button" data-act="close">Close</button></div>' +
       '<div class="cats" hidden></div><div class="body"><p class="empty">Loading the guide…</p></div>';
     // SDL listens for mouseup on the whole document: a click here is not one for the game.
