@@ -1,0 +1,467 @@
+# Screens and mechanics
+
+## screen:laptop · Laptop
+kind: screen
+summary: Your laptop: e-mail, the mercenary agencies, your files and accounts. At the start of the game everything begins here.
+
+### laptop-first-steps · essential
+1. Read your mail before you spend any money.
+2. The first mail holds the link and code for I.M.P., where you create your own merc. Then look through A.I.M. for the mercs you want.
+3. Check that the A.I.M. mercs you want are free, then save before creating your merc, so you can start over if the result disappoints.
+sources: P hints; L part1
+
+### laptop-help · mechanic
+1. The H key opens the game's help screen.
+sources: L part1
+
+## screen:laptop/aim · A.I.M.
+kind: screen
+summary: The Association of International Mercenaries, the main agency, open from the start.
+
+### aim-contracts · mechanic
+1. Contracts come in three lengths.
+2. One day, one week or two weeks. The longer the contract, the less each day costs. Some mercs also want a medical deposit.
+3. Extend a contract only when you can pay for two weeks; it is the cheapest per day. Paying for a merc's gear at hiring is rarely worth it.
+sources: FAD stats; P §3.12
+
+### aim-busy · mechanic
+1. A merc who is away can still be reached.
+2. Leave a message: they mail you whenever they are back.
+sources: P hints
+
+### aim-wisdom · recommended
+1. Cheap mercs can grow into good ones.
+2. Wisdom decides how fast a merc learns. Cheap, inexperienced mercs with high wisdom improve quickly, above all in marksmanship.
+3. Medical, mechanical and explosives rise slowly; hire those as experienced specialists. A skill at 0 never improves.
+sources: P hints; P §1.2; DE bse; L part1
+
+### aim-prices-rise · mechanic
+1. Mercs get dearer as they get better.
+2. Each experience level raises a merc's fee.
+sources: P §1.3
+
+### aim-gear-trick · secret
+1. Some expensive mercs come with expensive gear.
+2. Hiring such a merc for one day and keeping their gear when they leave is a known trick.
+sources: P hints; L part1
+
+## screen:laptop/merc · M.E.R.C.
+kind: screen
+summary: A smaller, cheaper agency, run by Speck. It opens a little after the start.
+
+### merc-daily · mechanic
+1. M.E.R.C. works differently from A.I.M.
+2. You pay by the day only; there are no weekly rates. New mercs join the agency during the game, and Speck mails you about them.
+3. Some later arrivals, Cougar above all, are among the best mercs in the game.
+disputed: When the site opens: day 2 according to Lilura1; the other sources give no day. How many mercs it has: 6 (jas-guide) or about 10 (fadden.com, Lilura1).
+sources: FAD stats; P §1.7; L part1
+
+## screen:laptop/bobbyr · Bobby Ray's
+kind: screen
+summary: An online gun shop. It delivers only to an airport you hold.
+
+### bobbyr-airport · essential
+1. Bobby Ray's needs somewhere to deliver.
+2. The shop opens once you hold the Drassen airport (B13); later you can also have goods sent to the Meduna airport (N3).
+3. Talk to Pablo, who handles the shipments at Drassen, before opening the crates; see B13.
+sources: P §5.2.4; JAS v1.12-ref/bobby-bay
+
+### bobbyr-freight · recommended
+1. Shipping costs more than you might think.
+2. Freight is charged by weight; overnight is the most expensive. Order only what you need.
+3. Stock changes several times a day. Used goods are cheaper but damaged; repairing them yourself saves money.
+sources: P §2.8.2; P §3.12; JAS v1.12-ref/bobby-bay
+
+## screen:laptop/imp · I.M.P.
+kind: screen
+summary: The Institute for Mercenary Profiling: here you create your own merc, once, for a one-time fee and no salary.
+
+### imp-code · essential
+1. The access code is in your mail.
+2. The code is in the mail from Psych Pro Inc. The test costs $3,000, and you can create only one merc.
+3. The code is XEP624.
+sources: P §1.8; L part1
+
+### imp-quiz · mechanic
+1. Your answers to the questions decide your merc's skills.
+2. Each answer may add a skill, an attitude or a trait. Your merc ends up with at most two skills, chosen from the ones your answers allowed. Two answers for the same skill make them an expert.
+3. Aim several answers at the skills you want and pick harmless answers elsewhere, so nothing unwanted slips in. Some answers give weaknesses such as claustrophobia or nervousness. Your merc's personality is revealed in a mail on day 3.
+disputed: Which answers give weaknesses: fadden.com (taken from the game code) lists several that Patusco says do nothing.
+sources: P §1.8.1; FAD main; DE bse
+
+### imp-points · recommended
+1. Spend the bonus points where practice will not help.
+2. You get 40 points for ten values that start at 55, up to 85. Wisdom decides how fast your merc learns and hardly rises later, so raise it first.
+3. Marksmanship and agility grow quickly in play. Lowering a skill to 0 frees points, but that skill can then never improve. A common build is stealthy plus night ops with good marksmanship.
+sources: P §1.8.2; DE bse; L part1; JAS tactics/early-game
+
+### imp-gear · mechanic
+1. Your merc's starting gear depends on their values.
+2. Marksmanship 80 or more brings a submachine gun, less a pistol. A high medical, mechanical or explosives value brings a matching kit; skills bring matching items.
+sources: P §1.8.3; DE bse
+
+## screen:laptop/email · E-mail
+kind: screen
+summary: Mail from your employer, the agencies and your mercs.
+
+### email-reminders · mechanic
+1. Mail is how the game tells you about news.
+2. Mercs you left a message for, new M.E.R.C. recruits and your I.M.P. merc's personality all arrive by mail. If you idle too long, Enrico urges you on.
+sources: P hints; P §1.7; P §7.2
+
+## screen:laptop/finances · Finances
+kind: screen
+summary: Your bank account: salaries and purchases out, mine income in.
+
+### finances-saving · recommended
+1. Money is tight early on.
+2. Start with two or three mercs plus your own, take the Drassen mine early, sell spare weapons, and buy damaged gear to repair.
+3. The helicopter and Bobby Ray's freight are the biggest drains. Silver found in mines can be paid into your account.
+sources: P §3.12; P §3.3
+
+## screen:laptop/history · History
+kind: screen
+summary: A log of what has happened, including quests.
+
+### history-quests · recommended
+1. This page shows which tasks are still open.
+2. Open quests are listed in red; finished ones turn black with a note.
+sources: P hints
+
+## screen:laptop/florist · Florist
+kind: screen
+summary: A flower delivery service.
+
+### florist-joke · secret
+1. Flowers can be sent anywhere, even to someone who will not enjoy them.
+2. Send a bouquet to Meduna with a rude card and watch what happens a day later.
+sources: P §7.4.1
+
+## screen:map · Strategic map
+kind: screen
+summary: The map of Arulco: move squads, give assignments, manage militia, sector inventories and contracts.
+
+### map-assignments · recommended
+1. Mercs who stand around still cost money.
+2. Give idle mercs an assignment: doctor, patient, repair, practice or train others.
+3. Let two mercs share a job in shifts, so both stay rested. Mercs can sleep while riding in a vehicle. A merc who collapses from exhaustion takes long to recover.
+sources: P §1.4; P §3.11; DE tips/anfangstips
+
+### map-rest-before-attack · recommended
+1. Tired mercs fight badly.
+2. Move to the sector next to your target, rest, then attack.
+sources: DE tips/anfangstips
+
+### map-sector-inventory · loot
+1. Check what is lying around after a fight.
+2. The sector inventory shows items in a sector. After an attack on a town, the dead often leave armour, ammo and grenades.
+3. Items shown greyed out belong to someone; taking them in sight of the owner causes trouble.
+sources: P hints; P §5.5.3
+
+### map-depot · recommended
+1. Keep your spare gear in one place.
+2. A central town such as Cambria makes a good depot. Once the SAM site I8 is yours, you can have new mercs arrive there.
+sources: DE tips/anfangstips; P §3.11
+
+### map-two-squads · recommended
+1. Two squads can attack one sector from two sides.
+2. When sending the first squad, untick the option that jumps to the sector, then send the second.
+sources: P hints
+
+### map-meeting · mechanic
+1. You do not have to enter a sector to notice someone there.
+2. When a squad passes a sector with a notable person or vehicle, a message says you met someone.
+sources: P §4.2; P §5.2.3
+
+## screen:tactical · Tactical view
+kind: screen
+summary: The battlefield, in real time until an enemy is seen, then in turns.
+
+### tactical-turns · mechanic
+1. Combat switches to turns when an enemy is spotted.
+2. After about two rounds without seeing an enemy, the game returns to real time.
+3. Wounds, exhaustion, overloading and being interrupted all reduce a merc's action points.
+sources: P hints; P sorted-Q
+
+### tactical-aim · mechanic
+1. Aiming costs action points but pays off.
+2. Each extra point spent aiming raises the chance to hit; right-click adds aim. A yellow crosshair means maximum aim.
+3. Head shots hurt most and cost the target action points; bursts at long range mostly waste ammo.
+sources: FAD secrets; P sorted-Q; DE tips/anfangstips
+
+### tactical-reserve · recommended
+1. Do not spend every point.
+2. Keep a few action points to drop prone or step into cover at the end of a turn.
+sources: DE tips/index
+
+### tactical-roofs · recommended
+1. High ground helps.
+2. Fight from rooftops, and lie back from the edge so enemies below cannot see you.
+sources: P hints; DE tips/anfangstips
+
+### tactical-shirts · mechanic
+1. You can read an enemy's strength from their clothes.
+2. Yellow is weakest, red is the normal soldier, grey is elite. Camouflaged elites wear heavier armour.
+sources: P §1.10; DE tips/anfangstips
+
+### tactical-after-fight · recommended
+1. After a fight, the order matters.
+2. Reload first, then bandage, then loot. Keep weapons in good repair: worn weapons jam and shoot worse.
+sources: DE tips/anfangstips; P sorted-Q
+
+### tactical-reload-dice · mechanic
+1. Loading a save does not reroll the dice.
+2. The same actions give the same results after a reload. Change something, such as who acts first.
+sources: P sorted-Q
+
+## screen:shop · Traders
+kind: screen
+summary: Buying and selling with a shopkeeper.
+
+### shop-who-pays-best · recommended
+1. Each trader pays differently, and each has only so much cash a day.
+2. Tony (San Mona) pays best for weapons and ammo, Keith (Cambria) for most other things, Jake (Estoni) for bloody knives, alcohol and canteens.
+3. When a trader runs out of cash, leave the rest in the sector and come back the next day.
+sources: P §3.12; P §2.8.2
+
+### shop-repairs · mechanic
+1. Some traders repair instead of sell.
+2. Perko in Cambria and Arnie in Grumm repair ordinary gear; Fredo in Grumm repairs electronics and removes rocket rifle fingerprint locks.
+sources: P §2.4; P §2.8.2; JAS v1.12-ref/sectors
+
+## screen:placement · Entering a sector
+kind: screen
+summary: Where your mercs start when they enter a sector.
+
+### placement-edge · recommended
+1. The side you come from decides where you start.
+2. If an entry goes badly, pull back and come in from another edge. Two squads entering from different sides keep the enemy guessing.
+sources: P hints
+
+## screen:autoresolve · Autoresolve
+kind: screen
+summary: Let the computer decide a battle.
+
+### autoresolve-when · recommended
+1. Autoresolve is only safe with a clear advantage.
+2. Use it when your side clearly outnumbers and outclasses the enemy; otherwise you do better by hand. You can make a merc flee by clicking their portrait. A lost fight can end with mercs captured.
+disputed: Patusco's general hints say never to autoresolve with mercs involved; his question section says it is fine when you are far stronger.
+sources: P sorted-Q; P hints; P §3.10
+
+## topic:hiring · Hiring
+kind: topic
+summary: Mercs come from A.I.M., M.E.R.C., I.M.P. and from people you meet in Arulco.
+
+### hiring-limits · mechanic
+1. Your force has a size limit.
+2. Up to 18 mercs, six per squad.
+sources: JAS v1.12-ref/mercenaries; P §4.2
+
+### hiring-locals · recruit
+1. Not everyone worth hiring is on the laptop.
+2. Several people in Arulco can join you; some for free, some only after a quest or with a merc of good leadership along.
+3. Free: Ira, Dimitri, Carlos and Miguel (the rebels in Omerta), Maddog (Estoni) and the robot. Paid: Dynamo, Shank, Vince, Iggy, Devin, Conrad, Hamous.
+sources: P §1.9; FAD stats
+
+### hiring-start · recommended
+1. Start small.
+2. Two or three hired mercs plus your own are enough to take Drassen, and a small team is quieter.
+sources: P hints; P §3.12
+
+## topic:relationships · Relationships and morale
+kind: topic
+summary: Mercs like and dislike each other, and that affects how well they fight and learn.
+
+### relationships-likes · mechanic
+1. Not every merc gets along with every other.
+2. A merc who dislikes a teammate complains and loses morale, and may refuse to sign up while that person is on your team. A merc who likes someone on your team joins more readily.
+3. Low morale lowers aim and learning speed; keep known rivals apart.
+sources: P §1.6; FAD stats; DE tips/anfangstips
+
+## topic:training · Training
+kind: topic
+summary: Mercs improve with practice, with a teacher, and by doing things in the field.
+
+### training-basics · mechanic
+1. Idle days can be used to improve your mercs.
+2. Practice alone, or let a merc with high values teach others; teaching is faster. Wisdom decides how fast a merc learns.
+3. Practice pays off mostly for values below about 70. Do not idle for long: the army grows stronger over time.
+sources: P §1.4; P §7.2
+
+### training-in-field · mechanic
+1. Mercs also learn from what they do.
+2. Hitting targets raises marksmanship, sneaking near enemies raises agility, carrying heavy loads raises strength, repairs and locks raise mechanical, treating wounds raises medical, training militia raises leadership.
+sources: P §1.4; DE training
+
+## topic:militia · Militia
+kind: topic
+summary: Armed townspeople who defend a town or SAM site when your mercs are elsewhere.
+
+### militia-training · essential
+1. Towns need defenders when you move on.
+2. Any merc can train militia in a town sector or SAM site you hold. A round costs $750 and needs some loyalty in the town.
+3. Mercs with good leadership and the teaching skill train faster. A sector holds up to 20; once it is full, further training turns green recruits into regulars. Veterans come only from fighting.
+sources: P §3.2; JAS v1.12-ref/game-options
+
+### militia-where · mechanic
+1. Not every place can have militia.
+2. Not in Omerta, San Mona, Estoni, Tixa or Orta; in Balime only after a quest.
+sources: P §3.2; P §5.5; P §5.8; SRC
+
+### militia-care · recommended
+1. Militia need help to hold.
+2. Train them to the second grade before leaving a town. Stay out of their line of fire: they shoot at anything. Cut fence holes so they can reach the fighting.
+disputed: jaggedalliance.de and Patusco say militia can use weapons left in their sector; this is known from JA2 1.13, and whether the original does it is unclear.
+sources: P §3.2; DE tips/anfangstips
+
+## topic:loyalty · Loyalty
+kind: topic
+summary: Each town's loyalty to you, in percent.
+
+### loyalty-effects · mechanic
+1. A town's loyalty affects what it gives you.
+2. It sets how much its mine pays and whether you can train militia.
+3. Quests for the townspeople and fights near the town raise it; killing civilians lowers it sharply.
+sources: P §3.3; P §7.4.3; DE tips/anfangstips
+
+## topic:mines · Mines and income
+kind: topic
+summary: Your main income: the mines of Drassen, Cambria, Alma, Grumm and Chitzena.
+
+### mines-income · essential
+1. A captured mine does not pay by itself.
+2. Talk to the head miner once to start the income. It is paid daily and grows with the town's loyalty.
+3. The army attacks mines more than ordinary town sectors, so guard them with militia. A mine can run dry at random.
+sources: P §3.3; P §3.12; P sorted-Q
+
+## topic:weapons · Weapons
+kind: topic
+summary: Range, attachments and what works best.
+
+### weapons-range · mechanic
+1. Range matters more than rate of fire.
+2. Beyond a weapon's range the chance to hit falls quickly. Rifles beat pistols and submachine guns at distance.
+3. A squad with one calibre is easier to keep in ammo; a long-range assault rifle with attachments is a good standard weapon.
+sources: P §3.4; FAD secrets; DE tips/anfangstips
+
+### weapons-attachments · mechanic
+1. Attachments improve a gun, and some can be made yourself.
+2. Scopes help at long range, laser sights help to hit, a bipod helps when prone, a silencer lowers noise.
+3. A good mechanic can make a barrel extender (steel tube, duct tape, glue) and a faster action (aluminium rod and spring). Both are permanent.
+sources: P §2.1; FAD main; FAD items
+
+### weapons-explosives · mechanic
+1. Grenades wound more than they kill.
+2. Aim at groups, not at prone targets. Smoke covers movement; a stun grenade thrown into a room first can stop enemy interrupts. Anyone can throw grenades; only TNT and similar need explosives skill.
+sources: P §2.3; P §2.3.2; DE tips/anfangstips
+
+### weapons-law · warning
+1. Mind who stands behind a rocket launcher.
+2. A merc right behind a LAW takes damage from the backblast.
+sources: P §2.5
+
+## topic:ammo · Ammunition
+kind: topic
+summary: Normal, hollow point and armour piercing rounds.
+
+### ammo-types · mechanic
+1. Choose rounds for the target.
+2. Hollow point does much more to unarmoured targets; armour piercing gets through armour.
+3. Use hollow point against animals and creatures, armour piercing against well-armoured soldiers, more and more as the game goes on.
+sources: P §2.2.1; DE tips/anfangstips
+
+## topic:items · Items and merging
+kind: topic
+summary: Armour, tools and combining items.
+
+### items-merging · mechanic
+1. Some items can be combined into better ones.
+2. A merc with mechanical skill combines items; electronics need a merc with the electronics skill.
+3. Examples: Compound 18 or ceramic plates improve armour; RDX and TNT make HMX; RDX and C1 make C4.
+sources: P §2.7.1; FAD items
+
+### items-kit · recommended
+1. Some items belong in every merc's pocket.
+2. A first aid kit, a canteen and armour for each merc; a medical kit for the doctor. For the team: tool kit, lockpicks, crowbar, wire cutters, explosives.
+sources: DE tips/anfangstips
+
+## topic:sight · Sight and night
+kind: topic
+summary: How far your mercs see, by day and at night.
+
+### sight-night · mechanic
+1. Night halves how far everyone sees.
+2. Night vision goggles and the night ops skill extend your sight in the dark; glow sticks and flares light up an area.
+3. Camouflage helps only outdoors, wears off over time and fades with movement and water.
+sources: P §2.1; FAD main; P hints
+
+## topic:stealth · Sneaking
+kind: topic
+summary: Moving quietly near the enemy.
+
+### stealth-basics · mechanic
+1. Enemies often hear you before they see you.
+2. Sneak mode makes mercs quieter at a small extra cost per step. Stay low behind cover.
+3. Throw a stone or fire a shot to draw guards to a corner where you wait. Silenced weapons are still heard when they miss. Thrown knives often kill unaware enemies silently.
+sources: P §1.5.1; P hints; DE tips/index; P §3.5
+
+## topic:interrupts · Interrupts
+kind: topic
+summary: Acting during the enemy's turn.
+
+### interrupts-basics · mechanic
+1. You can act during the enemy's turn.
+2. A merc who sees an enemy move may interrupt. Experience and agility help.
+3. To cover a corridor or door, line up several mercs looking the same way; each can take the interrupt.
+disputed: Whether the night ops skill helps interrupts: the Sir-Tech notes quoted by Patusco and fadden.com say yes at night; Patusco's own hints say no.
+sources: P hints; P §1.3; P §1.8.2; DE tips/index
+
+## topic:cover · Cover
+kind: topic
+summary: What stops bullets and what only hides you.
+
+### cover-basics · mechanic
+1. Hiding and being protected are not the same.
+2. Walls and solid objects stop bullets; tall grass only hides you. Windows are poor cover. Crouching and lying down make you harder to hit at range.
+disputed: Whether trees stop bullets: the two jaggedalliance.de tip pages disagree.
+sources: P hints; DE tips/index; DE tips/anfangstips; P §3.4
+
+## topic:capture · Capture
+kind: topic
+summary: What happens when your mercs lose a fight and are taken prisoner.
+
+### capture-prisons · warning
+1. A lost fight does not always mean death.
+2. Mercs who are overwhelmed can be captured and taken to a prison: early in the game Alma (I13), later N7 or Tixa.
+3. Free them soon: wounded prisoners can die.
+sources: P §3.10
+
+## topic:vehicles · Vehicles
+kind: topic
+summary: The helicopter, the ice cream truck and the Hummer.
+
+### vehicles-overview · mechanic
+1. You can travel faster than on foot.
+2. A helicopter pilot hides near Drassen; a man with an ice cream truck travels central roads; a Hummer is for sale near Balime.
+3. The helicopter refuels by itself but is costly and needs the SAM sites cleared. The truck and the Hummer need gas cans, used by a merc standing at the vehicle. A vehicle cannot leave a sector once a battle has started.
+sources: P §4; P §4.1; P §4.5; P §5.2.3
+
+## topic:difficulty · Difficulty and game mode
+kind: topic
+summary: Novice, Experienced or Expert; realistic or sci-fi.
+
+### difficulty-effects · mechanic
+1. Higher difficulty means less money and stronger enemies.
+2. Less starting money, less mine income, slower loyalty, larger and better-equipped enemy groups.
+3. Sci-fi mode adds creatures that infest the mines; realistic mode has none.
+sources: P §7.1; JAS v1.12-ref/game-options; P §6.1
+
+## topic:counterattacks · Counterattacks
+kind: topic
+summary: The army tries to win back what you took.
+
+### counterattacks-hold · warning
+1. What you take, the army wants back.
+2. Expect attacks on towns, mines, airports and SAM sites. Stay near new conquests until militia are in place.
+3. Enemy patrols grow stronger over time. A former A.I.M. merc joins the queen around the middle of the game and shows up in an important place.
+sources: DE tips/anfangstips; P sorted-Q; P §3.11; P §1.9.2; FAD stats

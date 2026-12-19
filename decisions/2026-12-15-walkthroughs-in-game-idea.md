@@ -1,11 +1,11 @@
 # Walkthroughs and guides one tap away, with tips for the current sector
 
-- **Status:** idea, deferred
+- **Status:** in progress: sources rated and a first guide written in [walkthrough/](../walkthrough/) (2026-12-19); the overlay waits for an engine change that reports the current screen and laptop page
 - **Date:** 2026-12-15
 
 ## Idea
 
-1. **A link collection:** walkthroughs, guides and wikis for JA2, always one tap away, shown in a frame over the game.
+1. **A link collection:** walkthroughs, guides and wikis for JA2, always one tap away. *(Superseded 2026-12-19: no outside pages in a frame, see below.)*
 2. **Later, a walkthrough of our own:** written from what the known guides say, split by sector, so the overlay can show tips for the sector the player is in.
 
 ## Context
@@ -20,6 +20,14 @@
 - **Opening it:** a small button that is always there in the tactical view and on the strategic map (e.g. among the helper buttons of [Floating panel pieces](2026-12-15-floating-panel-pieces-idea.md)), or next to the Log button on the options screen.
 - **Link collection:** a short page of our own with the links, opened in the frame. A link goes into the frame if the site allows framing, otherwise into a new tab (Safari's in-app view in the home-screen app).
 - **Walkthrough of our own:** one entry per sector (e.g. A9, B13, underground sectors like `A10_B1`), each with a short tip first and the full solution behind a further tap, so it does not spoil more than wanted. The overlay opens at the current sector, and the player can browse the other sectors too.
+
+## No outside pages in a frame (decided by the user, 2026-12-19)
+
+The guide is a page of our own, shown over the game and cached for offline play. Outside sites are not embedded in a frame: the sources serve only as the basis for our own text. If a link collection is kept at all, its links open in a new tab. This drops the framing check for sources and avoids loading heavy outside pages into the memory the game needs on the iPad.
+
+## Contradicting sources are named, not settled (decided by the user, 2026-12-19)
+
+Where the sources disagree (e.g. when Vince joins, enemy counts, a possible Skyrider sector), the guide does not try to find out in the game who is right; that would never end. It says that the sources differ and gives the variants with their sources.
 
 ## Tip categories (suggested by the user, 2026-12-16)
 
