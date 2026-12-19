@@ -24,7 +24,10 @@
 #include "GameInstance.h"
 #include "GameScreen.h"
 #include "GameSettings.h"
+#include "Campaign_Types.h"
 #include "Handle_UI.h"
+#include "Items.h"
+#include "ItemModel.h"
 #include "Interface.h"
 #include "Isometric_Utils.h"
 #include "Laptop.h"
@@ -45,6 +48,8 @@
 #include "StrategicMap.h"
 #include "StrategicMap_Secrets.h"
 #include "StrategicMapSecretModel.h"
+#include "Strategic_Movement.h"
+#include "World_Items.h"
 #include "Touch_UI.h"
 #include "UILayout.h"
 
@@ -272,14 +277,80 @@ std::string buildWorld()
 		j += ",\"found\":"; j += IsSecretFoundAt(s->sectorID) ? "true" : "false";
 		j += '}';
 	}
-	j += "]}";
+
+	// Enemies: the garrison of each sector, the groups standing in it (on the road: between
+	// sectors, counted where they were last), creatures and bloodcats; underground the same.
+	j += "],\"enemies\":[";
+	first = true;
+	auto enemies = [&](SGPSector const& sec, int troops, int elites, int admins, int creatures, int cats, int moving)
+	{
+		if (!troops && !elites && !admins && !creatures && !cats) return;
+		if (!first) j += ',';
+		first = false;
+		j += "{\"sector\":"; sector(j, sec);
+		j += ",\"troops\":"; num(j, troops);
+		j += ",\"elites\":"; num(j, elites);
+		j += ",\"admins\":"; num(j, admins);
+		j += ",\"creatures\":"; num(j, creatures);
+		j += ",\"cats\":"; num(j, cats);
+		j += ",\"moving\":"; num(j, moving);
+		j += '}';
+	};
+	for (UINT32 id = 0; id < 256; ++id)
+	{
+		SGPSector const sec(id);
+		if (!sec.IsValid()) continue;
+		SECTORINFO const& si = SectorInfo[id];
+		int troops = si.ubNumTroops, elites = si.ubNumElites, admins = si.ubNumAdmins, moving = 0;
+		CFOR_EACH_ENEMY_GROUP(g)
+		{
+			if (g->fVehicle || g->ubSector != sec || !g->pEnemyGroup) continue;
+			troops += g->pEnemyGroup->ubNumTroops;
+			elites += g->pEnemyGroup->ubNumElites;
+			admins += g->pEnemyGroup->ubNumAdmins;
+			if (g->fBetweenSectors) moving += g->ubGroupSize;
+		}
+		enemies(sec, troops, elites, admins, si.ubNumCreatures, si.bBloodCats > 0 ? si.bBloodCats : 0, moving);
+	}
+	for (UNDERGROUND_SECTORINFO const* u = gpUndergroundSectorInfoHead; u; u = u->next)
+	{
+		enemies(u->ubSector, u->ubNumTroops, u->ubNumElites, u->ubNumAdmins, u->ubNumCreatures, 0, 0);
+	}
+
+	// Items in the loaded sector, with how they lie: seen by the player, not seen yet, in a
+	// container, buried, hidden; an armed bomb or mine is a trap.
+	j += "],\"items\":";
+	if (gfWorldLoaded && gWorldSector.IsValid())
+	{
+		j += "{\"sector\":"; sector(j, gWorldSector);
+		j += ",\"list\":[";
+		first = true;
+		CFOR_EACH_WORLD_ITEM(wi)
+		{
+			if (wi.o.usItem == NOTHING || wi.sGridNo == NOWHERE) continue;
+			if (!first) j += ',';
+			first = false;
+			j += "{\"name\":"; str(j, GCM->getItem(wi.o.usItem)->getName().c_str());
+			j += ",\"n\":"; num(j, wi.o.usItem == MONEY ? (long)wi.o.uiMoneyAmount : wi.o.ubNumberOfObjects);
+			j += ",\"money\":"; j += wi.o.usItem == MONEY ? "true" : "false";
+			j += ",\"vis\":"; num(j, wi.bVisible);
+			j += ",\"trap\":"; j += (wi.usFlags & WORLD_ITEM_ARMED_BOMB) ? "true" : "false";
+			j += ",\"grid\":"; num(j, wi.sGridNo);
+			j += ",\"roof\":"; j += wi.ubLevel ? "true" : "false";
+			j += '}';
+		}
+		j += "]}";
+	}
+	else j += "null";
+	j += '}';
 	return j;
 }
 
 }
 
-// For the guide's live game data (decisions/2026-12-19-god-mode-guide-from-engine-data-idea.md):
-// where every person is, the quests, the secret places. Larger than the game state and only needed
+// For the guide's live game data (decisions/2026-12-19-live-game-data-in-the-guide.md): where
+// every person is, the quests, the secret places, the enemies in every sector, the items lying in
+// the loaded sector. Larger than the game state and only needed
 // when the guide shows it, so built on demand. Puts the JSON into window.__ja2World and returns 1,
 // or 0 when no game is running. Reads only.
 extern "C" EMSCRIPTEN_KEEPALIVE int ja2_world_report()
