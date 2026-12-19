@@ -706,6 +706,16 @@ window.__ja2SetScreen = function(screen){
   if (window.__ja2Guide) window.__ja2Guide.update();
 };
 
+// The game state the engine reports on every change (engine/patches, WebState.cc): screen, sector and
+// level, battle and turn, the touch menu's rect, the laptop page, our mercs with their place on the
+// screen. In window.__ja2GameState, and as a 'ja2state' event on window. Older engines report
+// nothing: it stays null.
+window.__ja2GameState = null;
+window.__ja2State = function(json){
+  try { window.__ja2GameState = JSON.parse(json); } catch(e){ return; }
+  try { window.dispatchEvent(new CustomEvent('ja2state', { detail: window.__ja2GameState })); } catch(e){}
+};
+
 // Short notice at the top of the screen; kind 'err' is red-edged and stays longer.
 var _toastTimer = 0;
 window.__ja2Toast = function(msg, kind){

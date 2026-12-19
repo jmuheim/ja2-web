@@ -31,6 +31,13 @@ function removeTestFiles(g) {
 }
 // Shown on the page (offsetParent is null for position:fixed, so not that).
 function shown(el) { return !!el && !el.hidden && el.getClientRects().length > 0 && el.ownerDocument.defaultView.getComputedStyle(el).visibility !== 'hidden'; }
+// The game state the engine reports (WebState.cc). The prebuilt engine has none: then the test only
+// notes it; any other engine must report it.
+function gameState(t, g) {
+  const st = g.win.__ja2GameState;
+  if (!st) { if (ENGINE_ID === '657728f4e689') t.note('this engine reports no game state'); else t.fail('no game state reported (window.__ja2GameState)'); }
+  return st;
+}
 function seriousErrors(g) { return g.errors.filter((e) => /pump|abort|RuntimeError|unreachable|null function|out of memory|stopped/i.test(e)); }
 
 // Only the test save on the load screen, so it is the first slot. The others in this origin are
@@ -239,6 +246,23 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0' }, (test) => {
     t.ok(shown(btn), 'the guide button is shown on the tactical screen');
   });
 
+  test('game state: sector, battle, mercs on screen', async (t) => {
+    const g = t.game, st = gameState(t, g);
+    if (!st) return;
+    t.eq(st.screen, SCREEN.GAME, 'screen');
+    t.eq([st.sector, st.level], [SAVE.sector, 0], 'sector and level');
+    t.ok(st.battle && st.ourTurn, 'turn-based battle, our turn');
+    t.ok(st.minute > 0, 'game clock ' + st.minute);
+    t.eq(st.mercs.length, 5, 'five mercs in the sector');
+    const sel = st.mercs.filter((m) => m.sel);
+    t.eq(sel.map((m) => m.name), ['Blood'], 'Blood is selected');
+    const on = st.mercs.filter((m) => m.pos);
+    t.ok(on.length >= 1, on.length + ' of them on screen');
+    t.ok(on.every((m) => m.pos.x >= 0 && m.pos.x < g.canvas.width && m.pos.y >= 0 && m.pos.y < g.canvas.height - 120), 'inside the battlefield');
+    t.note(st.mercs.map((m) => m.name + (m.pos ? '@' + m.pos.x + ',' + m.pos.y : '')).join(' '));
+    t.eq(st.touchMenu, null, 'no touch menu with the mouse');
+  });
+
   test('guide overlay opens at the current sector', async (t) => {
     const g = t.game, btn = g.doc.getElementById('ja2-guide-btn');
     if (!btn) return t.fail('no guide button');
@@ -275,6 +299,12 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0' }, (test) => {
     const g = t.game;
     await g.press('m', 'KeyM', 77);
     await g.waitScreen(SCREEN.MAP, 20000);
+    const st = gameState(t, g);
+    if (st) {
+      t.eq(st.screen, SCREEN.MAP, 'state: map screen');
+      t.ok(st.mercs.every((m) => m.pos === null), 'no screen positions off the tactical screen');
+      t.ok(typeof st.mapSel === 'string', 'the selected map sector: ' + st.mapSel);
+    }
     await toTactical(g);
   }, { timeout: 60000 });
 
