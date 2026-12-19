@@ -11,6 +11,12 @@
 // graphics read out of Laptop.slf. The engine is untouched.
 (function(){
   'use strict';
+  // Reloaded live (?dev, see guideHost in index.html): the new copy takes over from the one running.
+  // What must survive is carried over here; the hooks into the engine are installed once (HOOKS) and
+  // call whichever copy is current through window.__ja2Guide.
+  var prev = window.__ja2Guide, wasOpen = false, carried = null;
+  if (prev && prev.destroy){ carried = { current:prev.current(), laptopPage:prev.laptopPage() }; wasOpen = prev.destroy(); }
+  var HOOKS = window.__ja2GuideHooks || (window.__ja2GuideHooks = { wrapped:new WeakMap(), fs:false, gl:false });
   var GAME = 5, MAP = 9, LAPTOP = 10, AUTORESOLVE = 16, SHOP = 19;       // ScreenIDs.h
   var BUTTON_SCREENS = [GAME, MAP, LAPTOP, AUTORESOLVE, SHOP];
   var SCREEN_ENTRY = {};
@@ -18,13 +24,16 @@
   var TOWNS = ['Omerta', 'Drassen', 'Chitzena', 'San Mona', 'Cambria', 'Grumm', 'Estoni', 'Alma', 'Tixa', 'Orta', 'Balime', 'Meduna'];
   var ROWS = 'ABCDEFGHIJKLMNOP';
   var STORE = 'ja2_guide';
+  // The shortcut for the book button: the physical key left of 1 (the engine has no use for it; F1–F6, the
+  // letters and Space are taken). Its label follows the keyboard layout where Chrome tells it (§ on a Swiss one).
+  var SHORTCUT = 'Backquote', keyLabel = '`';
 
   // --- Settings: categories on, levels open, sectors seen. Per viewer; storage may be missing. -------
-  var st = { cats:null, lvl:{}, seen:[], hidden:false, tab:'map', sel:null, entry:{} };
+  var st = { cats:null, lvl:{}, seen:[], grp:{}, full:false, hidden:false, tab:'map', sel:null, entry:{} };
   try { var saved = JSON.parse(localStorage.getItem(STORE) || 'null'); if (saved) for (var k in saved) st[k] = saved[k]; } catch(e){}
   function save(){ try { localStorage.setItem(STORE, JSON.stringify(st)); } catch(e){} }
 
-  var current = null;          // key of the map loaded last, e.g. 'A10_B1'
+  var current = carried ? carried.current : null;          // key of the map loaded last, e.g. 'A10_B1'
   var guide = null, loading = null, box = null, btn = null, styleEl = null;
 
   // --- Which map the engine loads ----------------------------------------------------------------------
@@ -39,6 +48,7 @@
     if (!/^[A-P]([1-9]|1[0-6])(_B[1-3])?$/.test(key)) return;
     current = key;
     if (st.seen.indexOf(sectorOf(key)) < 0){ st.seen.push(sectorOf(key)); save(); }
+    refreshBadge();
     if (box && st.tab === 'map'){ st.sel = key; render(); }
   }
   // SLF: the entry count at byte 512 of the header, the entries (280 bytes: name[256], offset, length,
@@ -66,23 +76,23 @@
     LARGETITLE:'insurance', LEFTTILE:'insurance', MORTUARY:'funeral', MARBLE:'funeral', LEAFBACK:'florist',
     FILEVIEWER:'files', HISTORYWINDOW:'history', PERSONNELWINDOW:'personnel', FINANCESWINDOW:'finances'
   };
-  var laptopPage = null;
+  var laptopPage = carried ? carried.laptopPage : null;
   function laptopRead(file){
     var page = LAPTOP_PAGES[file.split(/[\\\/]/).pop().replace(/\.sti$/i, '').toUpperCase()];
-    if (page) laptopPage = page;
+    if (page && page !== laptopPage){ laptopPage = page; refreshBadge(); }
   }
 
-  var wrapped = new WeakMap();   // node → stream_ops that report which file starts being read
+  var wrapped = HOOKS.wrapped;   // node → stream_ops that report which file starts being read
   function watch(stream, path){
     var m = path.match(/(?:^|\/)(maps|laptop)\.slf$/i);
     if (m){
       var ops = wrapped.get(stream.node);
       if (!ops){
-        var index = slfIndex(stream.node), base = stream.stream_ops, report = /^maps$/i.test(m[1]) ? loaded : laptopRead;
+        var index = slfIndex(stream.node), base = stream.stream_ops, kind = /^maps$/i.test(m[1]) ? 'maps' : 'laptop';
         ops = !index ? base : Object.assign({}, base, {
           read: function(s, buffer, offset, length, position){
             var name = index.get(position);
-            if (name) report(name);
+            if (name && window.__ja2Guide) window.__ja2Guide.report(kind, name);
             return base.read.apply(this, arguments);
           }
         });
@@ -95,10 +105,12 @@
     }
   }
   function watchMaps(){
+    if (HOOKS.fs) return;
+    HOOKS.fs = true;
     var open = FS.open;
     FS.open = function(path){
       var stream = open.apply(this, arguments);
-      try { if (typeof path === 'string') watch(stream, path); } catch(e){ console.warn('[guide]', e); }
+      try { if (typeof path === 'string' && window.__ja2Guide) window.__ja2Guide.watch(stream, path); } catch(e){ console.warn('[guide]', e); }
       return stream;
     };
   }
@@ -112,7 +124,7 @@
   // localStorage so the guide has it after a reload. It never leaves the player's browser.
   var MAP_X = 291, MAP_Y = 28, MAP_CELL_W = 21, MAP_CELL_H = 18, MAP_COPY = 'ja2_guide_map';
   var mapCopy = (function(){
-    var hooked = false, broken = false, frame = null, last = 0, timer = 0, canvas = null, url = null, saved = true;
+    var broken = false, frame = null, last = 0, timer = 0, canvas = null, url = null, saved = true;
     try { url = localStorage.getItem(MAP_COPY); } catch(e){}
     function copy(){
       timer = 0;
@@ -140,16 +152,21 @@
     return {
       hook: function(){
         var gl = window.Module && Module.ctx;
-        if (hooked || !gl) return;
-        hooked = true;
+        if (HOOKS.gl || !gl) return;
+        HOOKS.gl = true;
         var orig = gl.texSubImage2D;
         gl.texSubImage2D = function(target, level, x, y, w, h, format, type, px){
-          var r = orig.apply(this, arguments), c = Module.canvas;
-          if (!broken && window.__ja2Screen === MAP && px && px.buffer && !x && !y && w === c.width && h === c.height && w >= 640 && h >= 480){
-            try { onFrame(px, w, h); } catch(e){ broken = true; console.error('[guide] map copy stopped', e); }
-          }
+          var r = orig.apply(this, arguments);
+          if (window.__ja2Guide) window.__ja2Guide.frame(x, y, w, h, px);
           return r;
         };
+      },
+      // One frame the engine uploaded (from the texSubImage2D hook).
+      frame: function(x, y, w, h, px){
+        var c = Module.canvas;
+        if (!broken && window.__ja2Screen === MAP && px && px.buffer && !x && !y && w === c.width && h === c.height && w >= 640 && h >= 480){
+          try { onFrame(px, w, h); } catch(e){ broken = true; console.error('[guide] map copy stopped', e); }
+        }
       },
       // A data: URL of the copy, or null if the player has not been on the strategic map yet.
       url: function(){
@@ -204,6 +221,9 @@
     '#ja2-guide-btn:active{background:rgba(198,154,82,.35);border-color:#c69a52}',
     '#ja2-guide-btn[hidden]{display:none}',
     '#ja2-guide-btn svg{width:22px;height:22px}',
+    '#ja2-guide-btn .badges{position:absolute;top:100%;right:0;margin-top:3px;display:flex;gap:2px;pointer-events:none}',
+    '#ja2-guide-btn .badges i{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;color:#0c0a08;',
+    ' font:700 11px/18px sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 1px rgba(12,10,8,.7)}',
     '#ja2-guide{position:fixed;z-index:9000;inset:0;display:flex;flex-direction:column;background:#0c0a08;color:#c9bda0;',
     ' padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);',
     ' font:400 15px/1.4 system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}',
@@ -233,6 +253,18 @@
     '#ja2-guide .levels{display:flex;gap:6px;margin:6px 0}',
     '#ja2-guide .levels button{height:30px;padding:0 10px;font-size:13px}',
     '#ja2-guide .summary{margin:6px 0 10px}',
+    '#ja2-guide .tipsbar{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:6px 0 -2px}',
+    '#ja2-guide .tipsbar label{display:flex;align-items:center;gap:6px;font-size:13px;color:#c9bda0;cursor:pointer;-webkit-user-select:none;user-select:none}',
+    '#ja2-guide .tipsbar input{margin:0;accent-color:#c69a52}',
+    '#ja2-guide .tipsbar button{height:28px;font-size:13px}',
+    '#ja2-guide .grphead{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:rgba(43,34,22,.9);border:1px solid rgba(201,189,160,.3);',
+    ' cursor:pointer;display:flex;align-items:center;gap:8px;-webkit-user-select:none;user-select:none}',
+    '#ja2-guide .grphead:not([data-grp]){cursor:default}',
+    '#ja2-guide .grphead:not([data-grp]) .arrow{display:none}',
+    '#ja2-guide .grphead .count{flex:1;color:#a5987e;font-size:13px}',
+    '#ja2-guide .grphead .arrow{color:#c69a52;font-size:13px}',
+    '#ja2-guide .grp .tip{margin-left:14px}',
+    '#ja2-guide .tip .nr{font-size:12px;color:#857a64;margin-right:6px}',
     '#ja2-guide .tip{margin:8px 0;padding:8px 10px;border-radius:8px;background:rgba(43,34,22,.6);border:1px solid rgba(201,189,160,.18);cursor:pointer}',
     '#ja2-guide .tip p{margin:6px 0 0}',
     '#ja2-guide .tip .l1{color:#e7dcc2}',
@@ -325,14 +357,15 @@
   }
 
   var NEXT = ['Tap for a hint', 'Tap for more', 'Tap for the solution'];
-  function tipHtml(t){
-    var open = Math.min(st.lvl[t.id] || 0, t.levels.length), cat = guide.categories[t.category];
+  function tipHtml(t, nr){
+    var open = st.full ? t.levels.length : Math.min(st.lvl[t.id] || 0, t.levels.length), cat = guide.categories[t.category];
     var h = ['<div class="tip" data-tip="' + esc(t.id) + '">'];
-    if (open) h.push('<span class="hide" data-hide="' + esc(t.id) + '">Hide</span>');
-    h.push('<span class="chip" style="background:' + (CAT_COLOR[t.category] || '#ccc') + '">' + esc(cat ? cat.label : t.category) + '</span>');
+    if (open && !st.full) h.push('<span class="hide" data-hide="' + esc(t.id) + '">Hide</span>');
+    var num = nr ? '<span class="nr">' + nr + '.</span>' : '';      // inline in the first line, not a line of its own
+    if (!nr) h.push('<span class="chip" style="background:' + (CAT_COLOR[t.category] || '#ccc') + '">' + esc(cat ? cat.label : t.category) + '</span>');
     (t.flags || []).forEach(function(f){ h.push('<span class="flag">' + esc(f.replace('-', ' ')) + '</span>'); });
-    for (var i = 0; i < open; i++) h.push('<p class="l' + (i + 1) + '">' + esc(t.levels[i]) + '</p>');
-    if (open < t.levels.length) h.push('<div class="more">' + NEXT[open] + '</div>');
+    for (var i = 0; i < open; i++) h.push('<p class="l' + (i + 1) + '">' + (i ? '' : num) + esc(t.levels[i]) + '</p>');
+    if (open < t.levels.length) h.push('<div class="more">' + (open ? '' : num) + NEXT[open] + '</div>');
     else {
       if (t.disputed) h.push('<div class="note">The sources differ: ' + esc(t.disputed) + '</div>');
       if (t.differs) h.push('<div class="note">In 1.13 or mods: ' + esc(t.differs) + '</div>');
@@ -342,6 +375,11 @@
     }
     h.push('</div>');
     return h.join('');
+  }
+  var shownNow = { groups:[], tips:[] };                   // what the entry on screen shows, for Open all
+  function allOpen(){
+    return st.full || shownNow.tips.every(function(t){ return (st.lvl[t.id] || 0) > 0; }) &&
+           shownNow.groups.every(function(g){ return st.grp[g.id]; });
   }
   function entryHtml(key, levels){
     var p = visible(key) ? place(key) : null, h = [];
@@ -365,8 +403,27 @@
     }
     if (!p){ h.push('<p class="empty">No tips for this place.</p>'); return h.join(''); }
     h.push('<p class="summary">' + esc(p.summary) + '</p>');
-    var off = 0;
-    p.tips.forEach(function(t){ if (st.cats[t.category]) h.push(tipHtml(t)); else off++; });
+    // Tips of one category come as one group: a collapsed header with the count, the tips inside.
+    var off = 0, groups = [], byCat = {};
+    p.tips.forEach(function(t){
+      if (!st.cats[t.category]){ off++; return; }
+      if (!byCat[t.category]){ byCat[t.category] = { cat:t.category, id:key + '|' + t.category, tips:[] }; groups.push(byCat[t.category]); }
+      byCat[t.category].tips.push(t);
+    });
+    shownNow = { groups:groups.filter(function(g){ return g.tips.length > 1; }),
+                 tips:groups.reduce(function(a, g){ return a.concat(g.tips); }, []) };
+    if (shownNow.tips.length){
+      h.push('<div class="tipsbar"><label><input type="checkbox" data-cat="*full"' + (st.full ? ' checked' : '') + '>Always show full contents</label>' +
+             (shownNow.tips.length > 1 ? '<button type="button" data-act="alltips">' + (allOpen() ? 'Close all' : 'Open all') + '</button>' : '') + '</div>');
+    }
+    groups.forEach(function(g){
+      if (g.tips.length === 1) return h.push(tipHtml(g.tips[0]));
+      var cat = guide.categories[g.cat], on = st.full || !!st.grp[g.id];
+      h.push('<div class="grp"><div class="grphead"' + (st.full ? '' : ' data-grp="' + esc(g.id) + '"') + '><span class="chip" style="background:' + (CAT_COLOR[g.cat] || '#ccc') + '">' +
+             esc(cat ? cat.label : g.cat) + '</span><span class="count">' + g.tips.length + ' tips</span><span class="arrow">' + (on ? '▲' : '▼') + '</span></div>');
+      if (on) g.tips.forEach(function(t, i){ h.push(tipHtml(t, i + 1)); });
+      h.push('</div>');
+    });
     if (off) h.push('<div class="off">' + off + (off === 1 ? ' tip is' : ' tips are') + ' in categories that are switched off.' +
                     '<button type="button" data-act="cats">Categories</button></div>');
     return h.join('');
@@ -407,13 +464,21 @@
   }
 
   function onClick(e){
-    var el = e.target.closest ? e.target.closest('[data-act],[data-tab],[data-s],[data-level],[data-entry],[data-hide],[data-tip],a') : null;
+    var el = e.target.closest ? e.target.closest('[data-act],[data-tab],[data-s],[data-level],[data-entry],[data-hide],[data-tip],[data-grp],a') : null;
     if (!el) return;
     if (el.tagName === 'BUTTON') el.blur();                // Space/Enter belong to the game, not this button
     if (el.tagName === 'A') return;                       // a source link opens in a new tab
     var d = el.dataset;
     if (d.act === 'close') return close();
     if (d.act === 'cats'){ box.querySelector('.cats').hidden = !box.querySelector('.cats').hidden; return; }
+    if (d.act === 'alltips'){                              // closed tips open to their first hint; all open → close all
+      var was = allOpen();
+      if (was) st.full = false;                            // Close all also ends "Always show full contents"
+      shownNow.groups.forEach(function(g){ if (was) delete st.grp[g.id]; else st.grp[g.id] = true; });
+      shownNow.tips.forEach(function(t){ if (was) delete st.lvl[t.id]; else if (!st.lvl[t.id]) st.lvl[t.id] = 1; });
+      save(); render.keep = true; render(); return;
+    }
+    if (d.grp){ if (st.grp[d.grp]) delete st.grp[d.grp]; else st.grp[d.grp] = true; save(); render.keep = true; render(); return; }
     if (d.tab){ st.tab = d.tab; save(); render(); return; }
     if (d.s){ st.sel = d.s; save(); render(); return; }
     if (d.level){ st.sel = d.level; save(); render(); return; }
@@ -428,17 +493,56 @@
   function onChange(e){
     var c = e.target.dataset && e.target.dataset.cat;
     if (!c) return;
-    if (c === '*hidden') st.hidden = e.target.checked; else st.cats[c] = e.target.checked;
-    save(); render.keep = true; render();
+    if (c === '*hidden') st.hidden = e.target.checked; else if (c === '*full') st.full = e.target.checked; else st.cats[c] = e.target.checked;
+    save(); refreshBadge(); render.keep = true; render();
   }
   // While the guide is open the game gets no keys; Escape closes it.
   function onKey(e){
     if (!box) return;
     e.stopImmediatePropagation();
-    if (e.type === 'keydown' && e.key === 'Escape') close();
+    if (e.type === 'keydown' && !e.repeat && (e.key === 'Escape' || (e.code === SHORTCUT && !e.ctrlKey && !e.metaKey && !e.altKey))) close();
   }
+  // The shortcut opens the guide where its button shows (not while a real text field has the focus).
+  function onShortcut(e){
+    if (box || e.code !== SHORTCUT || e.ctrlKey || e.metaKey || e.altKey || !btn || btn.hidden) return;
+    var t = e.target, tag = t && t.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || (t && t.isContentEditable)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!e.repeat) open();
+  }
+  function titleText(){ return 'Guide (' + keyLabel + ')' + (hintText ? ': ' + hintText : ''); }
+  // The numbers on the book: the tips of the entry the overlay would open at (the sector loaded last, or the
+  // laptop page / shop / autoresolve entry), one badge per category that is switched on, in the category's
+  // colour. Hidden places count nothing, so the numbers cannot give them away.
+  var hintText = '';
+  function hintKey(){
+    var screen = window.__ja2Screen, key = SCREEN_ENTRY[screen];
+    if (!key) return current;
+    if (screen === LAPTOP && laptopPage) key += '/' + laptopPage;
+    while (key && !guide.places[key]) key = key.indexOf('/') > 0 ? key.slice(0, key.lastIndexOf('/')) : '';
+    return key;
+  }
+  function refreshBadge(){
+    if (!btn) return;
+    var key = guide && st.cats ? hintKey() : null, n = {}, html = [], text = [];
+    if (key && visible(key)) place(key).tips.forEach(function(t){ if (st.cats[t.category]) n[t.category] = (n[t.category] || 0) + 1; });
+    Object.keys(guide ? guide.categories : {}).forEach(function(c){
+      if (!n[c]) return;
+      html.push('<i style="background:' + (CAT_COLOR[c] || '#ccc') + '">' + n[c] + '</i>');
+      text.push(n[c] + ' ' + guide.categories[c].label);
+    });
+    btn.querySelector('.badges').innerHTML = html.join('');
+    hintText = text.join(', ');
+    btn.title = titleText(); btn.setAttribute('aria-label', titleText());
+  }
+  try {
+    if (navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then(function(map){
+      var k = map.get(SHORTCUT);
+      if (k){ keyLabel = k.toUpperCase(); refreshBadge(); }
+    }, function(){});
+  } catch(e){}
 
-  function open(){
+  function open(keep){
     if (box) return;
     box = document.createElement('div');
     box.id = 'ja2-guide';
@@ -456,9 +560,11 @@
     // Open where the player is: the laptop and the shop at their screen entry, otherwise the map at the
     // sector loaded last.
     var entry = SCREEN_ENTRY[window.__ja2Screen];
-    if (entry && window.__ja2Screen === LAPTOP && laptopPage) entry += '/' + laptopPage;
-    if (entry){ st.tab = 'screens'; st.entry.screens = entry; }
-    else if (window.__ja2Screen === GAME || window.__ja2Screen === MAP){ st.tab = 'map'; if (current) st.sel = current; }
+    if (!keep){                                            // reloaded while open: stay where the player was
+      if (entry && window.__ja2Screen === LAPTOP && laptopPage) entry += '/' + laptopPage;
+      if (entry){ st.tab = 'screens'; st.entry.screens = entry; }
+      else if (window.__ja2Screen === GAME || window.__ja2Screen === MAP){ st.tab = 'map'; if (current) st.sel = current; }
+    }
     update();
     mapCopy.save();
     load().then(render, function(e){
@@ -488,15 +594,35 @@
     }
     if (!btn){
       btn = document.createElement('button');
-      btn.id = 'ja2-guide-btn'; btn.type = 'button'; btn.title = 'Guide'; btn.setAttribute('aria-label', 'Guide');
-      btn.innerHTML = BOOK;
+      btn.id = 'ja2-guide-btn'; btn.type = 'button'; btn.title = titleText(); btn.setAttribute('aria-label', titleText());
+      btn.innerHTML = BOOK + '<span class="badges"></span>';
       btn.addEventListener('mouseup', function(e){ e.stopPropagation(); });
       btn.addEventListener('click', function(e){ e.stopPropagation(); btn.blur(); open(); });
       document.body.appendChild(btn);
+      load().then(refreshBadge, function(){});
     }
+    refreshBadge();
     btn.hidden = !!box || !window.__ja2Booted || BUTTON_SCREENS.indexOf(window.__ja2Screen) < 0;
   }
 
-  window.__ja2Guide = { watchMaps:watchMaps, update:update, open:open, close:close,
+  window.addEventListener('keydown', onShortcut, true);
+
+  // Ends this copy for a reload: the box, button and style go, the settings are saved. True if it was open.
+  function destroy(){
+    var was = !!box;
+    ['keydown', 'keypress', 'keyup'].forEach(function(t){ window.removeEventListener(t, onKey, true); });
+    window.removeEventListener('keydown', onShortcut, true);
+    if (box){ box.remove(); box = null; }
+    if (btn){ btn.remove(); btn = null; }
+    if (styleEl){ styleEl.remove(); styleEl = null; }
+    mapCopy.save(); mapCopy.leave();
+    save();
+    return was;
+  }
+
+  window.__ja2Guide = { watchMaps:watchMaps, update:update, open:open, close:close, destroy:destroy,
+                        watch:watch, frame:function(x, y, w, h, px){ mapCopy.frame(x, y, w, h, px); },
+                        report:function(kind, name){ if (kind === 'maps') loaded(name); else laptopRead(name); },
                         current:function(){ return current; }, laptopPage:function(){ return laptopPage; } };
+  if (prev){ update(); if (wasOpen) open(true); }
 })();
