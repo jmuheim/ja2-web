@@ -17,6 +17,7 @@
 #include "Message.h"
 #include "Text.h"
 
+#include <algorithm>
 #include <memory>
 
 #define TACTICAL_TOUCH_UI_BUTTON_SIZE 32
@@ -39,6 +40,8 @@ class TacticalTouchUI {
 		void changeMode(TacticalTouchUIMode mode);
 		void changeCursor(UINT16 const crsr);
 		bool isPointerOver() const;
+		TacticalTouchUIMode getMode() const { return mode; }
+		SGPRect getRect() const;
 	private:
 		TacticalTouchUIMode mode;
 		std::vector<GUIButtonRef> buttons;
@@ -65,6 +68,18 @@ bool TacticalTouchUI::isPointerOver() const {
 		}
 	}
 	return false;
+}
+
+SGPRect TacticalTouchUI::getRect() const {
+	SGPRect r;
+	r.set(UINT16_MAX, UINT16_MAX, 0, 0);
+	for (auto const& button : buttons) {
+		r.iLeft   = std::min<UINT16>(r.iLeft,   button->X());
+		r.iTop    = std::min<UINT16>(r.iTop,    button->Y());
+		r.iRight  = std::max<UINT16>(r.iRight,  button->BottomRightX());
+		r.iBottom = std::max<UINT16>(r.iBottom, button->BottomRightY());
+	}
+	return r;
 }
 
 void TacticalTouchUI::changeMode(TacticalTouchUIMode mode) {
@@ -139,6 +154,15 @@ void HideTacticalTouchUI() {
 		gTacticalTouchUI.reset();
 		ClearManualCursorPos();
 	}
+}
+
+bool GetTacticalTouchUIRect(SGPRect& rect, TacticalTouchUIMode& mode) {
+	if (!gTacticalTouchUI) {
+		return false;
+	}
+	rect = gTacticalTouchUI->getRect();
+	mode = gTacticalTouchUI->getMode();
+	return true;
 }
 
 bool IsPointerOnTacticalTouchUI() {

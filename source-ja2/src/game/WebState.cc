@@ -1,0 +1,158 @@
+#ifdef __EMSCRIPTEN__
+// The game state for the page: what JavaScript cannot see from outside the engine. The page has it as
+// window.__ja2GameState (index.html, window.__ja2State); its controls and guide read it, and its
+// tests check it. One JSON object, sent only when something in it changed:
+//
+//   screen    the current ScreenID, also the message box (14) and fades (13)
+//   sector    the loaded tactical sector ("B13") and its level (0 surface, 1-3 below), or null
+//   battle    turn-based combat (INCOMBAT); ourTurn: the player's team is to move
+//   enemies   enemies are in the loaded sector (tactical status)
+//   uiMode    the tactical UI mode (Handle_UI.h UI_MODE)
+//   touchMenu the Do/Run/X menu: its mode ("move", "action", "shoot") and the rect of its buttons
+//             in framebuffer px, or null
+//   laptop    the laptop page (Laptop.h LaptopMode) on the laptop screen, else null
+//   mapSel    the sector selected on the strategic map, on that screen, else null
+//   minute    the game clock (GetWorldTotalMin)
+//   mercs     the player's mercs in the loaded sector: profile id, name, selected, in the multi-
+//             selection, and on the tactical screen where they stand, in framebuffer px (null when
+//             off screen)
+#include "WebState.h"
+
+#include "Game_Clock.h"
+#include "Handle_UI.h"
+#include "Interface.h"
+#include "Isometric_Utils.h"
+#include "Laptop.h"
+#include "Map_Information.h"
+#include "Map_Screen_Interface_Map.h"
+#include "Overhead.h"
+#include "RenderWorld.h"
+#include "ScreenIDs.h"
+#include "Soldier_Control.h"
+#include "StrategicMap.h"
+#include "Touch_UI.h"
+#include "UILayout.h"
+
+#include <emscripten.h>
+#include <string>
+
+extern ScreenID guiCurrentScreen;
+
+namespace {
+
+void str(std::string& out, const char* s)
+{
+	out += '"';
+	for (; *s; ++s)
+	{
+		if (*s == '"' || *s == '\\') out += '\\';
+		if ((unsigned char)*s >= 0x20) out += *s;
+	}
+	out += '"';
+}
+
+void num(std::string& out, long v) { out += std::to_string(v); }
+
+const char* touchMode(TacticalTouchUIMode m)
+{
+	switch (m)
+	{
+		case TacticalTouchUIMode::ConfirmMove:   return "move";
+		case TacticalTouchUIMode::ConfirmAction: return "action";
+		case TacticalTouchUIMode::ConfirmShoot:  return "shoot";
+	}
+	return "";
+}
+
+std::string buildState()
+{
+	std::string j = "{\"screen\":";
+	num(j, guiCurrentScreen);
+
+	bool const world = gfWorldLoaded && gWorldSector.IsValid();
+	j += ",\"sector\":";
+	if (world) str(j, gWorldSector.AsShortString().c_str()); else j += "null";
+	j += ",\"level\":";
+	num(j, world ? gWorldSector.z : 0);
+
+	j += ",\"battle\":";
+	j += (gTacticalStatus.uiFlags & INCOMBAT) ? "true" : "false";
+	j += ",\"ourTurn\":";
+	j += gTacticalStatus.ubCurrentTeam == OUR_TEAM ? "true" : "false";
+	j += ",\"enemies\":";
+	j += gTacticalStatus.fEnemyInSector ? "true" : "false";
+	j += ",\"uiMode\":";
+	num(j, gCurrentUIMode);
+
+	j += ",\"touchMenu\":";
+	SGPRect r;
+	TacticalTouchUIMode mode;
+	if (guiCurrentScreen == GAME_SCREEN && GetTacticalTouchUIRect(r, mode))
+	{
+		j += "{\"mode\":";
+		str(j, touchMode(mode));
+		j += ",\"x\":"; num(j, r.iLeft);
+		j += ",\"y\":"; num(j, r.iTop);
+		j += ",\"w\":"; num(j, r.iRight - r.iLeft);
+		j += ",\"h\":"; num(j, r.iBottom - r.iTop);
+		j += '}';
+	}
+	else j += "null";
+
+	j += ",\"laptop\":";
+	if (guiCurrentScreen == LAPTOP_SCREEN) num(j, guiCurrentLaptopMode); else j += "null";
+	j += ",\"mapSel\":";
+	if (guiCurrentScreen == MAP_SCREEN && sSelMap.IsValid()) str(j, sSelMap.AsShortString().c_str()); else j += "null";
+	j += ",\"minute\":";
+	num(j, GetWorldTotalMin());
+
+	j += ",\"mercs\":[";
+	bool first = true;
+	SOLDIERTYPE const* const sel = GetSelectedMan();
+	if (world)
+	{
+		FOR_EACH_IN_TEAM(s, OUR_TEAM)
+		{
+			if (!s->bInSector || s->sSector != gWorldSector) continue;
+			if (!first) j += ',';
+			first = false;
+			j += "{\"id\":"; num(j, s->ubProfile);
+			j += ",\"name\":"; str(j, s->name.c_str());
+			j += ",\"sel\":"; j += s == sel ? "true" : "false";
+			j += ",\"multi\":"; j += (s->uiStatusFlags & SOLDIER_MULTI_SELECTED) ? "true" : "false";
+			// Where it stands: the centre of its tile at its level, as GetSoldierTRUEScreenPos works
+			// it out before the animation's offsets.
+			j += ",\"pos\":";
+			if (guiCurrentScreen == GAME_SCREEN && s->sGridNo != NOWHERE)
+			{
+				FLOAT sx, sy;
+				FloatFromCellToScreenCoordinates(s->dXPos - gsRenderCenterX, s->dYPos - gsRenderCenterY, &sx, &sy);
+				INT32 const x = g_ui.m_tacticalMapCenterX + (INT32)sx;
+				INT32 const y = g_ui.m_tacticalMapCenterY + (INT32)sy - (s->bLevel ? ROOF_LEVEL_HEIGHT : 0);
+				if (x >= gsVIEWPORT_START_X && x < gsVIEWPORT_END_X && y >= gsVIEWPORT_WINDOW_START_Y && y < gsVIEWPORT_WINDOW_END_Y)
+				{
+					j += "{\"x\":"; num(j, x);
+					j += ",\"y\":"; num(j, y);
+					j += '}';
+				}
+				else j += "null";
+			}
+			else j += "null";
+			j += '}';
+		}
+	}
+	j += "]}";
+	return j;
+}
+
+}
+
+void ReportWebGameState()
+{
+	static std::string last;
+	std::string state = buildState();
+	if (state == last) return;
+	last = std::move(state);
+	EM_ASM({ if (window.__ja2State) window.__ja2State(UTF8ToString($0)); }, last.c_str());
+}
+#endif

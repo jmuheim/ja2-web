@@ -24,6 +24,7 @@
 #include "EnumCodeGen.h"
 
 #include "Logger.h"
+#include "WebState.h"
 #include <iostream>
 
 #ifdef WITH_UNITTESTS
@@ -203,6 +204,9 @@ extern "C" EMSCRIPTEN_KEEPALIVE void ja2_pump_frame()
 		s_lastScreen = guiCurrentScreen;
 		EM_ASM({ if (window.__ja2SetScreen) window.__ja2SetScreen($0); }, (int)guiCurrentScreen);
 	}
+
+	// And the rest of the game state the page uses (WebState.cc), also only on change.
+	if (s_doGameCycles) ReportWebGameState();
 }
 
 static void MainLoop()
