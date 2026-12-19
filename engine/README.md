@@ -32,6 +32,13 @@ cd engine/src && git format-patch -o ../patches v1.0.4..ipad-engine     # after 
 
 `setup-source.sh` applies them with `git am`. Each patch is one change with its reasons in the commit message; the decisions in `decisions/` say what the change is for.
 
+## Builds
+
+| Build | Source | Status |
+|---|---|---|
+| `657728f4e689` | prebuilt ja2-web v1.0.4 | the default (`__ENGINE_VER`) |
+| `0b096cf6d383` | v1.0.4 + patches 0001–0005 | in git, try with `?engine=0b096cf6d383`; all tests pass |
+
 ## Reproducibility
 
 The unchanged source (build `d00d96d1efa1`) gives the same `ja2.data` byte for byte and a `ja2.js` that differs only in addresses; the wasm differs in the embedded source paths. All tests pass with it and its frames match the prebuilt engine's (tests/README.md).

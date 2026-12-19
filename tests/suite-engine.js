@@ -276,6 +276,28 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0' }, (test) => {
     t.ok(!g.doc.getElementById('ja2-guide') && shown(btn), 'closed, the button is back');
   });
 
+  test('quick save and quick load from the page', async (t) => {
+    const g = t.game, M = g.win.Module, st = gameState(t, g);
+    if (!st) return;
+    t.ok(typeof M._ja2_quick_save === 'function' && typeof M._ja2_quick_load === 'function', 'the engine exports _ja2_quick_save and _ja2_quick_load');
+    t.ok(st.canSave && st.canLoad, 'the state says both are possible here');
+    const p = SAVES + '/QuickSave.sav', since = Date.now() - 1000;
+    t.eq(M._ja2_quick_save(), 1, 'quick save accepted');
+    await waitFor(() => { try { return g.FS.stat(p).mtime.getTime() >= since; } catch (e) { return false; } }, 15000, 'QuickSave.sav to be written');
+    t.ok(g.FS.stat(p).size > 100000, 'QuickSave.sav written (' + g.FS.stat(p).size + ' bytes)');
+    await waitFor(() => g.screen() === SCREEN.GAME, 15000, 'back on the tactical screen');
+    await sleep(500);
+    const n = g.screens.length;
+    t.eq(M._ja2_quick_load(), 1, 'quick load accepted');
+    await waitFor(() => g.screens.length > n, 15000, 'the load to start');
+    await g.waitScreen(SCREEN.GAME, 60000);
+    const after = g.win.__ja2GameState;
+    t.eq([after.sector, after.level], [SAVE.sector, 0], 'back in the same sector');
+    t.note('screens: ' + g.screens.slice(n).join(' → '));
+    g.FS.unlink(p);
+    t.eq(await flush(g), null, 'flush after cleanup');
+  }, { timeout: 120000 });
+
   test('saves flush and mirror (__ja2Sync)', async (t) => {
     const g = t.game, FS = g.FS;
     const p = SAVES + '/test-sync.sav';

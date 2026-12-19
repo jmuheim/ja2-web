@@ -1,6 +1,6 @@
 # The touch menu next to the finger needs an engine change
 
-- **Status:** deferred
+- **Status:** implemented on 2026-12-19 in engine build `0b096cf6d383` (patch `0004`), not yet the default engine; iPad test pending
 - **Date:** 2026-12-13
 
 ## Context
@@ -17,3 +17,10 @@ In the engine it is a small change, deferred until engine builds are set up (see
 - Place the menu next to the finger, so the finger does not cover it.
 - Keep it inside the screen edges.
 - Make the buttons larger than 32 px.
+
+## Implementation (2026-12-19)
+
+- The menu is a column of 48 px buttons, 28 px right of the tapped spot (left of it where the viewport ends), centred on it across and kept inside the viewport. Order as before: Do at the bottom, X at the top. It moves along when another spot is tapped in the same mode.
+- A finger that lands beside the menu clears the cursor pin first (`TacticalViewPortTouchCallback`), so a tap on another merc selects that merc. This was the second candidate in [No engine changes yet](2026-12-13-no-engine-changes-yet.md); the [two-finger tap](2026-12-14-two-finger-tap-closes-touch-menu.md) stays as a way to close the menu.
+- The engine reports the menu's rect in the [game state](2026-12-19-game-state-to-javascript.md); controls.js passes touches on it straight to the engine. With the prebuilt engine it keeps the bottom-right corner.
+- Tests: the menu opens beside the finger and X closes it; a tap on another merc while it is up selects that merc. Screenshot: `screenshots/touch-menu-at-finger.png` (not in git).
