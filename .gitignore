@@ -89,3 +89,12 @@ tls-*.pem
 
 # Saved copies of walkthrough sources, for rating only (copyrighted, see decisions/)
 walkthrough/raw/
+
+# Engine build: toolchain, source checkout, build tree and logs (see engine/README.md)
+engine/toolchain/
+engine/src/
+engine/build/
+engine/logs/
+
+# Test output: results and reference frames (frames are game art, see tests/README.md)
+tests/out/

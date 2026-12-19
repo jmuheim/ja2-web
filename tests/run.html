@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ja2-web tests</title>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+     Regression tests for the web layer and its seams with the engine. Open through tests/serve.sh:
+     http://localhost:8797/tests/run.html?auto  - see tests/README.md for the parameters. -->
+<style>
+  :root { --bg:#14110e; --fg:#e8dcc4; --dim:#9c8f78; --ok:#7fb069; --bad:#e0603a; --line:#2c261f; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 -apple-system, system-ui, sans-serif; }
+  header { padding:12px 16px; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:16px; margin:0; }
+  #summary { color:var(--dim); }
+  button { background:#2c261f; color:var(--fg); border:1px solid #4a4034; border-radius:6px; padding:5px 12px; font:inherit; cursor:pointer; }
+  main { display:flex; gap:16px; padding:12px 16px; align-items:flex-start; flex-wrap:wrap; }
+  #list { flex:1 1 360px; min-width:0; }
+  #stage { flex:0 0 auto; }
+  .t { padding:4px 0; border-bottom:1px solid var(--line); }
+  .t b { font-weight:600; }
+  .t .st { display:inline-block; width:44px; font-weight:600; }
+  .pass .st { color:var(--ok); } .fail .st { color:var(--bad); } .run .st { color:var(--dim); } .skip .st { color:var(--dim); }
+  .t .ms { color:var(--dim); font-size:12px; }
+  .t ul { margin:2px 0 2px 44px; padding:0; list-style:none; color:var(--dim); font-size:12px; }
+  .t li.f { color:var(--bad); }
+  .sess { margin-top:10px; color:var(--dim); font-size:12px; text-transform:uppercase; letter-spacing:.05em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ja2-web tests</h1>
+  <span id="engine"></span>
+  <button id="start" type="button">Run</button>
+  <span id="summary"></span>
+</header>
+<main>
+  <div id="list"></div>
+  <div id="stage"></div>
+</main>
+<script>
+'use strict';
+// ?engine=<hash>  engine under test (default: the one index.html starts)
+// ?ref=<hash>     engine whose frames are the reference (default 657728f4e689, the prebuilt v1.0.4)
+// ?only=<regex>   run only tests whose "session: name" matches
+// ?auto           start at once
+// ?keep           leave the last session's game running, to look at it afterwards
+const Q = new URLSearchParams(location.search);
+const ENGINE = Q.get('engine') || '';
+const REF = Q.get('ref') || '657728f4e689';
+let ENGINE_ID = ENGINE;
+const ONLY = Q.get('only') ? new RegExp(Q.get('only'), 'i') : null;
+
+// --- registry ---------------------------------------------------------------------------------
+const SESSIONS = [];
+// session(name, opts, fn): opts are Game options (w, h, query, touch) or { game:false } for tests
+// without the engine; fn registers the session's tests with test(name, fn), run in order on one game.
+function session(name, opts, fn) {
+  const s = { name, opts, tests: [] };
+  SESSIONS.push(s);
+  fn((tname, tfn, topts) => s.tests.push(Object.assign({ name: tname, fn: tfn }, topts)));
+}
+</script>
+<script src="harness.js"></script>
+<script src="zip.js"></script>
+<script src="suite-engine.js"></script>
+<script src="suite-controls.js"></script>
+<script src="suite-guide.js"></script>
+<script>
+'use strict';
+const results = { engine: '', ref: REF, started: null, finished: null, userAgent: navigator.userAgent, tests: [] };
+const listEl = document.getElementById('list');
+
+function render(r) {
+  if (!r.el) { r.el = document.createElement('div'); r.el.className = 't'; listEl.appendChild(r.el); }
+  r.el.className = 't ' + r.status;
+  const items = r.notes.map((n) => '<li>' + esc(n) + '</li>').concat(r.failures.map((n) => '<li class="f">' + esc(n) + '</li>'));
+  r.el.innerHTML = '<span class="st">' + r.status + '</span><b>' + esc(r.name) + '</b> <span class="ms">' + (r.ms != null ? r.ms + ' ms' : '') + '</span>' +
+                   (items.length ? '<ul>' + items.join('') + '</ul>' : '');
+}
+function esc(s) { return String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+
+function context(r, game) {
+  const t = {
+    game,
+    note: (m) => { r.notes.push(String(m)); render(r); },
+    fail: (m) => { r.failures.push(String(m)); render(r); },
+    ok: (c, m) => { if (!c) t.fail(m || 'expected true'); return !!c; },
+    eq: (a, b, m) => { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) t.fail((m ? m + ': ' : '') + x + ' ≠ ' + y); return x === y; },
+    // The test makes the page reload on purpose (the game quits): the runner then instruments the new
+    // page instead of failing the test.
+    expectReload: () => { r.reloadExpected = true; },
+  };
+  return t;
+}
+
+async function defaultEngine() {
+  const html = await (await fetch('../index.html', { cache: 'no-store' })).text();
+  const m = html.match(/\|\|\s*"([0-9a-f]{12})"/);
+  return m ? m[1] : 'unknown';
+}
+
+async function run() {
+  document.getElementById('start').disabled = true;
+  ENGINE_ID = ENGINE || await defaultEngine();
+  results.engine = ENGINE_ID;
+  results.started = new Date().toISOString();
+  document.getElementById('engine').textContent = 'engine ' + ENGINE_ID + (ENGINE_ID === REF ? ' (reference)' : ', reference ' + REF);
+  for (const s of SESSIONS) {
+    const tests = s.tests.filter((t) => !ONLY || ONLY.test(s.name + ': ' + t.name));
+    if (!tests.length) continue;
+    const h = document.createElement('div'); h.className = 'sess'; h.textContent = s.name; listEl.appendChild(h);
+    let game = null, bootFailed = null;
+    if (s.opts.game !== false) {
+      game = window.__game = new Game(s.opts);
+      const r = { name: 'boot', session: s.name, status: 'run', notes: [], failures: [] };
+      results.tests.push(r); render(r);
+      const t0 = performance.now();
+      try { await game.boot(); r.notes.push('engine ' + ENGINE_ID + ', framebuffer ' + game.canvas.width + 'x' + game.canvas.height); }
+      catch (e) { r.failures.push(String(e && e.message || e)); bootFailed = e; }
+      r.ms = Math.round(performance.now() - t0);
+      r.status = r.failures.length ? 'fail' : 'pass';
+      render(r);
+    }
+    for (const tt of tests) {
+      const r = { name: tt.name, session: s.name, status: 'run', notes: [], failures: [] };
+      results.tests.push(r); render(r);
+      if (bootFailed) { r.status = 'skip'; r.notes.push('the game did not boot'); render(r); continue; }
+      const t0 = performance.now();
+      try { await Promise.race([tt.fn(context(r, game)), sleep(tt.timeout || 120000).then(() => { throw new Error('test timed out'); })]); }
+      catch (e) { r.failures.push('threw: ' + (e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e)); }
+      r.ms = Math.round(performance.now() - t0);
+      if (game && !game.alive()) {
+        if (!r.reloadExpected) r.failures.push('the game page reloaded during this test (the game quit or crashed)');
+        try { await game.recover(); r.notes.push('instrumented the reloaded page, back on the main menu'); }
+        catch (e) { r.failures.push('could not recover: ' + e.message); bootFailed = e; }
+      }
+      if (game && game.errors.length) { r.notes.push('engine page errors so far: ' + game.errors.slice(-3).join(' | ')); }
+      r.status = r.failures.length ? 'fail' : 'pass';
+      render(r);
+    }
+    if (game && !(Q.has('keep') && s === SESSIONS.filter((x) => x.tests.some((t) => !ONLY || ONLY.test(x.name + ': ' + t.name))).pop())) game.destroy();
+    await sleep(1500);   // let the old engine's memory go before the next boots
+  }
+  results.finished = new Date().toISOString();
+  const pass = results.tests.filter((r) => r.status === 'pass').length, fail = results.tests.filter((r) => r.status === 'fail').length,
+        skip = results.tests.filter((r) => r.status === 'skip').length;
+  results.summary = { pass, fail, skip };
+  document.getElementById('summary').textContent = pass + ' passed, ' + fail + ' failed' + (skip ? ', ' + skip + ' skipped' : '');
+  const out = JSON.stringify(results, (k, v) => k === 'el' ? undefined : v, 2);
+  const stamp = results.started.replace(/[:.]/g, '-');
+  try {
+    await putFile('results/' + ENGINE_ID + '-' + stamp + '.json', new Blob([out]));
+    await putFile('results/latest.json', new Blob([out]));
+  } catch (e) { document.getElementById('summary').textContent += ' (results not stored: ' + e.message + ')'; }
+  window.__testResults = JSON.parse(out);
+  document.title = (fail ? 'FAIL ' : 'PASS ') + 'ja2-web tests';
+  document.getElementById('start').disabled = false;
+}
+document.getElementById('start').onclick = () => { listEl.textContent = ''; results.tests = []; run(); };
+if (Q.has('auto')) run();
+</script>
+</body>
+</html>

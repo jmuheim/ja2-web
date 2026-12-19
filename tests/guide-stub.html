@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>guide.js stub</title>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+     guide.js without the engine, for tests/suite-guide.js: the page's window.__ja2* flags and an FS
+     whose open() the guide wraps, so a test can "load" a map with FS.open('/game/maps/b13.dat').
+     The guide's state in localStorage starts empty. Keys that reach the page are counted in
+     window.gameKeys, as the game would get them. -->
+<style> html, body { margin:0; background:#000; } </style>
+</head>
+<body>
+<canvas id="canvas" width="1024" height="768" style="display:block;width:1024px;height:768px"></canvas>
+<script>
+'use strict';
+try { localStorage.removeItem('ja2_guide'); localStorage.removeItem('ja2_guide_map'); } catch (e) {}
+window.__ja2Screen = 5;                 // GAME_SCREEN
+window.__ja2Booted = true;
+window.FS = { open: function(path, flags){ return { path: path, flags: typeof flags === 'number' ? flags : (flags === 'r' ? 0 : 1), node: {} }; } };
+window.gameKeys = 0;
+window.addEventListener('keydown', function(){ window.gameKeys++; });
+</script>
+<script src="../guide.js"></script>
+<script>
+window.__ja2Guide.watchMaps();
+window.__ja2Guide.update();
+window.ready = true;
+</script>
+</body>
+</html>

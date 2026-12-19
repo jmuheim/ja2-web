@@ -42,10 +42,16 @@ TLS_KEY = os.environ.get('TLS_KEY', 'tls-key.pem')
 # Savegame backup for the hosted setup (e.g. an iPad over Tailscale): index.html pulls saves that are
 # newer here at boot and pushes the ones it changed. Newest wins and nothing is ever deleted: an
 # overwritten save moves to history/ (last SAVE_HISTORY copies per name are kept).
-SAVE_DIR = 'ja2-saves-backup'
+SAVE_DIR = os.environ.get('SAVE_DIR', 'ja2-saves-backup')
 SAVE_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9 ._-]{0,120}$')
 SAVE_MAX = 32 * 1024 * 1024
 SAVE_HISTORY = 20
+
+# Test runs (tests/serve.sh): tests/run.html stores its results and reference frames here with PUT.
+# Off unless set, and only from this machine.
+TEST_OUT = os.environ.get('TEST_OUT', '')
+TEST_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,80}(/[A-Za-z0-9][A-Za-z0-9._-]{0,80}){0,3}$')
+TEST_MAX = 64 * 1024 * 1024
 
 class H(http.server.SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
@@ -148,9 +154,25 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self._proxy_api()
         self.send_error(501)
 
+    def _test_out(self):
+        name = urllib.parse.unquote(self.path.split('?', 1)[0][len('/tests/out/'):])
+        if self.client_address[0] not in ('127.0.0.1', '::1') or not TEST_NAME.match(name):
+            return self.send_error(403)
+        length = int(self.headers.get('Content-Length') or -1)
+        if length < 0 or length > TEST_MAX:
+            return self.send_error(413)
+        p = os.path.join(TEST_OUT, name)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p + '.tmp', 'wb') as f:
+            f.write(self.rfile.read(length))
+        os.replace(p + '.tmp', p)
+        return self._send_json(200, {'stored': name})
+
     def do_PUT(self):
         if self.path.startswith('/ja2-saves/'):
             return self._saves()
+        if TEST_OUT and self.path.startswith('/tests/out/'):
+            return self._test_out()
         if CLOUD_API and self.path.startswith('/api/'):
             return self._proxy_api()
         self.send_error(501)

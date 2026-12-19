@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>controls.js stub</title>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+     controls.js without the engine, for tests/suite-controls.js: a canvas the size of a 1024×768
+     framebuffer at 1 CSS px per px, the page's window.__ja2* flags, and a Module whose
+     _ja2_pump_frame is pumped like the page does (the map scroller hooks into it). Everything that
+     reaches the canvas - what SDL would get - is recorded in window.events.
+     ?mouse: a desktop without touch. -->
+<style>
+  html, body { margin:0; background:#000; overflow:hidden; }
+  canvas { display:block; width:1024px; height:768px; }
+</style>
+</head>
+<body>
+<canvas id="canvas" width="1024" height="768"></canvas>
+<script>
+'use strict';
+if (!/[?&]mouse\b/.test(location.search)) Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5, configurable: true });
+window.__ja2Screen = 5;                 // GAME_SCREEN
+window.__ja2Booted = true;
+window.__ja2Toast = function(){};
+window.pumped = 0;
+window.Module = { _ja2_pump_frame: function(){ window.pumped++; } };
+setInterval(function(){ window.Module._ja2_pump_frame(); }, 7);   // ~144 Hz like the page's pump
+window.events = [];
+var canvas = document.getElementById('canvas'), t0 = performance.now();
+['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mousemove', 'mouseup', 'keydown', 'keyup', 'keypress'].forEach(function(type){
+  canvas.addEventListener(type, function(e){
+    var p = e.changedTouches && e.changedTouches[0];
+    window.events.push({ type: type, t: Math.round(performance.now() - t0),
+      x: p ? p.clientX : e.clientX, y: p ? p.clientY : e.clientY, buttons: e.buttons, key: e.key, charCode: e.charCode,
+      touches: e.touches ? e.touches.length : undefined });
+  });
+});
+fetch('../controls.js', { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(text){
+  (0, eval)(text + '\n//# sourceURL=controls.js');
+  window.ready = true;
+});
+</script>
+</body>
+</html>

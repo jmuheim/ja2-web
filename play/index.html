@@ -1899,7 +1899,9 @@ var logView = (function(){
 // moves ja2.{js,wasm,data} into e/<hash>/, so every build's engine files live at a UNIQUE path.
 // Cloudflare therefore can NEVER serve a mismatched mix of two builds' files (a mismatched loader/wasm
 // pair calls unlinked function pointers → "null function" at boot). Unstamped (local/git) → flat paths.
-var __ENGINE_VER = "657728f4e689";
+// ?engine=<hash> starts another build from e/<hash>/ (engine/build.sh), e.g. to test it before
+// switching. Not remembered.
+var __ENGINE_VER = (location.search.match(/[?&]engine=([0-9a-f]{12})\b/) || [])[1] || "657728f4e689";
 var __ENGINE_DIR = (__ENGINE_VER.charAt(0) === "_") ? "" : ("e/" + __ENGINE_VER + "/");
 var Module = {
   // ja2.wasm, ja2.data AND the pthread-worker ja2.js resolve through locateFile → versioned dir.

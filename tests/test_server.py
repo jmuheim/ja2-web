@@ -1,0 +1,117 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Tests for server.py: headers for crossOriginIsolated and caching, Range requests, the savegame
+# backup (/ja2-saves/) and the test output (/tests/out/). Runs a copy of server.py in a temporary
+# folder on a free port, so nothing here touches ja2-saves-backup/.
+#
+#   python3 -m unittest tests/test_server.py      (from the repository)
+import json, os, shutil, socket, subprocess, sys, tempfile, time, unittest, urllib.error, urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SERVER = os.path.join(os.path.dirname(HERE), 'server.py')
+
+
+def free_port():
+    s = socket.socket()
+    s.bind(('127.0.0.1', 0))
+    p = s.getsockname()[1]
+    s.close()
+    return p
+
+
+class ServerTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.mkdtemp(prefix='ja2-server-test-')
+        shutil.copy(SERVER, cls.dir)
+        os.makedirs(os.path.join(cls.dir, 'e', 'abcdef123456'))
+        for name, data in {'index.html': b'<!doctype html>game', 'launcher.html': b'<!doctype html>chooser',
+                           'controls.js': b'// js', 'e/abcdef123456/ja2.wasm': b'\0asm' + bytes(range(256)) * 40}.items():
+            with open(os.path.join(cls.dir, name), 'wb') as f:
+                f.write(data)
+        cls.port = free_port()
+        env = dict(os.environ, PORT=str(cls.port), TLS_CERT='/nonexistent', SAVE_DIR='saves', TEST_OUT='tests/out')
+        env.pop('OPENMW_LAUNCHER', None)
+        cls.proc = subprocess.Popen([sys.executable, 'server.py'], cwd=cls.dir, env=env,
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(100):
+            try:
+                socket.create_connection(('127.0.0.1', cls.port), 0.2).close()
+                break
+            except OSError:
+                time.sleep(0.05)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.proc.terminate()
+        cls.proc.wait(5)
+        shutil.rmtree(cls.dir, ignore_errors=True)
+
+    def req(self, path, method='GET', data=None, headers=None):
+        r = urllib.request.Request('http://127.0.0.1:%d%s' % (self.port, path), data=data, method=method, headers=headers or {})
+        try:
+            with urllib.request.urlopen(r, timeout=5) as res:
+                return res.status, dict(res.headers), res.read()
+        except urllib.error.HTTPError as e:
+            with e:
+                return e.code, dict(e.headers), e.read()
+
+    def test_cross_origin_isolation_headers(self):
+        st, h, _ = self.req('/index.html')
+        self.assertEqual(st, 200)
+        self.assertEqual(h.get('Cross-Origin-Opener-Policy'), 'same-origin')
+        self.assertEqual(h.get('Cross-Origin-Embedder-Policy'), 'require-corp')
+        self.assertEqual(h.get('Cross-Origin-Resource-Policy'), 'cross-origin')
+
+    def test_cache_control(self):
+        self.assertEqual(self.req('/index.html')[1].get('Cache-Control'), 'no-store')
+        self.assertEqual(self.req('/controls.js')[1].get('Cache-Control'), 'no-cache')
+        self.assertIn('immutable', self.req('/e/abcdef123456/ja2.wasm')[1].get('Cache-Control'))
+        # A missing engine file must not be cached for a year.
+        self.assertNotIn('immutable', self.req('/e/abcdef123456/missing.wasm')[1].get('Cache-Control', ''))
+
+    def test_root_serves_the_launcher(self):
+        self.assertIn(b'chooser', self.req('/')[2])
+        self.assertIn(b'game', self.req('/index.html')[2])
+
+    def test_range_request(self):
+        st, h, body = self.req('/e/abcdef123456/ja2.wasm', headers={'Range': 'bytes=4-13'})
+        self.assertEqual(st, 206)
+        self.assertEqual(body, bytes(range(10)))
+        self.assertTrue(h.get('Content-Range', '').startswith('bytes 4-13/'))
+
+    def test_saves_backup(self):
+        st, _, body = self.req('/ja2-saves/')
+        self.assertEqual(st, 200)
+        self.assertEqual(json.loads(body), [])
+        # Store, list, read back.
+        st, _, body = self.req('/ja2-saves/A.sav', 'PUT', b'one', {'X-Mtime': '1000000'})
+        self.assertEqual((st, json.loads(body)), (200, {'stored': True}))
+        listing = json.loads(self.req('/ja2-saves/')[2])
+        self.assertEqual([(i['name'], i['size'], i['mtime']) for i in listing], [('A.sav', 3, 1000000)])
+        self.assertEqual(self.req('/ja2-saves/A.sav')[2], b'one')
+        # The same again: nothing stored. Older: refused, the newer copy stays.
+        self.assertEqual(json.loads(self.req('/ja2-saves/A.sav', 'PUT', b'one', {'X-Mtime': '1000000'})[2]), {'stored': False})
+        st, _, body = self.req('/ja2-saves/A.sav', 'PUT', b'old', {'X-Mtime': '999000'})
+        self.assertEqual(st, 409)
+        self.assertEqual(self.req('/ja2-saves/A.sav')[2], b'one')
+        # Newer: replaces it, the old one moves to history/.
+        self.assertEqual(self.req('/ja2-saves/A.sav', 'PUT', b'two', {'X-Mtime': '2000000'})[0], 200)
+        self.assertEqual(self.req('/ja2-saves/A.sav')[2], b'two')
+        hist = os.listdir(os.path.join(self.dir, 'saves', 'history'))
+        self.assertTrue(any(n.endswith('_A.sav') for n in hist), hist)
+
+    def test_saves_reject_bad_names(self):
+        self.assertEqual(self.req('/ja2-saves/..%2Fserver.py')[0], 400)
+        self.assertEqual(self.req('/ja2-saves/.hidden', 'PUT', b'x')[0], 400)
+        self.assertEqual(self.req('/ja2-saves/missing.sav')[0], 404)
+
+    def test_test_output(self):
+        st, _, body = self.req('/tests/out/results/x.json', 'PUT', b'{"a":1}')
+        self.assertEqual((st, json.loads(body)), (200, {'stored': 'results/x.json'}))
+        self.assertEqual(self.req('/tests/out/results/x.json')[2], b'{"a":1}')
+        self.assertEqual(self.req('/tests/out/../server.py', 'PUT', b'x')[0], 403)
+        self.assertEqual(self.req('/tests/out/.hidden', 'PUT', b'x')[0], 403)
+
+
+if __name__ == '__main__':
+    unittest.main()
