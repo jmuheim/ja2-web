@@ -19,7 +19,9 @@
 //             off screen)
 #include "WebState.h"
 
+#include "ContentManager.h"
 #include "Game_Clock.h"
+#include "GameInstance.h"
 #include "GameScreen.h"
 #include "GameSettings.h"
 #include "Handle_UI.h"
@@ -29,14 +31,20 @@
 #include "Map_Information.h"
 #include "Map_Screen_Interface_Bottom.h"
 #include "Map_Screen_Interface_Map.h"
+#include "MercProfile.h"
 #include "Options_Screen.h"
 #include "Overhead.h"
 #include "PreBattle_Interface.h"
+#include "QuestText.h"
+#include "Quests.h"
 #include "RenderWorld.h"
 #include "SaveLoadScreen.h"
 #include "ScreenIDs.h"
 #include "Soldier_Control.h"
+#include "Soldier_Profile.h"
 #include "StrategicMap.h"
+#include "StrategicMap_Secrets.h"
+#include "StrategicMapSecretModel.h"
 #include "Touch_UI.h"
 #include "UILayout.h"
 
@@ -191,6 +199,97 @@ std::string buildState()
 	return j;
 }
 
+const char* profileKind(MercProfile const& m)
+{
+	if (m.isAIMMerc())  return "aim";
+	if (m.isMERCMerc()) return "merc";
+	if (m.isIMPMerc())  return "imp";
+	if (m.isRPC())      return "rpc";
+	if (m.isNPC())      return "npc";
+	return "";
+}
+
+void sector(std::string& out, SGPSector const& s)
+{
+	if (!s.IsValid()) { out += "null"; return; }
+	str(out, s.AsShortString().c_str());
+	out += ",\"level\":";
+	num(out, s.z);
+}
+
+std::string buildWorld()
+{
+	std::string j = "{\"minute\":";
+	num(j, GetWorldTotalMin());
+
+	j += ",\"people\":[";
+	bool first = true;
+	for (MercProfile const* const m : GCM->listMercProfiles())
+	{
+		if (m->isVehicle()) continue;
+		char const* const kind = profileKind(*m);
+		if (!*kind) continue;
+		MERCPROFILESTRUCT const& p = m->getStruct();
+		if (p.zNickname.empty()) continue;
+		// On the player's team the soldier knows where it is; the profile's sector is where the
+		// strategic layer last put the person.
+		SOLDIERTYPE const* const s = FindSoldierByProfileIDOnPlayerTeam(m->getID());
+		if (!first) j += ',';
+		first = false;
+		j += "{\"id\":"; num(j, m->getID());
+		j += ",\"name\":"; str(j, p.zNickname.c_str());
+		j += ",\"full\":"; str(j, p.zName.c_str());
+		j += ",\"kind\":"; str(j, kind);
+		j += ",\"sector\":"; sector(j, s ? s->sSector : p.sSector);
+		j += ",\"team\":"; j += s ? "true" : "false";
+		j += ",\"dead\":"; j += p.bMercStatus == MERC_IS_DEAD ? "true" : "false";
+		j += ",\"recruited\":"; j += (p.ubMiscFlags & PROFILE_MISC_FLAG_RECRUITED) ? "true" : "false";
+		j += ",\"escort\":"; j += (p.ubMiscFlags & PROFILE_MISC_FLAG_EPCACTIVE) ? "true" : "false";
+		j += ",\"angry\":"; j += (p.ubMiscFlags3 & PROFILE_MISC_FLAG3_NPC_PISSED_OFF) ? "true" : "false";
+		j += ",\"left\":"; j += (p.ubMiscFlags2 & PROFILE_MISC_FLAG2_LEFT_COUNTRY) ? "true" : "false";
+		j += ",\"away\":"; j += (p.ubMiscFlags2 & PROFILE_MISC_FLAG2_DONT_ADD_TO_SECTOR) ? "true" : "false";
+		j += '}';
+	}
+
+	j += "],\"quests\":[";
+	for (int i = 0; i < MAX_QUESTS; ++i)
+	{
+		if (i) j += ',';
+		j += "{\"id\":"; num(j, i);
+		j += ",\"name\":"; str(j, QuestDescText[i].c_str());
+		j += ",\"state\":"; num(j, gubQuest[i]);
+		j += '}';
+	}
+
+	j += "],\"secrets\":[";
+	first = true;
+	for (StrategicMapSecretModel const* const s : GCM->getMapSecrets())
+	{
+		if (!first) j += ',';
+		first = false;
+		j += "{\"sector\":"; str(j, SGPSector((UINT32)s->sectorID).AsShortString().c_str());
+		j += ",\"sam\":"; j += s->isSAMSite ? "true" : "false";
+		j += ",\"found\":"; j += IsSecretFoundAt(s->sectorID) ? "true" : "false";
+		j += '}';
+	}
+	j += "]}";
+	return j;
+}
+
+}
+
+// For the guide's live game data (decisions/2026-12-19-god-mode-guide-from-engine-data-idea.md):
+// where every person is, the quests, the secret places. Larger than the game state and only needed
+// when the guide shows it, so built on demand. Puts the JSON into window.__ja2World and returns 1,
+// or 0 when no game is running. Reads only.
+extern "C" EMSCRIPTEN_KEEPALIVE int ja2_world_report()
+{
+	if (guiCurrentScreen != GAME_SCREEN && guiCurrentScreen != MAP_SCREEN && guiCurrentScreen != LAPTOP_SCREEN &&
+		guiCurrentScreen != SHOPKEEPER_SCREEN && guiCurrentScreen != AUTORESOLVE_SCREEN &&
+		guiCurrentScreen != MSG_BOX_SCREEN) return 0;
+	std::string const w = buildWorld();
+	EM_ASM({ window.__ja2World = UTF8ToString($0); }, w.c_str());
+	return 1;
 }
 
 // For buttons on the page: a quick save or load, as with Alt+S and Alt+L. Returns 1 when it is
