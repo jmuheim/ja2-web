@@ -9,6 +9,7 @@ This is the ja2-web v1.0.4 release (JA2 Stracciatella as WebAssembly) with an ad
 - **Knowledge:** project knowledge belongs in this repository, not in Claude's memory.
 - **Git:** work on branch `ipad`. Commit only when the user says "commit". Never push. Never commit game data or savegames.
 - **Engine:** `e/657728f4e689/` is the prebuilt v1.0.4 build. Engine changes are patches on the ja2-web source in `engine/patches/`, built with `engine/build.sh` into `e/<hash>/`, see [engine/README.md](engine/README.md). `index.html` starts the build named in `__ENGINE_VER`; `?engine=<hash>` tries another one. Everything else goes into `index.html`, `controls.js`, `guide.js`, `data-worker.js`, `sw.js`, `server.py` and `manifest.webmanifest`.
+- **Shell commands:** keep them simple, one command per call, no long `&&` chains: they get through the sandbox's review without asking the user (user, 2026-12-19).
 - **Screenshots:** show every visible change with screenshots. Save them in `screenshots/` (ignored by git) under a descriptive name and link each one in the reply as a clickable Markdown link, e.g. `[side-panel-team.png](screenshots/side-panel-team.png)`.
 
 ## Running and testing
