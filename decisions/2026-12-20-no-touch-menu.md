@@ -26,6 +26,7 @@ The grey menu beside the finger is gone for moves and actions (Do, Run, Item, X)
 
 ## Seen on the iPad
 
+- Works well (user, 2026-12-20): opening a door, talking to someone and opening a crate, each with the double tap (the second tap on the same tile).
 - After a two-finger tap stops the walking mercs, the next double tap makes them walk and only the one after it makes them run; they then keep running until the next stop. Not planned, but the user finds it sensible, so it stays (the Escape resets the run flag, the double click sets it again).
 
 ## Not covered yet

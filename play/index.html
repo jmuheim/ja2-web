@@ -761,6 +761,9 @@ window.__ja2Zoom = {
     zoomed();
     return [dx + (zoom.ox - ox) * S, dy + (zoom.oy - oy) * S];
   },
+  // The zoom and what is shown, to put back later (controls.js zooms out while someone speaks).
+  get: function(){ return { z: zoom.z, ox: zoom.ox, oy: zoom.oy }; },
+  set: function(z, ox, oy){ zoom.z = z; zoom.ox = ox; zoom.oy = oy; clampZoom(); zoomed(); },
   reset: function(){ if (zoom.z === 1) return; zoom.z = 1; clampZoom(); zoomed(); }
 };
 // Lay out anew and tell the page's overlays (the guide's item marks): a 'ja2view' event on window.
@@ -2167,7 +2170,7 @@ var logView = (function(){
 // pair calls unlinked function pointers → "null function" at boot). Unstamped (local/git) → flat paths.
 // The default is our own build (engine/README.md); ?engine=<hash> starts another one from e/<hash>/,
 // e.g. to test it before switching. Not remembered.
-var __ENGINE_VER = (location.search.match(/[?&]engine=([0-9a-f]{12})\b/) || [])[1] || "aaf9554457b7";
+var __ENGINE_VER = (location.search.match(/[?&]engine=([0-9a-f]{12})\b/) || [])[1] || "bce0c05f4ff2";
 var __ENGINE_DIR = (__ENGINE_VER.charAt(0) === "_") ? "" : ("e/" + __ENGINE_VER + "/");
 // The engine's memory, made here instead of in ja2.js. The build asks for 512 MB that may grow to 4 GB,
 // and shared memory cannot move, so WebKit reserves the whole maximum up front. On the iPad that

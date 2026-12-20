@@ -621,9 +621,12 @@
     box.id = 'ja2-zoom'; box.hidden = true; box.title = 'Zoom';
     box.innerHTML = '<div class="rail"><div class="fill"></div></div><div class="knob"></div>';
     var fill = box.querySelector('.fill'), knob = box.querySelector('.knob'), glide = 0, drag = null;
+    var talking = false, saved = null, touched = false;     // zoomed out while someone speaks: what to put back
     function Z(){ return window.__ja2Zoom; }
-    function stop(){ if (glide){ cancelAnimationFrame(glide); glide = 0; } }
-    cleanups.push(stop);
+    function stopGlide(){ if (glide){ cancelAnimationFrame(glide); glide = 0; } }
+    // The fingers (the slider, two fingers moving the view) take over: nothing is put back after a speech.
+    function stop(){ stopGlide(); touched = true; }
+    cleanups.push(stopGlide);
     // Zoom to z around the middle of the battlefield as shown.
     function setLevel(z){
       var zm = Z(), v = window.__ja2View;
@@ -635,7 +638,7 @@
     function glideTo(zt){
       var zm = Z();
       if (!zm) return;
-      stop();
+      stopGlide();
       var z0 = zm.level(), t0 = performance.now();
       (function frame(now){
         if (dead) return;
@@ -644,11 +647,39 @@
         glide = k < 1 ? requestAnimationFrame(frame) : 0;
       })(t0);
     }
+    // Glide the zoom and what is shown to t = {z, ox, oy}.
+    function glideView(t){
+      var zm = Z();
+      if (!zm) return;
+      stopGlide();
+      var a = zm.get(), t0 = performance.now();
+      (function frame(now){
+        if (dead) return;
+        var k = Math.min(1, ((now || performance.now()) - t0) / ZOOM_MS), e = 1 - Math.pow(1 - k, 3);
+        zm.set(a.z + (t.z - a.z) * e, a.ox + (t.ox - a.ox) * e, a.oy + (t.oy - a.oy) * e);
+        glide = k < 1 ? requestAnimationFrame(frame) : 0;
+      })(t0);
+    }
+    // The speech box and its subtitles are drawn at fixed places of the frame, which a zoomed view does not
+    // show: zoom out while the game state says someone talks (engine patch 0016), and back afterwards.
+    function speech(){
+      var st = window.__ja2GameState, now = !!(st && st.talking), zm = Z();
+      if (now === talking || !zm) return;
+      talking = now;
+      if (now){
+        saved = zm.level() > 1 ? zm.get() : null; touched = false;
+        if (saved) glideView({ z: 1, ox: 0, oy: 0 });
+      } else if (saved){
+        if (!touched) glideView(saved);
+        saved = null;
+      }
+    }
     function levelAt(clientY){
       var r = box.getBoundingClientRect(), f = 1 - (clientY - r.top - PAD) / Math.max(1, r.height - 2 * PAD);
       return 1 + (ZOOM_MAX - 1) * Math.max(0, Math.min(1, f));
     }
     function update(){
+      speech();
       var zm = Z(), v = window.__ja2View;
       var show = !!canvas && window.__ja2Booted && window.__ja2Screen === GAME_SCREEN && !!zm && !!v;
       box.hidden = !show;
@@ -661,12 +692,13 @@
       e.preventDefault(); e.stopPropagation();
       drag = e.pointerId;
       try { box.setPointerCapture(e.pointerId); } catch(err){}
+      touched = true;
       glideTo(levelAt(e.clientY));
     }
     function move(e){
       if (drag !== e.pointerId) return;
       e.preventDefault();
-      stop();
+      stopGlide();
       setLevel(levelAt(e.clientY));
     }
     function up(e){ if (drag === e.pointerId) drag = null; }
