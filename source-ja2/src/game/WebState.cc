@@ -29,7 +29,9 @@
 #include "GameScreen.h"
 #include "GameSettings.h"
 #include "Campaign_Types.h"
+#include "Dialogue_Control.h"
 #include "Handle_Items.h"
+#include "Interface_Dialogue.h"
 #include "Handle_UI.h"
 #include "Items.h"
 #include "ItemModel.h"
@@ -165,6 +167,8 @@ std::string buildState()
 	else j += "null";
 	j += ",\"touchTarget\":";
 	if (guiCurrentScreen == GAME_SCREEN && GetTacticalTouchUITarget(mode)) str(j, touchMode(mode)); else j += "null";
+	j += ",\"talking\":";
+	j += guiCurrentScreen == GAME_SCREEN && (DialogueActive() || gfInTalkPanel) ? "true" : "false";
 	j += ",\"assignMenu\":";
 	j += guiCurrentScreen == GAME_SCREEN && fShowAssignmentMenu ? "true" : "false";
 
