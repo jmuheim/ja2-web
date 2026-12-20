@@ -30,7 +30,7 @@ void MarkTacticalTouchUIDirty();
 void ArmTouchLongPress();
 bool HandleTouchLongPressUp();
 
-// A second tap on the tile of the first one: Do (in the shot mode Aim). The down is asked first; if it is
+// A second tap on the tile of the first one: Do (not for a shot, which has its menu). The down is asked first; if it is
 // a second tap the engine's own down handling is skipped, and the up does it.
 bool HandleTouchSecondTapDown();
 bool HandleTouchSecondTapUp();

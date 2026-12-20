@@ -63,15 +63,14 @@ class TacticalTouchUI {
 		TacticalTouchUIMode mode;
 		SGPPoint target;
 		std::vector<GUIButtonRef> buttons;
-		GridNo gridNo = NOWHERE; // the tile of the tap that brought it up: a second tap there is Do / Aim
+		GridNo gridNo = NOWHERE; // the tile of the tap that brought it up: a second tap there is Do
 
 		void rebuiltButtons();
 };
 
-// The menu's buttons (Do, Run, Item, X; Aim and Mode for a shot) are no longer shown: the gestures took
-// over (decisions/2026-12-20-no-touch-menu.md). The object stays: it keeps the tap's target and tile,
-// pins the cursor there, and says what a second tap there means.
-static bool const kTouchMenuButtons = false;
+// Only the shot menu (Do, Aim, Mode, X) still shows buttons: the gestures took over the rest
+// (decisions/2026-12-20-no-touch-menu.md). For a move or an action the object stays without buttons: it
+// keeps the tap's target and tile, pins the cursor there, and says what a second tap there means.
 
 TacticalTouchUI::TacticalTouchUI(TacticalTouchUIMode mode) {
 	this->mode = mode;
@@ -139,11 +138,11 @@ void TacticalTouchUI::rebuiltButtons() {
 		RemoveButton(button);
 	}
 	buttons.clear();
-	if (!kTouchMenuButtons) return;
+	if (mode != TacticalTouchUIMode::ConfirmShoot) return;
 	// A column beside the target: right of it, or left where the viewport ends; centred on it
-	// across, kept inside the viewport. Do at the bottom, X at the top, as before.
+	// across, kept inside the viewport. Do at the bottom, Mode at the top.
 	INT32 const size = TACTICAL_TOUCH_UI_BUTTON_SIZE;
-	INT32 const count = mode == TacticalTouchUIMode::ConfirmAction ? 3 : 4;
+	INT32 const count = 3;   // Do, Aim, Mode
 	INT32 const left = gViewportRegion.RegionTopLeftX, top = gViewportRegion.RegionTopLeftY;
 	INT32 const right = gViewportRegion.RegionBottomRightX, bottom = gViewportRegion.RegionBottomRightY;
 	INT32 bx = target.iX + TACTICAL_TOUCH_UI_GAP;
@@ -179,7 +178,7 @@ void TacticalTouchUI::rebuiltButtons() {
 		default:
 			break;
 	}
-	buttons.push_back(CreateTextButton("X", FONT12POINT1, FONT_BLACK, FONT_BLACK, x, y, TACTICAL_TOUCH_UI_BUTTON_SIZE, TACTICAL_TOUCH_UI_BUTTON_SIZE, MSYS_PRIORITY_HIGH, TacticalTouchUICancelCallback));
+	// No X: the two-finger tap closes it, and so does a tap anywhere else (it moves the target).
 }
 
 std::unique_ptr<TacticalTouchUI> gTacticalTouchUI = nullptr;
@@ -247,20 +246,17 @@ void RegisterViewPortPointerPosition(INT16 x, INT16 y) {
 //  • on another merc of ours: with a first aid kit in hand he is bandaged at once; otherwise his
 //    assignment menu opens, as with the right button held on him;
 //  • anywhere else the up is a plain tap (its touch menu comes up).
-// A second tap on the tile of the first one (the touch UI stands there): Do, or in the shot mode Aim; a
-// long press there fires. The first finger's down is read in HandleTouchSecondTapDown, which keeps the
+// A second tap on the tile of the first one (the touch UI stands there): Do. Not for a shot, which has its
+// menu. The first finger's down is read in HandleTouchSecondTapDown, which keeps the
 // engine's own down handling from changing the mode (it would hide the menu's target), and the up acts.
 static bool gSecondTap = false;
-static GridNo gSecondTapGrid = NOWHERE;                      // the tile and mode at the down: the frames in between
-static TacticalTouchUIMode gSecondTapMode = TacticalTouchUIMode::ConfirmMove;   // may move the touch UI's own
+static GridNo gSecondTapGrid = NOWHERE;                      // the tile at the down: the frames in between may move the touch UI's own
 
 bool HandleTouchSecondTapDown() {
 	gSecondTap = gUIFingersDown == 0 && gTacticalTouchUI && guiCurrentCursorGridNo != NOWHERE &&
+		gTacticalTouchUI->getMode() != TacticalTouchUIMode::ConfirmShoot &&   // a shot has its menu
 		gTacticalTouchUI->getGridNo() == guiCurrentCursorGridNo && GetSelectedMan() != NULL;
-	if (gSecondTap) {
-		gSecondTapGrid = guiCurrentCursorGridNo;
-		gSecondTapMode = gTacticalTouchUI->getMode();
-	}
+	if (gSecondTap) gSecondTapGrid = guiCurrentCursorGridNo;
 	return gSecondTap;
 }
 
@@ -270,11 +266,7 @@ bool HandleTouchSecondTapUp() {
 	if (!gTacticalTouchUI || gSecondTapGrid != guiCurrentCursorGridNo) return false;
 	SOLDIERTYPE* const sel = GetSelectedMan();
 	if (sel == NULL) return false;
-	if (gSecondTapMode == TacticalTouchUIMode::ConfirmShoot) {
-		HandleRightClickAdjustCursor(sel, guiCurrentCursorGridNo);          // Aim
-	} else {
-		TacticalTouchUIConfirmCallback(NULL, MSYS_CALLBACK_REASON_TFINGER_UP);   // Do
-	}
+	TacticalTouchUIConfirmCallback(NULL, MSYS_CALLBACK_REASON_TFINGER_UP);   // Do
 	return true;
 }
 
@@ -292,12 +284,6 @@ bool HandleTouchLongPressUp() {
 	if (gLongPress != LongPress::Armed) return false;
 	gLongPress = LongPress::None;
 	if (GetJA2Clock() - gLongPressTime > LONG_PRESS_TIMEOUT) return false;
-	if (gSecondTap && gTacticalTouchUI && gSecondTapMode == TacticalTouchUIMode::ConfirmShoot &&
-			gSecondTapGrid == guiCurrentCursorGridNo) {
-		gSecondTap = false;                                   // a long press on the shot's tile fires
-		TacticalTouchUIConfirmCallback(NULL, MSYS_CALLBACK_REASON_TFINGER_UP);
-		return true;
-	}
 	switch (gCurrentUIMode) {
 		case IDLE_MODE: case MOVE_MODE: case CONFIRM_MOVE_MODE: case ACTION_MODE: case CONFIRM_ACTION_MODE:
 		case HANDCURSOR_MODE: case LOOKCURSOR_MODE: case TALKCURSOR_MODE:
