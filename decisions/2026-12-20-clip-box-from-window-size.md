@@ -24,4 +24,4 @@ The canvas sits in `#wrap`, a clip box with `width:100vw; height:100vh; overflow
 ## Next
 
 - On the iPad: switch apps a few times during play; the picture stays whole.
-- `?diag` (sizes and events in a box, two repair buttons) stays for faults like this one.
+- `?diag` (sizes and events in a box, two repair buttons) stays for faults like this one. Since the user found it covering the game's controls, touches go through the box to the game except on its buttons, and "Hide" folds it to a row of buttons (`screenshots/diag-overlay-hidden.jpg`).

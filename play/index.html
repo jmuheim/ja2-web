@@ -2239,13 +2239,16 @@ Module.onGameReady = function(){
 // ?diag: sizes of the window, the canvas and its WebGL drawing buffer, and the events around them, in a
 // box at the top left, for finding display faults on the device (after an app switch the iPad showed
 // only the left half of the canvas). Two buttons try a repair: "Re-layer" takes the canvas out of the
-// page for a frame, "Buffer" reallocates its drawing buffer at the same size.
+// page for a frame, "Buffer" reallocates its drawing buffer at the same size. Touches go through the
+// box to the game, except on its buttons; "Hide" folds the text away.
 if (/[?&]diag\b/.test(location.search)) (function(){
   var box = document.createElement('div'), events = [];
-  box.style.cssText = 'position:fixed;top:4px;left:4px;z-index:100;max-width:46vw;padding:6px 8px;background:rgba(0,0,0,.75);' +
-    'color:#9f9;font:11px/1.35 ui-monospace,monospace;white-space:pre-wrap;pointer-events:auto';
+  box.style.cssText = 'position:fixed;top:4px;left:4px;z-index:100;max-width:46vw;padding:6px 8px;background:rgba(0,0,0,.6);' +
+    'color:#9f9;font:11px/1.35 ui-monospace,monospace;white-space:pre-wrap;pointer-events:none';
   var text = document.createElement('div'), bar = document.createElement('div');
-  bar.innerHTML = '<button type="button" data-act="layer">Re-layer</button> <button type="button" data-act="buffer">Buffer</button>';
+  bar.style.cssText = 'display:inline-block;pointer-events:auto';
+  bar.innerHTML = '<button type="button" data-act="layer">Re-layer</button> <button type="button" data-act="buffer">Buffer</button>' +
+    ' <button type="button" data-act="hide">Hide</button>';
   box.appendChild(text); box.appendChild(bar);
   function t(){ return new Date().toTimeString().slice(0, 8); }
   function size(){ return innerWidth + 'x' + innerHeight; }
@@ -2265,6 +2268,12 @@ if (/[?&]diag\b/.test(location.search)) (function(){
     var act = e.target.getAttribute('data-act'), c = Module.canvas;
     if (act === 'layer'){ c.style.display = 'none'; requestAnimationFrame(function(){ c.style.display = ''; ev('re-layered'); }); }
     if (act === 'buffer'){ var w = c.width; c.width = w; ev('buffer reallocated'); }
+    if (act === 'hide'){
+      var hidden = text.style.display !== 'none';
+      text.style.display = hidden ? 'none' : '';
+      box.style.background = hidden ? 'none' : 'rgba(0,0,0,.6)';
+      e.target.textContent = hidden ? 'Diag' : 'Hide';
+    }
   });
   var c = Module.canvas;
   c.addEventListener('webglcontextlost', function(){ ev('webglcontextlost'); });

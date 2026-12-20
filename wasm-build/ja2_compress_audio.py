@@ -13,6 +13,11 @@ half the target position, so every sound longer than the ring buffer (about 11 s
 jumps back. Its MP3 decoder seeks exactly and cheaply, for speech, sound effects
 and music alike.
 
+sounds.slf and ambient.slf stay WAV by default: they hold the sounds the game plays
+in a loop (the helicopter, machines, water). An MP3 decodes about 75 ms longer than
+its WAV (50 ms encoder delay at the start, padding at the end), and the engine's
+MP3 decoder plays both, so every loop had a gap.
+
 The input must be the original Data folder: entries that are not RIFF WAV (for
 example already compressed ones) are kept unchanged. The input folder is never
 modified: the result goes to a new folder. Files other than the chosen archives
@@ -39,7 +44,8 @@ HEADER_BYTES = 532
 ENTRY_BYTES = 280
 STATE_OK = 0
 
-DEFAULT_ARCHIVES = ["speech", "npc_speech", "battlesnds", "sounds", "ambient", "music"]
+# Not sounds and ambient: their loops need the exact length of a WAV (see above).
+DEFAULT_ARCHIVES = ["speech", "npc_speech", "battlesnds", "music"]
 SFX_ARCHIVES = {"sounds.slf", "battlesnds.slf", "ambient.slf"}
 
 
@@ -193,7 +199,7 @@ def main():
     ap.add_argument("--speech-quality", type=float, default=8,
                     help="LAME VBR quality for speech and other archives, 0 (best) .. 9 (default 8)")
     ap.add_argument("--sfx-quality", type=float, default=4,
-                    help="LAME VBR quality for sounds, battlesnds and ambient (default 4)")
+                    help="LAME VBR quality for battlesnds, and sounds and ambient if named in --archives (default 4)")
     ap.add_argument("--music-quality", type=float, default=2,
                     help="LAME VBR quality for music (default 2)")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4,
