@@ -53,11 +53,13 @@
 #include "StrategicMap_Secrets.h"
 #include "StrategicMapSecretModel.h"
 #include "Strategic_Movement.h"
+#include "Tactical_Save.h"
 #include "World_Items.h"
 #include "Touch_UI.h"
 #include "UILayout.h"
 
 #include <emscripten.h>
+#include <algorithm>
 #include <map>
 #include <string>
 
@@ -268,6 +270,35 @@ void sector(std::string& out, SGPSector const& s)
 	num(out, s.z);
 }
 
+// Items as they lie: the loaded sector's (gWorldItems) or another's from its temp file.
+void itemList(std::string& j, SGPSector const& sec, std::vector<WORLDITEM> const& items)
+{
+	j += "{\"sector\":"; sector(j, sec);
+	j += ",\"list\":[";
+	bool first = true;
+	for (WORLDITEM const& wi : items)
+	{
+		if (!wi.fExists || wi.o.usItem == NOTHING || wi.sGridNo == NOWHERE) continue;
+		if (!first) j += ',';
+		first = false;
+		j += "{\"name\":"; str(j, GCM->getItem(wi.o.usItem)->getName().c_str());
+		j += ",\"n\":"; num(j, wi.o.usItem == MONEY ? (long)wi.o.uiMoneyAmount : wi.o.ubNumberOfObjects);
+		j += ",\"money\":"; j += wi.o.usItem == MONEY ? "true" : "false";
+		j += ",\"vis\":"; num(j, wi.bVisible);
+		j += ",\"trap\":"; j += (wi.usFlags & WORLD_ITEM_ARMED_BOMB) ? "true" : "false";
+		j += ",\"grid\":"; num(j, wi.sGridNo);
+		j += ",\"roof\":"; j += wi.ubLevel ? "true" : "false";
+		j += '}';
+	}
+	j += "]}";
+}
+
+bool onGameScreens()
+{
+	return guiCurrentScreen == GAME_SCREEN || guiCurrentScreen == MAP_SCREEN || guiCurrentScreen == LAPTOP_SCREEN ||
+		guiCurrentScreen == SHOPKEEPER_SCREEN || guiCurrentScreen == AUTORESOLVE_SCREEN || guiCurrentScreen == MSG_BOX_SCREEN;
+}
+
 std::string buildWorld()
 {
 	std::string j = "{\"minute\":";
@@ -326,8 +357,30 @@ std::string buildWorld()
 
 	// Enemies: the garrison of each sector, the groups standing in it (on the road: between
 	// sectors, counted where they were last), creatures and bloodcats; underground the same.
-	// The story facts the game has stored (Quests.h), as the numbers of those that are true.
-	// Some facts are only worked out when the game asks (CheckFact); their stored values may be old.
+	// The story facts (Facts.h), as the numbers of those that are true. Most are stored as they
+	// happen. Others CheckFact() works out from other state when the game asks, and the array keeps
+	// whatever it found last time; those that do not depend on a conversation (who speaks, who stands
+	// near) are worked out afresh here. The array is put back afterwards, so the game sees no change.
+	static Fact const DERIVED[] = {
+		FACT_DIMITRI_DEAD, FACT_IRA_UNHIRED_AND_ALIVE, FACT_FATHER_DRUNK, FACT_MICKY_DRUNK, FACT_BRENDA_DEAD,
+		FACT_CARMEN_IN_C5, FACT_JOEY_IN_C5, FACT_JOEY_DEAD, FACT_JOEY_ALIVE, FACT_REBELS_HATE_PLAYER,
+		FACT_CARMEN_HAS_TEN_THOUSAND, FACT_SLAY_HIRED_AND_WORKED_FOR_48_HOURS, FACT_QUEEN_DEAD,
+		FACT_DYNAMO_IN_J9, FACT_DYNAMO_ALIVE, FACT_JOHN_AND_MARY_EPCS, FACT_MARY_ALIVE, FACT_JOHN_ALIVE,
+		FACT_MARY_DEAD, FACT_RECEIVING_INCOME_FROM_DCAC, FACT_PLAYER_BEEN_TO_K4, FACT_WARDEN_DEAD,
+		FACT_PLAYER_PAID_FOR_TWO_IN_BROTHEL, FACT_ELGIN_ALIVE, FACT_PLAYER_OWNS_2_TOWNS_INCLUDING_OMERTA,
+		FACT_PLAYER_OWNS_3_TOWNS_INCLUDING_OMERTA, FACT_PLAYER_OWNS_4_TOWNS_INCLUDING_OMERTA,
+		FACT_PLAYER_DOING_POORLY, FACT_PLAYER_DOING_WELL, FACT_PLAYER_DOING_VERY_WELL,
+		FACT_BLOODCAT_QUEST_STARTED_TWO_DAYS_AGO, FACT_TOP_AND_BOTTOM_LEVELS_CLEARED,
+		FACT_DONT_OWE_KINGPIN_MONEY, FACT_NO_CLUB_FIGHTING_ALLOWED, FACT_DOREEN_ALIVE, FACT_WALDO_ALIVE,
+		FACT_PERKO_ALIVE, FACT_TONY_ALIVE, FACT_VINCE_ALIVE, FACT_JENNY_ALIVE, FACT_ARNOLD_ALIVE,
+		FACT_I16_BLOODCATS_KILLED, FACT_PLAYER_SPOKE_TO_DRASSEN_MINER, FACT_PLAYER_SPOKE_TO_CAMBRIA_MINER,
+		FACT_PLAYER_SPOKE_TO_CHITZENA_MINER, FACT_PLAYER_SPOKE_TO_ALMA_MINER, FACT_PLAYER_SPOKE_TO_GRUMM_MINER,
+		FACT_WALKER_AT_BAR, FACT_SKYRIDER_IN_B15, FACT_SKYRIDER_IN_C16, FACT_SKYRIDER_IN_E14,
+		FACT_SKYRIDER_IN_D12, FACT_KINGPIN_IS_ENEMY, FACT_245,
+	};
+	UINT8 saved[NUM_FACTS];
+	std::copy(gubFact, gubFact + NUM_FACTS, saved);
+	for (Fact const f : DERIVED) CheckFact(f, NO_PROFILE);
 	j += "],\"facts\":[";
 	first = true;
 	for (int i = 0; i < NUM_FACTS; ++i)
@@ -337,6 +390,7 @@ std::string buildWorld()
 		first = false;
 		num(j, i);
 	}
+	std::copy(saved, saved + NUM_FACTS, gubFact);
 
 	j += "],\"enemies\":[";
 	first = true;
@@ -378,27 +432,7 @@ std::string buildWorld()
 	// Items in the loaded sector, with how they lie: seen by the player, not seen yet, in a
 	// container, buried, hidden; an armed bomb or mine is a trap.
 	j += "],\"items\":";
-	if (gfWorldLoaded && gWorldSector.IsValid())
-	{
-		j += "{\"sector\":"; sector(j, gWorldSector);
-		j += ",\"list\":[";
-		first = true;
-		CFOR_EACH_WORLD_ITEM(wi)
-		{
-			if (wi.o.usItem == NOTHING || wi.sGridNo == NOWHERE) continue;
-			if (!first) j += ',';
-			first = false;
-			j += "{\"name\":"; str(j, GCM->getItem(wi.o.usItem)->getName().c_str());
-			j += ",\"n\":"; num(j, wi.o.usItem == MONEY ? (long)wi.o.uiMoneyAmount : wi.o.ubNumberOfObjects);
-			j += ",\"money\":"; j += wi.o.usItem == MONEY ? "true" : "false";
-			j += ",\"vis\":"; num(j, wi.bVisible);
-			j += ",\"trap\":"; j += (wi.usFlags & WORLD_ITEM_ARMED_BOMB) ? "true" : "false";
-			j += ",\"grid\":"; num(j, wi.sGridNo);
-			j += ",\"roof\":"; j += wi.ubLevel ? "true" : "false";
-			j += '}';
-		}
-		j += "]}";
-	}
+	if (gfWorldLoaded && gWorldSector.IsValid()) itemList(j, gWorldSector, gWorldItems);
 	else j += "null";
 	j += '}';
 	return j;
@@ -420,11 +454,26 @@ extern "C" EMSCRIPTEN_KEEPALIVE void ja2_mark_items(int const on)
 
 extern "C" EMSCRIPTEN_KEEPALIVE int ja2_world_report()
 {
-	if (guiCurrentScreen != GAME_SCREEN && guiCurrentScreen != MAP_SCREEN && guiCurrentScreen != LAPTOP_SCREEN &&
-		guiCurrentScreen != SHOPKEEPER_SCREEN && guiCurrentScreen != AUTORESOLVE_SCREEN &&
-		guiCurrentScreen != MSG_BOX_SCREEN) return 0;
+	if (!onGameScreens()) return 0;
 	std::string const w = buildWorld();
 	EM_ASM({ window.__ja2World = UTF8ToString($0); }, w.c_str());
+	return 1;
+}
+
+// For the guide: the items of one sector (sector number 0-255 as in SGPSector, level 0-3), as they
+// lie, into window.__ja2Items. Returns 1, or 0 when the player has never been there: the game reads a
+// sector's items from its map only when it is first loaded, and decides then which of them exist.
+// The loaded sector comes from memory, the others from their temp files. Reads only.
+extern "C" EMSCRIPTEN_KEEPALIVE int ja2_sector_items(int const id, int const level)
+{
+	if (!onGameScreens() || id < 0 || id > 255 || level < 0 || level > 3) return 0;
+	SGPSector sec((UINT32)id);
+	sec.z = level;
+	std::string j;
+	if (gfWorldLoaded && sec == gWorldSector) itemList(j, sec, gWorldItems);
+	else if (GetSectorFlagStatus(sec, SF_ITEM_TEMP_FILE_EXISTS)) itemList(j, sec, LoadWorldItemsFromTempItemFile(sec));
+	else return 0;
+	EM_ASM({ window.__ja2Items = UTF8ToString($0); }, j.c_str());
 	return 1;
 }
 
