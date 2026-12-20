@@ -298,6 +298,16 @@ bool HandleTouchLongPressUp() {
 	bool const ours = gpItemPointer == NULL && tgt != NULL && guiUIFullTargetFlags & OWNED_MERC &&
 		guiUIFullTargetFlags & VISIBLE_MERC && !(guiUIFullTargetFlags & DEAD_MERC);
 	if (ours && tgt == sel) {
+		// A medic who bleeds and holds a first aid kit bandages himself (user, 2026-12-20); else the movement
+		// menu. The checks of a click in action mode say why not (no APs ...).
+		if (sel->bBleeding > 0 && sel->bMedical > 0 &&
+				GCM->getItem(sel->inv[HANDPOS].usItem)->getItemClass() == IC_MEDKIT) {
+			if (UIMouseOnValidAttackLocation(sel) && SelectedMercCanAffordAttack()) {
+				sel->sStartGridNo       = guiCurrentCursorGridNo;
+				guiPendingOverrideEvent = CA_MERC_SHOOT;
+			}
+			return true;
+		}
 		// As the right button held does (Real_Time_Input.cc, Turn_Based_Input.cc): the assignment menu
 		// closes, and the movement menu opens at the pointer.
 		fShowAssignmentMenu = FALSE;
