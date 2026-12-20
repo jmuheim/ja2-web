@@ -191,7 +191,7 @@ Nothing here was copied from the sources. Quiz and relationship tables are summa
 
 ## screen:shop
 - Every shopkeeper offers different prices and refills his cash each day. Items in shops are always there. — category: mechanic · level: 1 · sources: [P §3.12], [P §2.8] · agree: yes
-- Tony (San Mona, C5) gives the best prices for weapons and ammo; Keith (Cambria, G9) for everything else; Jake (Estoni, I6) for bloody knives, alcohol and canteens; Franz (Balime, L12) buys cheaply. — category: recommended · level: 2 · sources: [P §3.12] · agree: single source
+- Tony (San Mona, C5) offers the best deals on weapons and ammo; Keith (Cambria, G9) for everything else; Jake (Estoni, I6) for bloody knives, alcohol and canteens; Franz (Balime, L12) buys cheaply. — category: recommended · level: 2 · sources: [P §3.12] · agree: single source
 - Keith has about $1,500 per day to spend. Leave excess items in the sector and return next day. — category: recommended · level: 2 · sources: [P §3.12] · agree: single source
 - Tony sells guns and ammo (CAWS, G11 ammo, darts, bipods, mortars, grenade launchers) and also buys; his shop is at the back of a shop in San Mona. — category: loot · level: 2 · sources: [P §2.8.2], [P §2.8.1] · agree: yes
 - Devin (explosives dealer) turns up in the bars of Drassen and San Mona and only takes cash. — category: loot · level: 2 · sources: [P §2.8.2] · agree: single source

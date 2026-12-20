@@ -16,6 +16,8 @@ Checked on 2026-12-14:
 
 - Fork `Virtastic/ja2-web` on GitHub as **`jmuheim/ja2-web`**. A public fork is fine.
 - Port our work onto a branch `touch-devices-and-walkthrough` (first called `ipad`, renamed 2026-12-20), started from tag `v1.0.4`. Keep the history by replaying our commits with rewritten paths.
+- Keep **all commits** (user, 2026-12-20): one commit stays one commit, with its reasons in the message.
+- Rewrite the author and committer email to the user's **GitHub noreply address** (user, 2026-12-20). The personal address would be scraped from the public commits, and it stays in every clone and fork once pushed. The rewrite covers the commits and the `From:` headers of the engine patches. The address is `1814983+jmuheim@users.noreply.github.com` (from the user, 2026-12-20; it is meant to be public).
 - Wait until the current version has proven stable on the iPad.
 - A public site hosts no game data. Players import a ZIP of their own game in the browser, see [Import the player's own game ZIP in the browser](2026-12-16-import-own-game-zip-in-browser.md) (added 2026-12-16).
 
@@ -38,11 +40,13 @@ Small changes to the original files come with it:
 
 1. The user forks on GitHub and clones the fork outside this folder, e.g. to `~/Projects/ja2-web`. Claude's sandbox cannot reach GitHub with `gh`.
 2. In a Claude Code session opened in the clone: create the `touch-devices-and-walkthrough` branch from `v1.0.4`, replay the commits with rewritten paths, then apply the changes above.
-3. Add a script that assembles the bundle for the Mac from `play/` and the prebuilt v1.0.4 engine. As long as the engine is unchanged, no Docker build is needed. This folder then becomes plain output (data package, savegame backup), not a repository.
-4. The user pushes once everything checks out.
+3. Engine (changed 2026-12-20): the prebuilt v1.0.4 engine is gone and our own build is the default ([Own engine as default](2026-12-20-own-engine-as-default.md)). In the fork, engine patches 0001–0009 become ordinary commits on top of `v1.0.4` (`git am`, as `engine/setup-source.sh` does), and `engine/patches/` and the builds in `e/` are not carried over; `engine/build.sh` builds from the fork itself. Check that the build gives `459a8a0c854c` or differs only in embedded paths, then run the regression tests.
+4. This folder then becomes plain output (data package, savegame backup, TLS certificate), not a repository.
+5. The user pushes once everything checks out.
 
 ## Before pushing
 
-- **Author email:** all commits carry the user's personal email address, which becomes public with the push. Decide whether to rewrite it to the GitHub noreply address first.
+- **Author email:** rewritten to the noreply address, see the decision above. Check with `git log --format='%ae %ce' | sort -u` and `grep -r 'the personal address'` that the personal address is gone everywhere.
+- **Walkthrough texts:** spot check on 2026-12-20 for verbatim runs of 7 or more words between the sources in `walkthrough/raw/` and our notes, guide and `guide.json`: 78 runs, most of them short facts and name lists. Twelve sentences in the notes were too close to the source (`west.md`, `gamefaqs.md`, `manual.md`) and two tips in the guide (`guide/west.md` Tony, `guide/south.md` tank); all were reworded the same day and `guide.json` rebuilt. 44 runs of 7 to 10 words are left: name lists, game facts, button names and a few short manual phrases. The check only finds exact runs; reworded copies need a read. The sources with their own licences (the translated JAS guide, StrategyWiki) were not saved locally and are not covered.
 - **License:** keep `LICENSE` and `NOTICE`. Add a section to the README that this is a fork and how it differs from the original (GPL-3.0 asks for a notice of modifications).
 - **GitHub Actions:** the original's workflows run on Virtastic's self-hosted runner, and one deploys to their server. Workflows are disabled in forks by default; keep it that way.

@@ -13,7 +13,7 @@ sources: P §5.5; P §5.5.3
 ### sanmona-tony · loot
 1. Someone in town sells weapons, but not openly.
 2. Tony, the weapons dealer, works in the back room of Hans's shop in the large house in the middle of C5.
-3. Hans will not let you through while his customer Brenda is in the shop. Give her the video she wants (in a chest in a house on the east side of the map, or in the brothel) or get rid of her. Afterwards a friendly word to Hans lets you through each time. Tony is often away restocking; wait a day and check again. He has the best prices for weapons and ammo in the country, also rare calibres, mortars and grenade launchers.
+3. Hans will not let you through while his customer Brenda is in the shop. Give her the video she wants (in a chest in a house on the east side of the map, or in the brothel) or get rid of her. Afterwards a friendly word to Hans lets you through each time. Tony is often away restocking; wait a day and check again. His deals on weapons and ammo are the best in the country, and he stocks rare calibres, mortars and grenade launchers.
 disputed: How long Tony stays away: jaggedalliance.de suggests checking every two days; jas-guide says 1 to 15 days; ND (GameFAQs) says he leaves every few days.
 sources: P §5.5.1; DE walkthrough/c5; DE quests; JAS v1.12-ref/sectors; ND §6 Tony; BR §6 Tony
 

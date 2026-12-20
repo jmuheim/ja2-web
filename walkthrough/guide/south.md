@@ -284,7 +284,7 @@ sources: DE walkthrough/n3; JAS v1.12-ref/sectors; P §5.13; GS tip 30
 ### meduna-tanks · mechanic
 1. Ordinary bullets do nothing against tanks.
 2. A LAW or a mortar round usually destroys a tank.
-3. Spot the tank with a camouflaged merc at night and fire from a distance, then take cover: the shot gives you away. A strong charge (C4 is best) planted next to a tank under cover of smoke also works; ordinary grenades do it slowly.
+3. At night, let a camouflaged merc find the tank, shoot from far away and then take cover, because the shot reveals him. A strong charge (C4 is best) planted next to a tank under cover of smoke also works; ordinary grenades do it slowly.
 sources: P §5.13.1; DE walkthrough/n3; ND §8 tip 11
 
 ## N4 · Meduna SAM site

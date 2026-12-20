@@ -12,7 +12,7 @@ Source tags: [ND §section] (ND 2002), [BR §section] (BRobinson 1999). ND secti
 - Pacos and Fatima are the first people met; Fatima needs proof that Enrico sent you, then leads you to the rebel base. — category: essential · level: 2 · sources: [ND §6 Fatima] · status: new (agrees with guide omerta-letter)
 
 ## A10_B1
-- Ira joins as soon as you have met Miguel; she is a good trainer and an average medic, but useless as a shooter (use her as spotter or pack mule). — category: recruit · level: 2 · sources: [ND §6 Hirable NPCs], [BR §6 Hirable NPCs] · status: new (guide rebels-ira has only the trainer part)
+- Ira joins as soon as you have met Miguel; she trains well and heals about averagely, but she is no good with a gun (use her as spotter or pack mule). — category: recruit · level: 2 · sources: [ND §6 Hirable NPCs], [BR §6 Hirable NPCs] · status: new (guide rebels-ira has only the trainer part)
 - Dimitri joins free after the priest in Drassen has arranged food; ND rates him a decent mechanic (good once dexterity is trained), a very good thrower, who sometimes forgets orders. — category: recruit · level: 2 · sources: [ND §6 Hirable NPCs], [BR §6 Hirable NPCs] · status: new
 - Carlos (average trainer, strong thrower, poor shot) and Miguel (top militia trainer, strong leader, good shot) join once you hold five towns: Drassen, Chitzena, Cambria, Grumm and Alma. — category: recruit · level: 2 · sources: [ND §6 Hirable NPCs], [BR §6 Hirable NPCs] · status: new (settles part of a dispute, see below)
 
@@ -66,7 +66,7 @@ Source tags: [ND §section] (ND 2002), [BR §section] (BRobinson 1999). ND secti
 - Fights take place every second night (ND says from about 20:00); after a fight leave the sector for two days before you can fight again. Max bet $5,000; a skilled merc earns about $15,000 per run. — category: subquest · level: 2 · flags: time-limited · sources: [ND §6 Darren], [ND §4 Funds] · status: contradicts sanmona-fights on hours (guide says 18:00 to 23:00)
 - Early-patch bugs: the opponent sometimes shoots mid-fight; or the fight does not start and the bet is lost if you leave the ring (perhaps caused by killing earlier opponents). Using any weapon loses the bet and turns the crowd on you. — category: warning · level: 2 · flags: version-dependent · sources: [ND §9 bug 1], [ND §6 Darren] · status: new
 - Kingpin pays $20,000 for the chalice. You may sell it to him, kill him and the guards, and take it back for Yanni; this ends the fights. — category: subquest · level: 3 · sources: [ND §6 Kingpin] · status: agrees with sanmona-kingpin
-- Secret: if you reach his house without a fight and drop a mustard gas grenade next to him (not on him), nobody turns hostile and the gas kills him. You can then take everything, including the buried money. ND calls it a bug. — category: secret · level: 3 · sources: [ND §6 Kingpin], [BR §6 Kingpin] · status: new
+- Secret: if you reach his house without a fight and throw a mustard gas grenade down beside him (not on him), nobody turns hostile and the gas kills him. You can then take everything, including the buried money. ND calls it a bug. — category: secret · level: 3 · sources: [ND §6 Kingpin], [BR §6 Kingpin] · status: new
 - You reach Kingpin either by winning three fights in a row or through the back door. — category: subquest · level: 2 · sources: [ND §6 Kingpin] · status: agrees with sanmona-fights
 
 ## D4
@@ -74,7 +74,7 @@ Source tags: [ND §section] (ND 2002), [BR §section] (BRobinson 1999). ND secti
 
 ## F8
 - Cambria hospital: doctors Steve and Vince treat for a fee, cheaper or free as loyalty rises. They refuse any treatment if you opened the medical crates in the hospital storehouse. — category: essential · level: 2 · sources: [ND §6 Steve and Vince] · status: agrees with cambria-hospital-warehouse
-- Vince costs $500 a day; needs about 100 percent Cambria loyalty (Joey home) and an untouched storehouse. He is the best doctor and a good trainer but cannot fight. — category: recruit · level: 2 · sources: [ND §6 Hirable NPCs], [ND §6 Martha and Joey] · status: new (settles part of a dispute)
+- Vince costs $500 a day; needs about 100 percent Cambria loyalty (Joey home) and an untouched storehouse. He is the top doctor and also trains well, but cannot fight. — category: recruit · level: 2 · sources: [ND §6 Hirable NPCs], [ND §6 Martha and Joey] · status: new (settles part of a dispute)
 
 ## G8
 - Martha lives in the western part of G8; bringing Joey home pushes Cambria's loyalty to the top, which brings free hospital treatment and a recruitable doctor. — category: subquest · level: 2 · sources: [ND §6 Martha and Joey] · status: agrees with cambria-martha
@@ -138,7 +138,7 @@ Source tags: [ND §section] (ND 2002), [BR §section] (BRobinson 1999). ND secti
 - Ernest sits in a small locked room on the left side of the vault; he opens the armory for about $20,000 or after repeated threats, and you can knock him out to get the money back. — category: loot · level: 3 · sources: [ND §6 Ernest] · status: agrees with orta-rocket-rifles
 
 ## J9
-- Brewster's house is in the lower right corner of the compound. He gives the office key and tells you when to catch the warden. Of the two red buttons in her office, the left is the alarm and the right releases tear gas. Wear masks first. — category: secret · level: 3 · sources: [ND §6 Brewster] · status: new (left and right detail; supports Patusco on Brewster)
+- Brewster's house stands in the compound's south-east corner. He gives the office key and tells you when to catch the warden. Of the two red buttons in her office, the left is the alarm and the right releases tear gas. Wear masks first. — category: secret · level: 3 · sources: [ND §6 Brewster] · status: new (left and right detail; supports Patusco on Brewster)
 - ND says the warden is hostile on sight and cannot be talked to. — category: warning · level: 2 · sources: [ND §6 Warden] · status: new
 - Mercs captured early are held in Alma's prison (I13) until Alma is yours; later in Tixa or N7. — category: warning · level: 2 · sources: [ND §8 tip 12], [BR §1 Q on captured mercs] · status: agrees with capture-prisons
 
@@ -194,7 +194,7 @@ Source tags: [ND §section] (ND 2002), [BR §section] (BRobinson 1999). ND secti
 
 ## screen:laptop/aim
 - A merc who is on another job can be contacted by leaving a message; they ring back when free. — category: mechanic · level: 1 · sources: [ND §1 Hiring] · status: agrees with aim-busy
-- Starting kit trick: hire a merc with a good weapon for a day, then pass the gear on. — category: secret · level: 1 · sources: [ND §4 Hired personnel] · status: agrees with aim-gear-trick
+- Starting kit trick: rent a merc who carries a good weapon for one day, then take over his gear. — category: secret · level: 1 · sources: [ND §4 Hired personnel] · status: agrees with aim-gear-trick
 
 ## screen:laptop/imp
 - Personnel on the laptop shows skills but not personality. — category: mechanic · level: 1 · sources: [BR §5] · status: new
