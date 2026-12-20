@@ -7,7 +7,7 @@ The engine (`e/<hash>/ja2.{js,wasm,data}`) is built from the source of [Virtasti
 ```sh
 engine/setup-toolchain.sh      # emsdk 6.0.1, Rust nightly-2026-07-02, cmake, ninja → engine/toolchain (2.5 GB)
 engine/fetch-deps.sh           # the source archives CMake would download → engine/toolchain/downloads
-engine/setup-source.sh         # ja2-web v1.0.4 → engine/src, our patches applied on branch ipad-engine
+engine/setup-source.sh         # ja2-web v1.0.4 → engine/src, our patches applied on branch engine-patches
 ```
 
 The first build fetches the Rust crates and the emscripten SDL2 port; after that it needs no network.
@@ -24,10 +24,10 @@ Then open the game or the tests with `?engine=<hash>`, e.g. http://localhost:879
 
 ## Our changes
 
-They are commits on branch `ipad-engine` of the checkout, kept here as patch files:
+They are commits on branch `engine-patches` of the checkout, kept here as patch files:
 
 ```sh
-cd engine/src && git format-patch -N -o ../patches v1.0.4..ipad-engine  # after a change
+cd engine/src && git format-patch -N -o ../patches v1.0.4..engine-patches  # after a change
 ```
 
 `setup-source.sh` applies them with `git am`. Each patch is one change with its reasons in the commit message; the decisions in `decisions/` say what the change is for.

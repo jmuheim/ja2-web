@@ -1,5 +1,7 @@
 # Decisions
 
+The project: ja2-web v1.0.4 (JA2 Stracciatella as WebAssembly), extended into a version for touch devices with a walkthrough built in: a web app for the iPad and the iPhone that also plays offline, touch controls, an in-game guide, live game data from the engine, and our own engine builds.
+
 Project decisions, one per file, named `YYYY-MM-DD-short-slug.md` after the date the decision was made. Each file gives the status, the reasons, the alternatives and what comes next. Superseded decisions stay, with their status updated.
 
 Decisions from before 2026-12-14 were written down afterwards from the Claude Code sessions of 2026-12-13 and the handover from an earlier Claude app chat.
@@ -16,6 +18,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-19 | [Regression tests before changing the engine](2026-12-19-regression-tests-before-engine-changes.md) | implemented |
 | 2026-12-20 | [Our own engine build is the default; the prebuilt engine is removed](2026-12-20-own-engine-as-default.md) | implemented, iPad test pending |
 | 2026-12-13 | [Keep game data and savegames out of git](2026-12-13-git-history-without-game-data.md) | implemented |
+| 2026-12-20 | [Rename the working branch to `touch-devices-and-walkthrough`](2026-12-20-branch-touch-devices-and-walkthrough.md) | implemented |
 | 2026-12-14 | [Knowledge lives in the repository](2026-12-14-knowledge-in-repository.md) | active |
 | 2026-12-14 | [Turn the work into a public fork of ja2-web](2026-12-14-public-fork-of-ja2-web.md) | decided, on hold |
 | 2026-12-14 | [Test the current version thoroughly first](2026-12-14-test-current-version-first.md) | active |

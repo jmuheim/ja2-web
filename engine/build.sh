@@ -4,7 +4,7 @@
 #   engine/build.sh            configure (first time), build, copy to e/<hash>/, print the hash
 #
 # ENGINE_SRC   ja2-web checkout (default engine/src). Our changes are commits on its branch
-#              ipad-engine; engine/patches/ holds them as patch files (engine/README.md).
+#              engine-patches; engine/patches/ holds them as patch files (engine/README.md).
 # ENGINE_BUILD build tree (default engine/build).
 # The toolchain comes from engine/setup-toolchain.sh. index.html is not touched: open the game
 # with ?engine=<hash> to try the new build, or set __ENGINE_VER to switch.

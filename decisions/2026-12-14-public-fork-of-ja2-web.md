@@ -15,7 +15,7 @@ Checked on 2026-12-14:
 ## Decision
 
 - Fork `Virtastic/ja2-web` on GitHub as **`jmuheim/ja2-web`**. A public fork is fine.
-- Port our work onto a branch `ipad`, started from tag `v1.0.4`. Keep the history by replaying our commits with rewritten paths.
+- Port our work onto a branch `touch-devices-and-walkthrough` (first called `ipad`, renamed 2026-12-20), started from tag `v1.0.4`. Keep the history by replaying our commits with rewritten paths.
 - Wait until the current version has proven stable on the iPad.
 - A public site hosts no game data. Players import a ZIP of their own game in the browser, see [Import the player's own game ZIP in the browser](2026-12-16-import-own-game-zip-in-browser.md) (added 2026-12-16).
 
@@ -37,7 +37,7 @@ Small changes to the original files come with it:
 ## Steps
 
 1. The user forks on GitHub and clones the fork outside this folder, e.g. to `~/Projects/ja2-web`. Claude's sandbox cannot reach GitHub with `gh`.
-2. In a Claude Code session opened in the clone: create the `ipad` branch from `v1.0.4`, replay the commits with rewritten paths, then apply the changes above.
+2. In a Claude Code session opened in the clone: create the `touch-devices-and-walkthrough` branch from `v1.0.4`, replay the commits with rewritten paths, then apply the changes above.
 3. Add a script that assembles the bundle for the Mac from `play/` and the prebuilt v1.0.4 engine. As long as the engine is unchanged, no Docker build is needed. This folder then becomes plain output (data package, savegame backup), not a repository.
 4. The user pushes once everything checks out.
 
