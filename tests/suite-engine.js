@@ -538,6 +538,102 @@ session('phone 734x393, touch, side panel', { w: 734, h: 393, query: 'side=1', t
     t.eq(now.touchMenu, null, 'the menu is gone');
   });
 
+  // The long press (decisions/2026-12-20-long-press-on-the-battlefield.md): controls.js replays the
+  // touch at the lift with the engine's hook armed in between (ja2_long_press, Touch_UI.cc).
+  const UI = { MOVE: 2, ACTION: 3, MENU: 4 };
+  async function longPressAt(g, x, y) {
+    const p = g.toClient(x, y), pt = { id: 12, x: p.x, y: p.y };
+    g.touch('touchstart', [pt]);
+    await sleep(650);
+    g.touch('touchend', [pt]);
+    await sleep(1200);
+  }
+  // A spot on the battlefield far from x (framebuffer px): the other half, a third down.
+  function farFrom(g, x) { return [x > g.canvas.width / 2 ? 60 : g.canvas.width - 80, Math.round((g.canvas.height - g.win.__ja2SidePanel.panelHeight()) / 3)]; }
+
+  // Taps there until the state is as wanted (a tap can be lost to a frame); returns the taps made, 0 if it never was.
+  async function tapUntil(g, [x, y], done) {
+    for (let n = 1; n <= 3; n++) {
+      await tapAt(g, x, y);
+      if (done(g.win.__ja2GameState)) return n;
+    }
+    return 0;
+  }
+
+  test('long press on the selected merc: the movement menu; a tap beside it closes it', async (t) => {
+    const g = t.game, st = gameState(t, g);
+    if (!st) return;
+    if (!t.ok(typeof g.win.Module._ja2_long_press === 'function', 'the engine has the long press hook')) return;
+    const on = mercsOnScreen(g), a = on.find((m) => m.sel) || on[0];
+    if (!t.ok(a, 'a merc on screen')) return;
+    if (!a.sel) await tapAt(g, a.pos.x, a.pos.y - 10);
+    await longPressAt(g, a.pos.x, a.pos.y - 10);
+    const now = g.win.__ja2GameState;
+    t.eq(now.uiMode, UI.MENU, 'MENU_MODE: the movement menu is open');
+    t.eq(now.touchMenu, null, 'no touch menu');
+    t.ok(now.mercs.find((m) => m.id === a.id).sel, a.name + ' stays selected');
+    const taps = await tapUntil(g, farFrom(g, a.pos.x), (st) => st.uiMode === UI.MOVE);
+    t.ok(taps > 0 && taps <= 3, 'a tap beside the menu closes it (move mode), taps needed: ' + taps);
+  });
+
+  test('long press on another merc of ours: his assignment menu; a tap beside it closes it', async (t) => {
+    const g = t.game, st = gameState(t, g);
+    if (!st) return;
+    const on = mercsOnScreen(g), a = on.find((m) => m.sel), b = on.find((m) => !m.sel);
+    if (!t.ok(a && b, 'a selected merc and another on screen')) return;
+    await longPressAt(g, b.pos.x, b.pos.y - 10);
+    const now = g.win.__ja2GameState;
+    t.ok(now.assignMenu, 'the assignment menu is open (' + b.name + ' holds no first aid kit)');
+    t.eq(now.mercs.filter((m) => m.sel).map((m) => m.name), [a.name], a.name + ' stays selected');
+    const taps = await tapUntil(g, farFrom(g, b.pos.x), (st) => !st.assignMenu);
+    t.ok(taps > 0 && taps <= 3, 'a tap beside it closes it, taps needed: ' + taps);
+  });
+
+  test('long press on open ground: the merc walks there at once (tap and Do)', async (t) => {
+    const g = t.game, st = gameState(t, g);
+    if (!st) return;
+    const a0 = mercsOnScreen(g)[0];
+    if (!t.ok(a0, 'a merc on screen')) return;
+    await tapAt(g, a0.pos.x, a0.pos.y - 10);
+    const a = g.win.__ja2GameState.mercs.find((m) => m.id === a0.id);
+    if (!t.ok(a.sel && a.pos, a.name + ' is selected')) return;
+    // Not every spot is open ground: try a few around him until one has a path.
+    const bfH = g.canvas.height - g.win.__ja2SidePanel.panelHeight(), side = a.pos.x > g.canvas.width / 2 ? -1 : 1;
+    const spots = [[80 * side, -70], [80 * side, 50], [-80 * side, -70], [-80 * side, 50], [40 * side, -100]]
+      .map(([dx, dy]) => [a.pos.x + dx, a.pos.y + dy]).filter(([x, y]) => x > 40 && x < g.canvas.width - 60 && y > 40 && y < bfH - 20);
+    let moved = null, menu = null;
+    for (const [x, y] of spots) {
+      await longPressAt(g, x, y);
+      await sleep(1500);
+      const now = g.win.__ja2GameState, m = now.mercs.find((q) => q.id === a.id);
+      if (m.pos && Math.hypot(m.pos.x - a.pos.x, m.pos.y - a.pos.y) > 20) { moved = m; menu = now.touchMenu; break; }
+      if (now.touchMenu) await tapAt(g, now.touchMenu.x + 24, now.touchMenu.y + 24);   // X: no path there
+    }
+    t.note('spots tried: ' + JSON.stringify(spots));
+    t.ok(moved, a.name + ' walked to one of them (' + JSON.stringify(a.pos) + ' → ' + JSON.stringify(moved && moved.pos) + ')');
+    t.eq(menu, null, 'no touch menu left: Do was pressed');
+  }, { timeout: 60000 });
+
+  test('long press in action mode with a gun: the Do/Aim/Mode menu stays, no shot', async (t) => {
+    const g = t.game, st = gameState(t, g);
+    if (!st) return;
+    const a = mercsOnScreen(g).find((m) => m.sel);
+    if (!t.ok(a, 'a selected merc on screen')) return;
+    // Action mode through the touch menu's Item button (second from the bottom).
+    const [tx, ty] = groundNear(g, a);
+    await tapAt(g, tx, ty);
+    let menu = g.win.__ja2GameState.touchMenu;
+    if (!t.ok(menu && menu.mode === 'move', 'the move menu is up')) return;
+    await tapAt(g, menu.x + 24, menu.y + menu.h - 72);
+    if (!t.eq(g.win.__ja2GameState.uiMode, UI.ACTION, 'action mode')) return;
+    await longPressAt(g, tx, ty);
+    await sleep(800);
+    menu = g.win.__ja2GameState.touchMenu;
+    t.ok(menu && menu.mode === 'shoot', 'the shoot menu stays up (' + JSON.stringify(menu) + ')');
+    if (menu) await tapAt(g, menu.x + 24, menu.y + 24);   // X
+    t.eq(g.win.__ja2GameState.touchMenu, null, 'X closes it');
+  }, { timeout: 30000 });
+
   test('two fingers drag the battlefield (controls.js scroller in the pump)', async (t) => {
     const g = t.game, c = g.canvas, bfH = c.height - g.win.__ja2SidePanel.panelHeight();
     const before = await g.frame();
@@ -693,14 +789,40 @@ session('tablet 1180x706, touch, pinch zoom', { w: 1180, h: 706, query: 'side=0'
   });
 });
 
+session('play button', { w: 800, h: 600, autoplay: false }, (test) => {
+  test('the loading screen waits for a tap on Play, which starts the game', async (t) => {
+    const g = t.game, btn = g.doc.getElementById('ld-play'), st = g.doc.getElementById('status');
+    t.ok(!btn.hidden, 'the Play button is shown once the game is ready');
+    t.ok(!st.classList.contains('hide'), 'the loading screen stays up');
+    t.eq(g.doc.getElementById('ld-status').textContent, 'Ready', 'the status line says Ready');
+    await sleep(1500);
+    t.eq(g.frameCount, 0, 'the game draws nothing before the tap (the pump has not started)');
+    btn.click();
+    await waitFor(() => g.frameCount > 0, 20000, 'the first frame after the tap');
+    t.ok(btn.hidden, 'the button is gone after the tap');
+    t.ok(st.classList.contains('hide'), 'the loading screen fades out');
+    const ctx = g.win.Module.SDL2 && g.win.Module.SDL2.audioContext;
+    t.ok(!ctx || ctx.state === 'running', 'the audio context runs after the tap (' + (ctx && ctx.state) + ')');
+  });
+});
+
 session('quit and restart', { w: 800, h: 600 }, (test) => {
-  test('Quit on the main menu reloads the page back to the main menu', async (t) => {
+  test('Quit on the main menu shows "Game ended"; Play again reloads back to the main menu', async (t) => {
     const g = t.game;
     await g.waitScreen(SCREEN.MAINMENU, 60000);
     try { g.win.localStorage.removeItem('ja2_last_exit'); } catch (e) {}
-    t.expectReload();
-    // The engine exits (ExitStatus out of the pump / onExit); index.html flushes the saves and reloads.
+    // The engine exits (ExitStatus out of the pump / onExit); index.html flushes the saves and shows the
+    // closing screen. It does not reload by itself.
     await g.click(...menuButton(g, MENU.QUIT));
+    const btn = g.doc.getElementById('ld-play');
+    await waitFor(() => !btn.hidden, 20000, 'the Play again button');
+    t.eq(btn.textContent, 'Play again', 'the button says Play again');
+    t.eq(g.doc.getElementById('ld-status').textContent, 'Game ended', 'the status line says Game ended');
+    t.ok(!g.doc.getElementById('status').classList.contains('hide'), 'the closing screen is up');
+    await sleep(6000);
+    t.ok(g.alive(), 'the page did not reload by itself');
+    t.expectReload();
+    btn.click();
     await waitFor(() => !g.alive(), 20000, 'the page to reload');
     await g.recover();
     // The reloaded page reads why the last session ended (ja2_last_exit) into its version line.

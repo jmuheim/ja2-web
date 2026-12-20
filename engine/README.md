@@ -40,7 +40,8 @@ cd engine/src && git format-patch -N -o ../patches v1.0.4..engine-patches  # aft
 | `0b096cf6d383` | v1.0.4 + patches 0001–0005 | in git; all tests pass |
 | `f99770b97b5d` | v1.0.4 + patches 0001–0007 (world report for the guide) | in git; all tests pass |
 | `459a8a0c854c` | v1.0.4 + patches 0001–0009 (facts, item marks, items of visited sectors) | in git; all tests pass |
-| `0e09913446df` | v1.0.4 + patches 0001–0011 (touch menu drawn on top, quotes stop waiting for stopped audio), at most 1 GB of memory | the default (`__ENGINE_VER`); all tests pass |
+| `0e09913446df` | v1.0.4 + patches 0001–0011 (touch menu drawn on top, quotes stop waiting for stopped audio), at most 1 GB of memory | in git; all tests pass |
+| `9fd7fc055a95` | v1.0.4 + patches 0001–0012 (long press on the battlefield), at most 1 GB of memory | the default (`__ENGINE_VER`); all tests pass (79 of 79, 2026-12-20) |
 
 ## Reproducibility
 

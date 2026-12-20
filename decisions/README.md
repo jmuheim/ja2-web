@@ -57,6 +57,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 |---|---|---|
 | 2026-12-13 | [Enlarge the game with `?scale`](2026-12-13-scale-parameter.md) | implemented |
 | 2026-12-14 | [Set the scale on the options screen](2026-12-14-scale-setting-on-options-screen.md) | implemented |
+| 2026-12-20 | [A Play button after loading, and no restart on quit](2026-12-20-play-button-and-no-restart-on-quit.md) | implemented, iPad test pending |
 | 2026-12-20 | [Resume the audio after an app switch, on touches too](2026-12-20-resume-audio-after-app-switch.md) | implemented, iPad test pending |
 | 2026-12-20 | [The canvas's clip box takes the window's size, not 100vw](2026-12-20-clip-box-from-window-size.md) | implemented, iPad test pending |
 | 2026-12-13 | [Keep the controls in `controls.js` with live reload](2026-12-13-controls-js-live-reload.md) | implemented |
@@ -65,7 +66,8 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-13 | [Double tap makes mercs run](2026-12-13-double-tap-runs.md) | implemented |
 | 2026-12-13 | [Long press centers the map on that spot](2026-12-13-long-press-centers-map.md) | removed 2026-12-20 |
 | 2026-12-20 | [Pinch zoom of the battlefield](2026-12-20-pinch-zoom.md) | implemented, iPad test pending |
-| 2026-12-20 | [No arrow pad, no long press to center the map](2026-12-20-no-arrow-pad-no-long-press.md) | implemented, iPad test pending; the long press's new use open |
+| 2026-12-20 | [No arrow pad, no long press to center the map](2026-12-20-no-arrow-pad-no-long-press.md) | implemented, iPad test pending; the long press's new use: next row |
+| 2026-12-20 | [Long press on the battlefield: movement menu, bandage or assignment menu, tap and Do](2026-12-20-long-press-on-the-battlefield.md) | implemented, iPad test pending |
 | 2026-12-14 | [Two-finger tap closes the touch menu](2026-12-14-two-finger-tap-closes-touch-menu.md) | implemented, iPad test pending |
 | 2026-12-13 | [Scroll the map through simulated arrow keys](2026-12-13-map-scrolling-through-arrow-keys.md) | implemented; arrow pad removed 2026-12-20 |
 | 2026-12-13 | [iOS keyboard button for text fields](2026-12-13-ios-keyboard-button.md) | implemented |
@@ -93,7 +95,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-15 | [Pinch to zoom the battlefield](2026-12-15-pinch-zoom-idea.md) | implemented 2026-12-20 |
 | 2026-12-15 | [A switch that makes a one-finger drag scroll the map](2026-12-15-pan-mode-switch-idea.md) | idea, deferred |
 | 2026-12-15 | [Quick save and quick load buttons](2026-12-15-quick-save-and-load-idea.md) | implemented 2026-12-20, see [the buttons](2026-12-20-quick-save-buttons.md) |
-| 2026-12-15 | [Do not reload the page when the game quits](2026-12-15-no-reload-on-quit-idea.md) | idea, deferred |
+| 2026-12-15 | [Do not reload the page when the game quits](2026-12-15-no-reload-on-quit-idea.md) | implemented 2026-12-20, see [the Play button](2026-12-20-play-button-and-no-restart-on-quit.md) |
 | 2026-12-15 | [Floating panel pieces: portraits, radar and buttons over the battlefield](2026-12-15-floating-panel-pieces-idea.md) | idea, deferred |
 | 2026-12-19 | [A "god mode" for the guide: live facts from the engine](2026-12-19-god-mode-guide-from-engine-data-idea.md) | implemented |
 | 2026-12-19 | [Live game data in the guide: people, quests, secret places, enemies, items](2026-12-19-live-game-data-in-the-guide.md) | implemented, iPad test pending |

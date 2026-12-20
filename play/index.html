@@ -105,6 +105,13 @@
   #status.indet .ld-fill{width:34%;animation:ldSlide 1.25s ease-in-out infinite}
   @keyframes ldSlide{0%{transform:translateX(-110%)}100%{transform:translateX(330%)}}
   #status .sub{margin-top:13px;min-height:16px;font:12px/1.4 ui-monospace,Menlo,monospace;color:#786c58}
+  /* The Play button: the game starts on a tap, which also starts the sound (index.html: showPlay). */
+  #status .ld-play{display:block;margin:26px auto 0;min-width:200px;padding:15px 36px;border-radius:8px;cursor:pointer;
+    border:1px solid #eecb78;background:linear-gradient(180deg,#d3a84e,#8a6838);color:#1a1207;
+    font:700 20px/1 "Trebuchet MS","Gill Sans",-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.04em;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+  #status .ld-play:active{filter:brightness(.9)}
+  #status .ld-play[hidden]{display:none}
   #status.err .ld-status{color:#e0836a}
   @media (prefers-reduced-motion:reduce){
     #status::before,#status .ld-glyph{animation:none}
@@ -297,6 +304,7 @@
     <div class="ld-status" id="ld-status">Deploying to Arulco…</div>
     <div class="ld-bar"><div class="ld-fill" id="ld-fill"></div></div>
     <div class="sub" id="substatus"></div>
+    <button class="ld-play" id="ld-play" type="button" hidden>Play</button>
     <div class="ld-ver" id="ld-ver"></div>
   </div>
 </div>
@@ -1913,7 +1921,7 @@ var scaleSetting = (function(){
     row.className = 'row';
     var note = document.createElement('div');
     note.className = 'note';
-    note.textContent = 'Takes effect in the tactical view after a restart: Quit on the main menu, or close and reopen the app.';
+    note.textContent = 'Takes effect in the tactical view after a restart: Quit on the main menu and tap Play again, or close and reopen the app.';
     var line = document.createElement('div');          // the scale, then the log (logView) mid-game
     line.className = 'line';
     line.appendChild(row);
@@ -2014,7 +2022,7 @@ var logView = (function(){
 // pair calls unlinked function pointers → "null function" at boot). Unstamped (local/git) → flat paths.
 // The default is our own build (engine/README.md); ?engine=<hash> starts another one from e/<hash>/,
 // e.g. to test it before switching. Not remembered.
-var __ENGINE_VER = (location.search.match(/[?&]engine=([0-9a-f]{12})\b/) || [])[1] || "0e09913446df";
+var __ENGINE_VER = (location.search.match(/[?&]engine=([0-9a-f]{12})\b/) || [])[1] || "9fd7fc055a95";
 var __ENGINE_DIR = (__ENGINE_VER.charAt(0) === "_") ? "" : ("e/" + __ENGINE_VER + "/");
 // The engine's memory, made here instead of in ja2.js. The build asks for 512 MB that may grow to 4 GB,
 // and shared memory cannot move, so WebKit reserves the whole maximum up front. On the iPad that
@@ -2129,12 +2137,11 @@ var Module = {
   }],
   onRuntimeInitialized: function(){},
   // A clean quit (the Quit menu, the window-close/SDL_QUIT event, or the game
-  // calling exit()) tears the runtime down and would leave a dead black tab.
-  // In the browser we'd rather restart: reload the page so the game boots back
-  // to the main menu. Saves/config already persisted to IndexedDB, so nothing
-  // is lost. onAbort (a fatal error) is handled separately below - no reload
-  // loop there.
-  onExit: function(){ restartGame('quit'); },
+  // calling exit()) tears the runtime down. The page flushes the saves and shows a closing
+  // screen; "Play again" there reloads. It does not reload by itself (decisions/
+  // 2026-12-20-play-button-and-no-restart-on-quit.md). onAbort (a fatal error) is handled
+  // separately below.
+  onExit: function(){ endGame('quit'); },
   onAbort: function(what){
     boot.end();
     statusEl.classList.remove('hide', 'indet');
@@ -2149,32 +2156,31 @@ var Module = {
   }
 };
 
-// Restart the game by reloading the page. Flush saves first, and guard against
-// a reload loop (if the game quits again within a few seconds of starting,
-// stop and show a message instead of looping forever).
-var _restarting = false;
-function restartGame(reason){
-  if (_restarting) return;
-  _restarting = true;
-  try { localStorage.setItem('ja2_last_exit', reason); } catch(e){}
-  try { syncSaves(function(){ doReload(); }); } catch(e){ doReload(); }
-  function doReload(){
-    try {
-      var last = +sessionStorage.getItem('ja2_restart_ts') || 0;
-      var n = (+sessionStorage.getItem('ja2_restart_n') || 0);
-      var now = Date.now();
-      if (now - last < 4000){ n++; } else { n = 0; }
-      sessionStorage.setItem('ja2_restart_ts', String(now));
-      sessionStorage.setItem('ja2_restart_n', String(n));
-      if (n >= 3){                                   // looping - stop
-        sessionStorage.removeItem('ja2_restart_n');
-        statusEl.style.display = '';
-        statusEl.innerHTML = 'Game exited (' + reason + ').<div class="sub">Reload the page to play again.</div>';
-        return;
-      }
-    } catch(e){}
-    location.reload();
+// The game has quit. Flush the saves, then show the closing screen with a "Play again" button
+// that reloads the page (the runtime is gone; a new start needs a new page). No reload by itself,
+// so a quit stays a quit.
+var _ended = false;
+function endGame(reason){
+  if (_ended) return;
+  _ended = true;
+  try { localStorage.setItem('ja2_last_exit', reason); localStorage.removeItem('ja2_alive'); } catch(e){}
+  try { syncSaves(function(){ show(); }); } catch(e){ show(); }
+  function show(){
+    statusEl.classList.remove('hide', 'indet', 'err');
+    if (ldFillEl) ldFillEl.style.width = '100%';
+    if (ldStatusEl) ldStatusEl.textContent = 'Game ended';
+    subEl.textContent = 'Your saved games are kept. You can close the app now.';
+    showPlayButton('Play again', function(){ location.reload(); });
   }
+}
+
+// The Play button on the loading screen. One tap starts the game and its sound: the browser lets
+// audio start only after a touch on the page, and the game's music begins with its first frame.
+function showPlayButton(label, onTap){
+  var b = document.getElementById('ld-play');
+  b.textContent = label;
+  b.hidden = false;
+  b.onclick = function(){ b.hidden = true; b.onclick = null; onTap(); };
 }
 
 // Flush saves/config to IndexedDB. Called on interval, tab-hide, and by the game after saves
@@ -2292,10 +2298,10 @@ function startPump(){
     }
     catch(e){
       // The game called exit() (Quit menu / SDL_QUIT). Emscripten unwinds the
-      // pump call with an ExitStatus; restart instead of ending the tab.
+      // pump call with an ExitStatus.
       if (e && (e.name === 'ExitStatus' || /ExitStatus/.test(String(e)))){
-        restartGame('exit');
-        return; // stop pumping; restartGame reloads
+        endGame('exit');
+        return; // stop pumping; endGame shows the closing screen
       }
       if (++window.__pumpErrors > 3){
         // Don't silently reload to the main menu (that looks like the game "resetting" and hides the
@@ -2325,8 +2331,18 @@ function startPump(){
 // only then is it safe to pump. If main() bails early we show its error.
 // ja2_alive stays set while the game runs and is cleared on pagehide. Still set at the next boot means
 // the page died without unloading - on iPadOS usually the tab being killed for using too much memory.
+// The loading screen then waits for a tap on Play before the pump starts (?autoplay skips that, for
+// tests and ?dev): the tap lets the audio start, and the game's music begins with its first frame.
 Module.onGameReady = function(){
-  window.__ja2Booted = true; boot.end(true); startPump(); layoutCanvas();
+  window.__ja2Booted = true; boot.end(true); layoutCanvas();
+  if (/[?&]autoplay\b/.test(location.search)) startPump();
+  else {
+    statusEl.classList.remove('indet', 'err');
+    if (ldFillEl) ldFillEl.style.width = '100%';
+    if (ldStatusEl) ldStatusEl.textContent = 'Ready';
+    subEl.textContent = '';
+    showPlayButton('Play', function(){ resumeAudio(); startPump(); });
+  }
   if (window.__ja2Controls) window.__ja2Controls.update();
   saveTransfer.update();
   scaleSetting.update();

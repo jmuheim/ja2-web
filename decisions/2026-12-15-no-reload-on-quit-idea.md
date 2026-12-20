@@ -1,6 +1,6 @@
 # Do not reload the page when the game quits
 
-- **Status:** idea, deferred
+- **Status:** implemented 2026-12-20, see [A Play button after loading, and no restart on quit](2026-12-20-play-button-and-no-restart-on-quit.md)
 - **Date:** 2026-12-15
 
 ## Idea

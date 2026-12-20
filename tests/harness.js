@@ -54,7 +54,8 @@ class Game {
     f.style.cssText = 'width:' + o.w + 'px;height:' + o.h + 'px;border:0;display:block;background:#000';
     // allow: the page asks for these on a real device; harmless here.
     f.allow = 'cross-origin-isolated; fullscreen; clipboard-write';
-    const q = [o.query, ENGINE ? 'engine=' + ENGINE : ''].filter(Boolean).join('&');
+    // autoplay: the page starts the game without the Play button (autoplay: false tests the button).
+    const q = [o.query, o.autoplay === false ? '' : 'autoplay', ENGINE ? 'engine=' + ENGINE : ''].filter(Boolean).join('&');
     f.src = '../index.html' + (q ? '?' + q : '');
     document.getElementById('stage').appendChild(f);
     // The frame's window is the new document's once its URL is index.html.
@@ -62,7 +63,7 @@ class Game {
                   20000, 'the frame to start loading');
     this.instrument();
     await waitFor(() => this.win.__ja2Booted, timeout || 180000, 'the engine to boot (window.__ja2Booted)');
-    await waitFor(() => this.frameCount > 0, 20000, 'the first frame upload');
+    if (o.autoplay !== false) await waitFor(() => this.frameCount > 0, 20000, 'the first frame upload');
     if (this.opts.touch) await this.rerunControls();
     return this;
   }

@@ -332,8 +332,12 @@
   //                  prone ones keep their stance (the Run button / R key would stand them up), and a
   //                  multi-selection runs together. Also in turn-based combat, where like a mouse
   //                  double click it moves at once - and on an enemy it fires.
-  //  • long press  → a tap (the engine's own long press, stance on the selected merc, is given up:
-  //                  the panel has stance buttons).
+  //  • long press  → (0.5 s, a ring shows it is taken) at the lift the engine does what a long press
+  //                  means on that spot (ja2_long_press, Touch_UI.cc): on the selected merc the
+  //                  movement menu (stances, look, action, talk, hand); on another merc of ours his
+  //                  bandage with a first aid kit in hand, else his assignment menu; anywhere else
+  //                  tap and Do at once - but on an enemy in the sights the Do/Aim/Mode menu stays,
+  //                  so no shot is fired by mistake. Without that engine hook it is a tap.
   //  • two fingers → the map follows their midpoint, once one of them has moved (zoomed: first what
   //                  is shown, then the map at the frame's edge); pinching zooms the battlefield
   //                  (window.__ja2Zoom, index.html).
@@ -354,6 +358,7 @@
     var TAP_UP_MS = 50;   // replayed touchend trails its touchstart by ≥ 1 engine frame, so the
                           // engine has looked at what's under the finger before the up arrives
     var PRESS_MS = 100;   // drag: hover → press → follow, so the press sees what's under the cursor
+    var LONG_MS = 500;    // a finger resting this long is a long press
 
     var g = null;         // the gesture we hold: {mode:'hold'|'drag'|'wait'|'pan', id, start, x0, y0, x, y, ...}
     var last = null;      // previous plain tap {t, x, y} - a candidate first tap of a double tap
@@ -420,6 +425,15 @@
       ring(x, y);
       keyEvent('keydown', 'Escape');
       later(function(){ keyEvent('keyup', 'Escape'); }, STEP_MS);
+    }
+
+    // The tap as usual, with the engine's long press armed between its down and its up, so the up does
+    // what a long press means there (Touch_UI.cc).
+    function longPress(h, up){
+      replay(h.start);
+      var M = window.Module;
+      if (M && typeof M._ja2_long_press === 'function') M._ja2_long_press();
+      later(function(){ replay(up); }, TAP_UP_MS);
     }
 
     // from: where each finger was when it joined; moved: one went past MOVE_SLOP - until then it may
@@ -490,8 +504,9 @@
         if (scroller.active()){ g = { mode:'wait', id:t.identifier }; return; }   // map still scrolling: ignored
         if (e.touches.length > 1){ startPan(e); return; }
         var second = !!last && e.timeStamp - last.t <= TAP_MS && near(t.clientX, t.clientY, last.x, last.y, TAP_SLOP);
-        g = { mode:'hold', id:t.identifier, start:e, t0:e.timeStamp, x0:t.clientX, y0:t.clientY, x:t.clientX, y:t.clientY,
-              second:second, pressed:false, dragging:false, ended:false };
+        var held = g = { mode:'hold', id:t.identifier, start:e, t0:e.timeStamp, x0:t.clientX, y0:t.clientY, x:t.clientX, y:t.clientY,
+              second:second, pressed:false, dragging:false, ended:false, long:false };
+        later(function(){ if (g === held && held.mode === 'hold'){ held.long = true; ring(held.x0, held.y0); } }, LONG_MS);
         last = null;
         return;
       }
@@ -517,6 +532,7 @@
       }
       var h = g; g = null;
       if (e.type === 'touchcancel') return;          // the engine never saw it - nothing to undo
+      if (h.long){ longPress(h, e); return; }        // no double tap after it either
       if (h.second){ doubleClick(h.x0, h.y0); return; }
       replay(h.start);                               // plain tap
       later(function(){ replay(e); }, TAP_UP_MS);
