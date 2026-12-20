@@ -623,9 +623,13 @@ static void HandleTalkingAutoFace(FACETYPE& f)
 
 	if (!f.fFinishTalking)
 	{
-		// Check if we are done talking
+		// Check if we are done talking. With the audio stopped (a browser suspends it, e.g. on iOS after
+		// an app switch) a speech sound never ends, and everything waiting for the quote (the prebattle
+		// interface) waited for good: after 30 s, longer than any line of the game, stop waiting.
+		bool const stalled = f.fValidSpeech && GetJA2Clock() - f.uiTalkingFromVeryBeginningTimer > 30000;
+		if (stalled && SoundIsPlaying(f.uiSoundID)) SoundStop(f.uiSoundID);
 		if (f.fValidSpeech ?
-			!SoundIsPlaying(f.uiSoundID) :
+			stalled || !SoundIsPlaying(f.uiSoundID) :
 			GetJA2Clock() - f.uiTalkingTimer > f.uiTalkingDuration)
 		{
 			SetupFinalTalkingDelay(f);
@@ -1242,6 +1246,7 @@ void ExternSetFaceTalking(FACETYPE& f, UINT32 const sound_id)
 	f.fFinishTalking    = FALSE;
 	f.fValidSpeech      = TRUE;
 	f.uiSoundID         = sound_id;
+	f.uiTalkingFromVeryBeginningTimer = GetJA2Clock(); // for the 30 s limit in HandleTalkingAutoFace
 }
 
 

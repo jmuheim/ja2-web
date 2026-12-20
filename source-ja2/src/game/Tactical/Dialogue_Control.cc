@@ -49,6 +49,7 @@
 #include "SkillCheck.h"
 #include "Soldier_Macros.h"
 #include "SoundMan.h"
+#include "Timer_Control.h"
 #include "Squads.h"
 #include "StrategicMap.h"
 #include "UILayout.h"
@@ -481,9 +482,15 @@ void DialogueEvent::Add(DialogueEvent* const d)
 }
 
 
+// A merc's quote waits until his battle sound has ended. With the audio stopped (a browser suspends
+// it, e.g. on iOS after an app switch) no sound ever ends, and the quote, and whatever waits for it
+// such as the prebattle interface, never came. After 10 s of waiting the quote goes ahead anyway.
 bool CharacterDialogueEvent::MayExecute() const
 {
-	return !SoundIsPlaying(soldier_.uiBattleSoundID);
+	if (!SoundIsPlaying(soldier_.uiBattleSoundID)) return true;
+	UINT32 const now = GetJA2Clock();
+	if (!first_try_) first_try_ = now;
+	return now - first_try_ > 10000;
 }
 
 

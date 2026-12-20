@@ -282,6 +282,9 @@ class CharacterDialogueEvent : public DialogueEvent
 
 	protected:
 		SOLDIERTYPE& soldier_;
+
+	private:
+		mutable UINT32 first_try_ = 0; // GetJA2Clock() when MayExecute() first had to wait
 };
 
 void MakeCharacterDialogueEventSleep(SOLDIERTYPE&, bool sleep);
