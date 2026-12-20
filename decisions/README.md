@@ -32,6 +32,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-13 | [Compress the audio inside the SLF archives](2026-12-13-audio-compression.md) | superseded |
 | 2026-12-14 | [Encode all audio as MP3](2026-12-14-audio-as-mp3.md) | implemented; since 2026-12-20 sounds and ambient stay WAV (loops), works on the iPad |
 | 2026-12-13 | [Drop the intro videos](2026-12-13-drop-intro-videos.md) | implemented |
+| 2026-12-20 | [Play the German edition: GOG data with the Compiware German patch](2026-12-20-german-edition.md) | implemented, iPad test pending |
 | 2026-12-13 | [Offline play via a service worker](2026-12-13-offline-via-service-worker.md) | implemented |
 | 2026-12-13 | [Live with the iPad memory limit for now](2026-12-13-ipad-memory-limit.md) | accepted |
 | 2026-12-15 | [Load the data package into one buffer](2026-12-15-load-data-package-into-one-buffer.md) | implemented, iPad test pending |

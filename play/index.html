@@ -2106,6 +2106,9 @@ var Module = {
           cfg.game_dir = '/game/gamedata';
         }
         if (!srcLocal && !srcCloud){
+          // The bundled package decides the language, not a resversion left in ja2.json by
+          // settings.html or an earlier package (decisions/2026-12-20-german-edition.md).
+          cfg.resversion = window.__ja2PackageResversion || 'ENGLISH';
           boot.wait('saves', 'saves on the Mac', true);
           try { await setupMacSaves(); } catch(e){ console.warn('[mac-saves] setup skipped', e); }
         }
@@ -2424,6 +2427,7 @@ if (/[?&]diag\b/.test(location.search)) (function(){
                                          'Connect to the Mac and start the game once. After that it also starts offline.');
       var pkg = packageFiles(js);
       if (!pkg) return missing();
+      window.__ja2PackageResversion = packageResversion(pkg.files);   // read in preRun for ja2.json
       var ready = false, held = false, layout;
       boot.start();
       boot.wait('data', 'game data');
@@ -2472,6 +2476,15 @@ if (/[?&]diag\b/.test(location.search)) (function(){
     var m = js && /loadPackage\((\{"files":[\s\S]*?"remote_package_size":\s*\d+\})\)/.exec(js);
     if (!m) return null;
     try { var p = JSON.parse(m[1]); return { files: p.files, size: p.remote_package_size }; } catch(e){ return null; }
+  }
+  // The package's language: a localized edition brings its own <language>.slf (german.slf, ...), the
+  // English one none. RUSSIAN_GOLD cannot be told apart from RUSSIAN this way.
+  function packageResversion(files){
+    for (var i = 0; i < files.length; i++){
+      var m = /\/(dutch|french|german|italian|polish|russian)\.slf$/i.exec(files[i].filename);
+      if (m) return m[1].toUpperCase();
+    }
+    return 'ENGLISH';
   }
   // Where the package bytes go in the buffer: all of them in order, except the files in `skip`.
   function packageLayout(size, skip){

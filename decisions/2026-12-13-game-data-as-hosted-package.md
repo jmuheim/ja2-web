@@ -17,7 +17,7 @@ python3 /opt/homebrew/opt/emscripten/libexec/tools/file_packager.py ja2-gamedata
   --js-output=ja2-gamedata.js
 ```
 
-- 178 files under `/game/gamedata/data`, English GOG data (v1.12), `resversion` ENGLISH.
+- 178 files under `/game/gamedata/data`, English GOG data (v1.12), `resversion` ENGLISH. **Update 2026-12-20:** the package is now the German edition (406 files, `resversion` GERMAN taken from the package), see [Play the German edition](2026-12-20-german-edition.md). The English package is kept as `ja2-gamedata.*.en.big`.
 - The prepared Data folder has compressed audio and no videos (see [Encode all audio as MP3](2026-12-14-audio-as-mp3.md) and [Drop the intro videos](2026-12-13-drop-intro-videos.md)). On the user's Mac it is `~/ja2-small3/Data` (MP3); `~/ja2-small2/Data` holds the older Vorbis version.
 - The original 860 MB package is kept as `ja2-gamedata.*.big` as a fallback. Both are ignored by git.
 

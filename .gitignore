@@ -81,6 +81,9 @@ server.log
 .claude/
 ja2-saves-backup/
 
+# German patch installer and its unpacked files (commercial game data, see decisions/)
+de-patch/
+
 # Screenshots for the replies (see CLAUDE.md)
 screenshots/
 
