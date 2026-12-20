@@ -10,6 +10,7 @@
 //   uiMode    the tactical UI mode (Handle_UI.h UI_MODE)
 //   touchMenu the Do/Run/X menu: its mode ("move", "action", "shoot") and the rect of its buttons
 //             in framebuffer px, or null
+//   assignMenu a merc's assignment menu is open on the tactical screen (the long press, Touch_UI.cc)
 //   laptop    the laptop page (Laptop.h LaptopMode) on the laptop screen, else null
 //   mapSel    the sector selected on the strategic map, on that screen, else null
 //   minute    the game clock (GetWorldTotalMin)
@@ -36,6 +37,7 @@
 #include "Isometric_Utils.h"
 #include "Laptop.h"
 #include "Map_Information.h"
+#include "Map_Screen_Interface.h"
 #include "Map_Screen_Interface_Bottom.h"
 #include "Map_Screen_Interface_Map.h"
 #include "MercProfile.h"
@@ -161,6 +163,8 @@ std::string buildState()
 		j += '}';
 	}
 	else j += "null";
+	j += ",\"assignMenu\":";
+	j += guiCurrentScreen == GAME_SCREEN && fShowAssignmentMenu ? "true" : "false";
 
 	j += ",\"laptop\":";
 	if (guiCurrentScreen == LAPTOP_SCREEN) num(j, guiCurrentLaptopMode); else j += "null";
@@ -493,9 +497,20 @@ extern "C" EMSCRIPTEN_KEEPALIVE int ja2_quick_load()
 	return 1;
 }
 
+// For the long press on the battlefield (controls.js): the page replays the finger's down, calls this,
+// and replays the up; that up then does what a long press means on the spot (Touch_UI.cc). Returns 1
+// on the tactical screen, where it is armed.
+extern "C" EMSCRIPTEN_KEEPALIVE int ja2_long_press()
+{
+	if (guiCurrentScreen != GAME_SCREEN) return 0;
+	ArmTouchLongPress();
+	return 1;
+}
+
 void ReportWebGameState()
 {
 	if (gPending != Pending::None) runPending();
+	HandleTouchLongPressDo();
 	static std::string last;
 	std::string state = buildState();
 	if (state == last) return;

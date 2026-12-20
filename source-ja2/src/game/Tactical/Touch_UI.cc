@@ -1,6 +1,13 @@
 #include "Touch_UI.h"
 #include "Animation_Control.h"
+#include "Assignments.h"
 #include "Button_System.h"
+#include "ContentManager.h"
+#include "GameInstance.h"
+#include "ItemModel.h"
+#include "Map_Screen_Interface.h"
+#include "Soldier_Find.h"
+#include "Timer_Control.h"
 #include "Cursor_Control.h"
 #include "Font_Control.h"
 #include "Handle_UI.h"
@@ -46,6 +53,7 @@ class TacticalTouchUI {
 		void moveTo(SGPPoint target);
 		bool isPointerOver() const;
 		TacticalTouchUIMode getMode() const { return mode; }
+		SGPPoint getTarget() const { return target; }
 		SGPRect getRect() const;
 		void markDirty();
 	private:
@@ -211,6 +219,103 @@ bool IsPointerOnTacticalTouchUI() {
 void RegisterViewPortPointerPosition(INT16 x, INT16 y) {
 	gLastViewPortCursorPosition.iX = x;
 	gLastViewPortCursorPosition.iY = y;
+}
+
+// The long press (controls.js): the page replays the finger's down, calls ja2_long_press(), and replays
+// the up. At that up the engine does what a long press means on the spot
+// (decisions/2026-12-20-long-press-on-the-battlefield.md):
+//  • on the selected merc: the movement menu (stances, look, action, talk, hand), which the right
+//    button held opens elsewhere;
+//  • on another merc of ours: with a first aid kit in hand he is bandaged at once; otherwise his
+//    assignment menu opens, as with the right button held on him;
+//  • anywhere else the up is a plain tap, and once its touch menu has stood for a moment, Do is
+//    pressed; but not in the shoot mode: a shot is always confirmed by hand.
+enum class LongPress { None, Armed, Do };
+static LongPress gLongPress      = LongPress::None;
+static UINT32    gLongPressTime  = 0;              // when it was armed, when its tap went up, or when its menu stood
+static SGPPoint  gLongPressAt    = SGPPoint{};     // where its tap went up
+static bool      gLongPressShown = false;          // its touch menu stands
+#define LONG_PRESS_TIMEOUT 1000                    // ms from the arming to the up, and from the up to the menu
+#define LONG_PRESS_SETTLE  200                     // ms the menu stands before Do: its mode works out the path
+                                                   // and the action points in the frames after it shows
+
+void ArmTouchLongPress() {
+	gLongPress     = LongPress::Armed;
+	gLongPressTime = GetJA2Clock();
+}
+
+bool HandleTouchLongPressUp() {
+	if (gLongPress != LongPress::Armed) return false;
+	gLongPress = LongPress::None;
+	if (GetJA2Clock() - gLongPressTime > LONG_PRESS_TIMEOUT) return false;
+	switch (gCurrentUIMode) {
+		case IDLE_MODE: case MOVE_MODE: case CONFIRM_MOVE_MODE: case ACTION_MODE: case CONFIRM_ACTION_MODE:
+		case HANDCURSOR_MODE: case LOOKCURSOR_MODE: case TALKCURSOR_MODE:
+			break;
+		default:
+			return false;
+	}
+	SOLDIERTYPE* const sel = GetSelectedMan();
+	if (sel == NULL || guiCurrentCursorGridNo == NOWHERE) return false;
+
+	SOLDIERTYPE* const tgt = gUIFullTarget;
+	bool const ours = gpItemPointer == NULL && tgt != NULL && guiUIFullTargetFlags & OWNED_MERC &&
+		guiUIFullTargetFlags & VISIBLE_MERC && !(guiUIFullTargetFlags & DEAD_MERC);
+	if (ours && tgt == sel) {
+		// As the right button held does (Real_Time_Input.cc, Turn_Based_Input.cc): the assignment menu
+		// closes, and the movement menu opens at the pointer.
+		fShowAssignmentMenu = FALSE;
+		CreateDestroyAssignmentPopUpBoxes();
+		DetermineWhichAssignmentMenusCanBeShown();
+		guiPendingOverrideEvent = U_MOVEMENT_MENU;
+		return true;
+	}
+	if (ours && !(tgt->uiStatusFlags & SOLDIER_VEHICLE)) {
+		if (GCM->getItem(sel->inv[HANDPOS].usItem)->getItemClass() == IC_MEDKIT) {
+			// As a click in action mode: the checks say why not (no medical skill, no wound, no APs).
+			if (UIMouseOnValidAttackLocation(sel) && SelectedMercCanAffordAttack()) {
+				sel->sStartGridNo       = guiCurrentCursorGridNo;
+				guiPendingOverrideEvent = CA_MERC_SHOOT;
+			}
+			return true;
+		}
+		if (!(guiUIFullTargetFlags & UNCONSCIOUS_MERC)) {
+			// The menu takes the merc under the pointer (GetSelectedAssignSoldier). It ignores the first
+			// click on its mask, which with the right button held is that button's release; here the
+			// finger is up already, so the next tap beside the menu closes it.
+			PopupAssignmentMenuInTactical();
+			fFirstClickInAssignmentScreenMask = FALSE;
+			return true;
+		}
+	}
+	gLongPress      = LongPress::Do;
+	gLongPressTime  = GetJA2Clock();
+	gLongPressAt    = gLastViewPortCursorPosition;
+	gLongPressShown = false;
+	return false;
+}
+
+void HandleTouchLongPressDo() {
+	if (gLongPress != LongPress::Do) return;
+	SGPPoint const at = gTacticalTouchUI ? gTacticalTouchUI->getTarget() : SGPPoint{};
+	bool const stands = gTacticalTouchUI && at.iX == gLongPressAt.iX && at.iY == gLongPressAt.iY;
+	if (!gLongPressShown) {
+		if (stands) {
+			gLongPressShown = true;
+			gLongPressTime  = GetJA2Clock();
+		} else if (GetJA2Clock() - gLongPressTime > LONG_PRESS_TIMEOUT) {
+			gLongPress = LongPress::None;        // the tap brought no menu up (it selected a merc, say)
+		}
+		return;
+	}
+	if (!stands) {
+		gLongPress = LongPress::None;          // closed or moved meanwhile
+		return;
+	}
+	if (GetJA2Clock() - gLongPressTime < LONG_PRESS_SETTLE) return;
+	gLongPress = LongPress::None;
+	if (gTacticalTouchUI->getMode() == TacticalTouchUIMode::ConfirmShoot) return;
+	TacticalTouchUIConfirmCallback(NULL, MSYS_CALLBACK_REASON_TFINGER_UP);
 }
 
 void TacticalTouchUIConfirmCallback(GUI_BUTTON*, UINT32 reason) {

@@ -663,6 +663,12 @@ void TacticalViewPortTouchCallback(MOUSE_REGION* region, UINT32 reason) {
 	}
 	UpdateCurrentCursorTarget();
 
+	// The page's long press (Touch_UI.cc): at its up a menu opens or the action runs, instead of the tap.
+	if ((reason & MSYS_CALLBACK_REASON_TFINGER_UP) && HandleTouchLongPressUp()) {
+		gUIFingersDown = 0;
+		return;
+	}
+
 	if (!(gTacticalStatus.uiFlags & INCOMBAT))
 	{
 		TacticalViewPortTouchCallbackRT(region, reason);
