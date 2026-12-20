@@ -19,6 +19,10 @@ T="$HERE/toolchain"
 # The pins and flags of ja2-web (wasm-build/env.sh), then our toolchain in front: env.sh puts
 # Homebrew first, whose emscripten is another version.
 . "$SRC/wasm-build/env.sh"
+# 1 GB of WebAssembly memory at most instead of ja2-web's 4 GB: the memory is shared between the
+# threads and cannot move, so the browser reserves the whole maximum up front, and on the iPad a
+# reload could not get 4 GB again. The game stays at its 512 MB (decisions/2026-12-20-engine-memory-maximum.md).
+JA2_LINK_FLAGS="${JA2_LINK_FLAGS/-sMAXIMUM_MEMORY=4294967296/-sMAXIMUM_MEMORY=1073741824}"
 export EMSDK_QUIET=1
 . "$T/emsdk/emsdk_env.sh" >/dev/null
 # The crate cache lives beside the build tree, outside the repository: crates hold files
@@ -41,7 +45,8 @@ mkdir -p "$SRC/source-ja2/assets/mods"
   mkdir -p "$BUILD/dependencies/$dep/$(dirname "$ep")/$(basename "$ep")-prefix/src"
   cp -p "$f" "$BUILD/dependencies/$dep/$(dirname "$ep")/$(basename "$ep")-prefix/src/"
 done
-if [ ! -f "$BUILD/build.ninja" ]; then
+# Configure the first time, and again when the link flags changed (they are kept in the cache).
+if [ ! -f "$BUILD/build.ninja" ] || ! grep -qxF "JA2_WASM_LINK_FLAGS:STRING=$JA2_LINK_FLAGS" "$BUILD/CMakeCache.txt"; then
   emcmake cmake -S "$SRC/source-ja2" -B "$BUILD" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
     -DWITH_UNITTESTS=OFF \

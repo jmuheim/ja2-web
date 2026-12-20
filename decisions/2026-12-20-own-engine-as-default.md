@@ -1,6 +1,6 @@
 # Our own engine build is the default; the prebuilt engine is removed
 
-- **Status:** implemented, tested in desktop Chrome, test on the iPad pending
+- **Status:** implemented, works on the iPad (2026-12-20: touch menu, guide, savegames, multi-selection; a basement not tested yet)
 - **Date:** 2026-12-20
 
 ## Decision
@@ -16,6 +16,10 @@
 
 - The user decided it on 2026-12-20: the own build is where the work goes on, and keeping two engines meant keeping workarounds that broke easily. The guide's map-read hook broke when the archives moved out of memory ([Read all big archives on demand](2026-12-20-read-all-big-archives-on-demand.md)).
 - All tests pass with the new engine, and its frames matched the prebuilt engine's when it was built ([Build the engine from source](2026-12-19-build-engine-from-source.md)).
+
+## Later builds
+
+- 2026-12-20: `0e09913446df` (patches 0001–0011, at most 1 GB of memory) is the default; see [engine/README.md](../engine/README.md).
 
 ## Going back
 

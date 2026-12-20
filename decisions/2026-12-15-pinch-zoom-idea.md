@@ -1,6 +1,6 @@
 # Pinch to zoom the battlefield
 
-- **Status:** idea, deferred
+- **Status:** implemented on 2026-12-20, see [Pinch zoom of the battlefield](2026-12-20-pinch-zoom.md)
 - **Date:** 2026-12-15
 
 ## Idea

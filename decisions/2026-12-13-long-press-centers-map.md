@@ -1,6 +1,6 @@
 # Long press centers the map on that spot
 
-- **Status:** implemented
+- **Status:** removed on 2026-12-20, not useful (user), see [No arrow pad, no long press](2026-12-20-no-arrow-pad-no-long-press.md); the same day it had already been replaced for a few hours by one-finger dragging of the map ([Pinch zoom of the battlefield](2026-12-20-pinch-zoom.md))
 - **Date:** 2026-12-13
 
 ## Decision

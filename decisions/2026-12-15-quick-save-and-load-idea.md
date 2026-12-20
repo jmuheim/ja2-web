@@ -1,6 +1,6 @@
 # Quick save and quick load buttons
 
-- **Status:** idea, deferred; engine hooks implemented on 2026-12-19, see [Quick save and quick load hooks](2026-12-19-quick-save-and-load-hooks.md)
+- **Status:** implemented on 2026-12-20, see [Quick save and quick load buttons](2026-12-20-quick-save-buttons.md); engine hooks since 2026-12-19 ([hooks](2026-12-19-quick-save-and-load-hooks.md))
 - **Date:** 2026-12-15
 
 ## Idea

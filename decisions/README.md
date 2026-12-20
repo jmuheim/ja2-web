@@ -16,7 +16,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-13 | [No engine changes yet](2026-12-13-no-engine-changes-yet.md) | superseded |
 | 2026-12-19 | [Build the engine from source, with our changes as patches](2026-12-19-build-engine-from-source.md) | implemented |
 | 2026-12-19 | [Regression tests before changing the engine](2026-12-19-regression-tests-before-engine-changes.md) | implemented |
-| 2026-12-20 | [Our own engine build is the default; the prebuilt engine is removed](2026-12-20-own-engine-as-default.md) | implemented, iPad test pending |
+| 2026-12-20 | [Our own engine build is the default; the prebuilt engine is removed](2026-12-20-own-engine-as-default.md) | works on the iPad |
 | 2026-12-13 | [Keep game data and savegames out of git](2026-12-13-git-history-without-game-data.md) | implemented |
 | 2026-12-20 | [Rename the working branch to `touch-devices-and-walkthrough`](2026-12-20-branch-touch-devices-and-walkthrough.md) | implemented |
 | 2026-12-14 | [Knowledge lives in the repository](2026-12-14-knowledge-in-repository.md) | active |
@@ -37,7 +37,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-15 | [Load the data package into one buffer](2026-12-15-load-data-package-into-one-buffer.md) | implemented, iPad test pending |
 | 2026-12-15 | [Resume a broken download and watch the start](2026-12-15-resume-download-and-watch-start.md) | implemented, iPhone test pending |
 | 2026-12-15 | [Read archives on demand instead of keeping them in memory](2026-12-15-read-archives-on-demand.md) | implemented for speech, works on the iPad |
-| 2026-12-20 | [Read all big archives on demand, not only speech](2026-12-20-read-all-big-archives-on-demand.md) | works on the iPad (395 MB less memory); background test pending |
+| 2026-12-20 | [Read all big archives on demand, not only speech](2026-12-20-read-all-big-archives-on-demand.md) | works on the iPad (395 MB less memory) |
 | 2026-12-20 | [The page makes the engine's memory, with a 1 GB maximum instead of 4 GB](2026-12-20-engine-memory-maximum.md) | implemented, iPad test pending |
 | 2026-12-16 | [Import the player's own game ZIP in the browser, without MP3 conversion](2026-12-16-import-own-game-zip-in-browser.md) | planned, on hold |
 | 2026-12-13 | [Show a version and status line on the loading screen](2026-12-13-loading-screen-version-line.md) | implemented |
@@ -60,15 +60,18 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-20 | [The canvas's clip box takes the window's size, not 100vw](2026-12-20-clip-box-from-window-size.md) | implemented, iPad test pending |
 | 2026-12-13 | [Keep the controls in `controls.js` with live reload](2026-12-13-controls-js-live-reload.md) | implemented |
 | 2026-12-13 | [Extend Stracciatella's touch mode with synthetic mouse events](2026-12-13-touch-input-through-synthetic-mouse.md) | implemented |
-| 2026-12-13 | [Drag draws the selection rubber band](2026-12-13-drag-draws-rubber-band.md) | implemented |
+| 2026-12-13 | [Drag draws the selection rubber band](2026-12-13-drag-draws-rubber-band.md) | implemented; band left open fixed 2026-12-20, iPad test pending |
 | 2026-12-13 | [Double tap makes mercs run](2026-12-13-double-tap-runs.md) | implemented |
-| 2026-12-13 | [Long press centers the map on that spot](2026-12-13-long-press-centers-map.md) | implemented |
+| 2026-12-13 | [Long press centers the map on that spot](2026-12-13-long-press-centers-map.md) | removed 2026-12-20 |
+| 2026-12-20 | [Pinch zoom of the battlefield](2026-12-20-pinch-zoom.md) | implemented, iPad test pending |
+| 2026-12-20 | [No arrow pad, no long press to center the map](2026-12-20-no-arrow-pad-no-long-press.md) | implemented, iPad test pending; the long press's new use open |
 | 2026-12-14 | [Two-finger tap closes the touch menu](2026-12-14-two-finger-tap-closes-touch-menu.md) | implemented, iPad test pending |
-| 2026-12-13 | [Scroll the map through simulated arrow keys](2026-12-13-map-scrolling-through-arrow-keys.md) | implemented |
+| 2026-12-13 | [Scroll the map through simulated arrow keys](2026-12-13-map-scrolling-through-arrow-keys.md) | implemented; arrow pad removed 2026-12-20 |
 | 2026-12-13 | [iOS keyboard button for text fields](2026-12-13-ios-keyboard-button.md) | implemented |
-| 2026-12-13 | [The touch menu next to the finger needs an engine change](2026-12-13-touch-menu-at-finger-needs-engine-build.md) | implemented, iPad test pending |
+| 2026-12-13 | [The touch menu next to the finger needs an engine change](2026-12-13-touch-menu-at-finger-needs-engine-build.md) | works on the iPad |
 | 2026-12-19 | [The engine reports the game state to the page](2026-12-19-game-state-to-javascript.md) | implemented |
-| 2026-12-19 | [Quick save and quick load hooks in the engine](2026-12-19-quick-save-and-load-hooks.md) | implemented, no buttons yet |
+| 2026-12-19 | [Quick save and quick load hooks in the engine](2026-12-19-quick-save-and-load-hooks.md) | implemented |
+| 2026-12-20 | [Quick save and quick load buttons](2026-12-20-quick-save-buttons.md) | implemented, iPad test pending |
 | 2026-12-19 | [Two small engine fixes: militia at mines, multi-selection in pan mode](2026-12-19-small-engine-fixes.md) | implemented |
 | 2026-12-14 | [A JA2 icon for the browser tab and the home screen](2026-12-14-ja2-icon.md) | implemented, iPad test pending |
 | 2026-12-15 | [Side panel on wide screens: the merc panel beside the battlefield](2026-12-15-side-panel-on-wide-screens.md) | implemented |
@@ -86,9 +89,9 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | Date | Decision | Status |
 |---|---|---|
 | 2026-12-14 | [Two-player skirmish: each player picks a merc team, then they fight on one map](2026-12-14-two-player-skirmish-idea.md) | idea, deferred |
-| 2026-12-15 | [Pinch to zoom the battlefield](2026-12-15-pinch-zoom-idea.md) | idea, deferred |
+| 2026-12-15 | [Pinch to zoom the battlefield](2026-12-15-pinch-zoom-idea.md) | implemented 2026-12-20 |
 | 2026-12-15 | [A switch that makes a one-finger drag scroll the map](2026-12-15-pan-mode-switch-idea.md) | idea, deferred |
-| 2026-12-15 | [Quick save and quick load buttons](2026-12-15-quick-save-and-load-idea.md) | idea, engine hooks done |
+| 2026-12-15 | [Quick save and quick load buttons](2026-12-15-quick-save-and-load-idea.md) | implemented 2026-12-20, see [the buttons](2026-12-20-quick-save-buttons.md) |
 | 2026-12-15 | [Do not reload the page when the game quits](2026-12-15-no-reload-on-quit-idea.md) | idea, deferred |
 | 2026-12-15 | [Floating panel pieces: portraits, radar and buttons over the battlefield](2026-12-15-floating-panel-pieces-idea.md) | idea, deferred |
 | 2026-12-19 | [A "god mode" for the guide: live facts from the engine](2026-12-19-god-mode-guide-from-engine-data-idea.md) | implemented |

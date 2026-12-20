@@ -1,6 +1,6 @@
 # Quick save and quick load hooks in the engine
 
-- **Status:** implemented in engine build `0b096cf6d383` (patch `0005`); no buttons on the page yet
+- **Status:** implemented in engine build `0b096cf6d383` (patch `0005`); buttons on the page since 2026-12-20 ([buttons](2026-12-20-quick-save-buttons.md))
 - **Date:** 2026-12-19
 
 ## Context

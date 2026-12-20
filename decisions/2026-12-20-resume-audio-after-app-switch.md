@@ -26,4 +26,4 @@ Reproduced in desktop Chrome with the same savegame (`2026-12-19t13-36-13z-muden
 ## Not solved here
 
 - Without any tap after the app switch the audio may stay off until the next one: iOS may refuse a resume without a gesture. The game then waits at such a quote until the player touches the screen.
-- The engine still waits for sounds forever. If the audio cannot run at all, a quote never ends. A time limit for quotes would need an engine change.
+- ~~The engine still waits for sounds forever.~~ Since engine patch `0011` (build `0e09913446df`, 2026-12-20) a quote goes ahead after waiting 10 s for the merc's battle sound, and a talking face stops waiting for its speech after 30 s (the longest line of the game is 20.6 s) and stops the sound that hangs. So the game no longer stands still with the audio stopped; at worst it waits half a minute.

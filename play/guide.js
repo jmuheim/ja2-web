@@ -592,12 +592,17 @@
     marksEl.hidden = !list;
     if (!list) return;
     var r = canvas.getBoundingClientRect(), sx = r.width / canvas.width, sy = r.height / canvas.height;
+    // Only over the battlefield as shown (index.html: window.__ja2View; zoomed, part of it).
+    var v = window.__ja2View;
+    marksEl.style.clipPath = v ? 'inset(' + v.top + 'px ' + (innerWidth - v.left - v.width) + 'px ' +
+                                 (innerHeight - v.top - v.height) + 'px ' + v.left + 'px)' : '';
     marksEl.innerHTML = list.map(function(m){
       return '<i style="left:' + (r.left + (m.x + .5) * sx).toFixed(1) + 'px;top:' + (r.top + (m.y + .5) * sy).toFixed(1) + 'px;border-color:' + KIND_COLOR[m.k] + '"></i>';
     }).join('');
   }
   window.addEventListener('ja2state', drawMarks);
   window.addEventListener('resize', drawMarks);
+  window.addEventListener('ja2view', drawMarks);        // the battlefield was zoomed or moved
   function byName(a, b){ return a.name.localeCompare(b.name); }
   function peopleHtml(){
     if (!live) return '<p class="empty">The engine reports no live data here.</p>';

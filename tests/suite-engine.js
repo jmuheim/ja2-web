@@ -538,19 +538,154 @@ session('phone 734x393, touch, side panel', { w: 734, h: 393, query: 'side=1', t
     t.eq(now.touchMenu, null, 'the menu is gone');
   });
 
-  test('long press scrolls the battlefield (controls.js scroller in the pump)', async (t) => {
+  test('two fingers drag the battlefield (controls.js scroller in the pump)', async (t) => {
     const g = t.game, c = g.canvas, bfH = c.height - g.win.__ja2SidePanel.panelHeight();
     const before = await g.frame();
-    // Right of and below the battlefield's middle; controls.js turns the long press into arrow keys
-    // that it times by wrapping Module._ja2_pump_frame.
-    const fx = Math.round(c.width * 0.85), fy = Math.round(bfH * 0.8), p = g.toClient(fx, fy), pt = { id: 3, x: p.x, y: p.y };
-    g.touch('touchstart', [pt]);
-    await sleep(700);
-    g.touch('touchend', [pt]);
+    // From right of and below the battlefield's middle toward its top left; controls.js turns the
+    // drag into arrow keys that it times by wrapping Module._ja2_pump_frame.
+    const from = g.toClient(Math.round(c.width * 0.8), Math.round(bfH * 0.7)), to = g.toClient(Math.round(c.width * 0.3), Math.round(bfH * 0.3));
+    const at = (k) => { const x = from.x + (to.x - from.x) * k, y = from.y + (to.y - from.y) * k;
+      return [{ id: 3, x: x - 30, y }, { id: 4, x: x + 30, y }]; };
+    g.touch('touchstart', at(0));
+    for (let i = 1; i <= 10; i++) { await sleep(30); g.touch('touchmove', at(i / 10)); }
+    g.touch('touchend', at(1), at(1));
     await sleep(2500);
     const after = await g.frame();
     const d = frameDiff(after, before, [0, 20, c.width, bfH - 40]);
     t.ok(d.ratio > 0.3, 'the battlefield moved (' + (d.ratio * 100).toFixed(1) + '% of its pixels changed)');
+  });
+
+  test('quick save and quick load buttons (touch)', async (t) => {
+    const g = t.game, d = g.doc, box = d.getElementById('ja2-quick');
+    t.ok(box && shown(box), 'the buttons are shown on the tactical screen');
+    if (!box) return;
+    const [save, load] = box.querySelectorAll('button');
+    const p = SAVES + '/QuickSave.sav', since = Date.now() - 1000;
+    try { g.FS.unlink(p); } catch (e) {}
+    g.win.__ja2Controls.update();
+    t.ok(!save.disabled, 'Save is enabled (the state says canSave)');
+    t.ok(load.disabled, 'Load is disabled without a QuickSave.sav');
+    save.click();
+    await waitFor(() => { try { return g.FS.stat(p).mtime.getTime() >= since; } catch (e) { return false; } }, 15000, 'QuickSave.sav to be written');
+    await waitFor(() => /saved/i.test(d.getElementById('toast').textContent), 5000, 'the toast').catch((e) => t.fail(e.message));
+    await waitFor(() => g.screen() === SCREEN.GAME, 15000, 'back on the tactical screen');
+    await waitFor(() => !load.disabled, 5000, 'Load to be enabled').catch((e) => t.fail(e.message));
+    const n = g.screens.length;
+    load.click();
+    t.ok(load.classList.contains('arm') && /load\?/i.test(load.textContent), 'the first tap asks ("Load?")');
+    await sleep(800);
+    t.eq(g.screens.length, n, 'and does not load');
+    load.click();
+    await waitFor(() => g.screens.length > n, 15000, 'the second tap to load').catch((e) => t.fail(e.message));
+    await g.waitScreen(SCREEN.GAME, 60000);
+    t.eq(g.win.__ja2GameState.sector, SAVE.sector, 'back in the same sector');
+    g.FS.unlink(p);
+    t.eq(await flush(g), null, 'flush after cleanup');
+    g.win.__ja2Screen = 15; g.win.__ja2Controls.update();
+    t.ok(!shown(box), 'hidden off the tactical screen and the map');
+    g.win.__ja2Screen = SCREEN.GAME; g.win.__ja2Controls.update();
+  }, { timeout: 120000 });
+
+  test('no serious errors in the session', async (t) => {
+    t.eq(seriousErrors(t.game), [], 'serious errors');
+  });
+});
+
+// An iPad in landscape, touch, the bottom panel in the frame (no side panel): pinch zoom
+// (decisions/2026-12-20-pinch-zoom.md).
+session('tablet 1180x706, touch, pinch zoom', { w: 1180, h: 706, query: 'side=0', touch: true }, (test) => {
+  // Two fingers on the battlefield, level with (cx, cy): from d0 to d1 px apart, the midpoint moving by (mx, my).
+  async function twoFingers(g, cx, cy, d0, d1, mx, my) {
+    const at = (k) => { const d = d0 + (d1 - d0) * k, x = cx + (mx || 0) * k, y = cy + (my || 0) * k;
+      return [{ id: 21, x: x - d / 2, y }, { id: 22, x: x + d / 2, y }]; };
+    g.touch('touchstart', at(0));
+    for (let i = 1; i <= 10; i++) { await sleep(30); g.touch('touchmove', at(i / 10)); }
+    await sleep(60);
+    g.touch('touchend', at(1), at(1));
+    await sleep(400);
+  }
+  const strip = (g) => g.doc.getElementById('ja2-side');
+  const level = (g) => g.win.__ja2Zoom.level();
+
+  test('boots to the main menu', async (t) => {
+    const g = t.game;
+    await g.waitScreen(SCREEN.MAINMENU, 60000);
+    t.note('framebuffer ' + g.canvas.width + 'x' + g.canvas.height);
+  });
+
+  test('load a savegame with taps, to the tactical screen', async (t) => {
+    const g = t.game;
+    await loadTestSave(t, g, 'tap');
+    await toTactical(g);
+    t.eq(level(g), 1, 'not zoomed');
+    t.ok(!strip(g) || strip(g).hidden, 'no strip at 1x');
+  }, { timeout: 150000 });
+
+  test('pinching out zooms the battlefield; the panel stays in a strip', async (t) => {
+    const g = t.game, v = g.win.__ja2View, c = g.canvas;
+    if (!t.ok(v, 'the page reports the battlefield (__ja2View)')) return;
+    const cx = v.left + v.width / 2, cy = v.top + v.height / 2;
+    await twoFingers(g, cx, cy, 120, 300);
+    t.ok(level(g) > 2, 'zoomed to ' + level(g).toFixed(2) + 'x');
+    const r = c.getBoundingClientRect();
+    t.ok(r.width > v.width * 2, 'the canvas is shown larger (' + Math.round(r.width) + ' px wide)');
+    t.ok(/inset/.test(c.style.clipPath), 'and cut to the battlefield (' + c.style.clipPath + ')');
+    const s = strip(g);
+    if (!t.ok(s && !s.hidden, 'the panel is shown in a strip')) return;
+    await sleep(300);
+    const sr = s.getBoundingClientRect(), img = s.getContext('2d').getImageData(0, 0, s.width, s.height);
+    let lit = 0;
+    for (let i = 0; i < img.data.length; i += 4) if (img.data[i] + img.data[i + 1] + img.data[i + 2] > 60) lit++;
+    t.ok(lit / (s.width * s.height) > 0.2, 'painted (' + (100 * lit / (s.width * s.height)).toFixed(1) + '% lit)');
+    t.ok(Math.abs(sr.width - 640 * v.scale) < 2 && Math.abs(sr.bottom - (v.top + c.height * v.scale)) < 2, 'at its size and place (' + Math.round(sr.left) + ',' + Math.round(sr.top) + ' ' + Math.round(sr.width) + 'x' + Math.round(sr.height) + ')');
+  });
+
+  test('a tap on the strip reaches the engine (map screen button)', async (t) => {
+    const g = t.game, w = g.win, s = strip(g);
+    // The single-merc panel's map screen button (Interface_Panels.cc SM_MAPSCREEN_X/Y: 498 + 91, 4);
+    // the strip holds the whole panel.
+    const r = s.getBoundingClientRect(), u = 498 + 91 + 12, v = 4 + 12;
+    const cx = r.left + (u + 0.5) * r.width / s.width, cy = r.top + (v + 0.5) * r.height / s.height;
+    const mk = () => new w.Touch({ identifier: 7, target: s, clientX: cx, clientY: cy, pageX: cx, pageY: cy, screenX: cx, screenY: cy });
+    s.dispatchEvent(new w.TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [mk()], targetTouches: [mk()], changedTouches: [mk()] }));
+    await sleep(120);
+    s.dispatchEvent(new w.TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [mk()] }));
+    await g.waitScreen(SCREEN.MAP, 20000);
+    t.eq(level(g), 1, 'the zoom ends on the strategic map');
+    t.ok(s.hidden, 'and the strip is gone');
+    await toTactical(g);
+  }, { timeout: 60000 });
+
+  test('two fingers move the zoomed view; a tap there lands on the right merc', async (t) => {
+    const g = t.game, v = g.win.__ja2View, c = g.canvas;
+    const st = gameState(t, g);
+    if (!st) return;
+    // Zoom in around a merc who is not selected; he stays under the fingers' midpoint.
+    const m = st.mercs.find((x) => x.pos && !x.sel && x.pos.y < v.bfH - 40 && x.pos.y > 40);
+    if (!t.ok(m, 'a merc on screen who is not selected')) return;
+    const p = g.toClient(m.pos.x, m.pos.y);
+    await twoFingers(g, p.x, p.y, 120, 240);
+    t.ok(level(g) > 1.5, 'zoomed to ' + level(g).toFixed(2) + 'x');
+    // Move the view: a pan right by 60 px moves the canvas with the fingers (unless at the frame's edge).
+    const before = c.getBoundingClientRect().left;
+    await twoFingers(g, v.left + v.width / 2, v.top + v.height / 2, 150, 150, 60, 0);
+    const moved = c.getBoundingClientRect().left - before;
+    t.ok(moved > 30 || before >= -1, 'the view followed the fingers (' + moved.toFixed(0) + ' px)');
+    // The merc where the page now shows him: a tap there selects him.
+    const now = g.win.__ja2GameState.mercs.find((x) => x.id === m.id), q = g.toClient(now.pos.x, now.pos.y - 8);
+    const vis = q.x > v.left && q.x < v.left + v.width && q.y > v.top && q.y < v.top + v.height;
+    if (!t.ok(vis, m.name + ' is still in view')) return;
+    const pt = { id: 31, x: q.x, y: q.y };
+    g.touch('touchstart', [pt]); await sleep(90); g.touch('touchend', [pt]); await sleep(900);
+    t.ok(g.win.__ja2GameState.mercs.find((x) => x.id === m.id).sel, 'a tap on the zoomed ' + m.name + ' selects him');
+  });
+
+  test('pinching in goes back to 1x', async (t) => {
+    const g = t.game, v = g.win.__ja2View;
+    await twoFingers(g, v.left + v.width / 2, v.top + v.height / 2, 400, 60);
+    t.eq(level(g), 1, 'back at 1x');
+    t.ok(strip(g).hidden, 'the strip is gone');
+    t.eq(g.canvas.style.clipPath, 'none', 'the canvas is not cut');
   });
 
   test('no serious errors in the session', async (t) => {

@@ -1,6 +1,6 @@
 # The engine reports the game state to the page
 
-- **Status:** implemented in engine build `0b096cf6d383` (patch `0003`), the default engine since 2026-12-20; iPad test pending
+- **Status:** implemented in engine build `0b096cf6d383` (patch `0003`), the default engine since 2026-12-20; works on the iPad (touch menu, guide sector and laptop page; a basement not tested yet)
 - **Date:** 2026-12-19
 
 ## Context

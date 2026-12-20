@@ -13,7 +13,6 @@
   'use strict';
   var GAME_SCREEN = 5;                     // ScreenIDs.h
   var PANEL_H = 140;                       // framebuffer px: INV_INTERFACE_HEIGHT, the taller bottom panel
-  var PANEL_W = 640;                       // framebuffer px: the panel, centred; black beside it
   var STEP_MS = 60;                        // ≥ 1 engine frame per mouse button state (it polls once a frame)
   var touch = navigator.maxTouchPoints > 0;
   var canvas = document.getElementById('canvas');
@@ -36,8 +35,11 @@
   }
   function inBattle(){ return touch && !!canvas && window.__ja2Booted && window.__ja2Screen === GAME_SCREEN; }
 
-  // The battlefield: the canvas minus the bottom panel, in CSS px.
+  // The battlefield as shown, in CSS px: from the page (window.__ja2View, also when it is zoomed), else
+  // the canvas minus the bottom panel.
   function battlefield(){
+    var v = window.__ja2View;
+    if (v) return { left:v.left, top:v.top, width:v.width, height:v.height, cx:v.left + v.width / 2, cy:v.top + v.height / 2 };
     var r = canvas.getBoundingClientRect();
     var h = r.height * (canvas.height - PANEL_H) / canvas.height;
     return { left:r.left, top:r.top, width:r.width, height:h, cx:r.left + r.width / 2, cy:r.top + h / 2 };
@@ -74,16 +76,6 @@
     '.ja2-ring{position:fixed;z-index:41;pointer-events:none;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;',
     ' border:2px solid rgba(243,226,189,.9);box-shadow:0 0 12px rgba(198,154,82,.6);animation:ja2-ring .42s ease-out forwards}',
     '@keyframes ja2-ring{from{transform:scale(.35);opacity:1}to{transform:scale(1.15);opacity:0}}',
-    '#ja2-pad{position:fixed;z-index:50;left:8px;top:8px;transform-origin:0 0;',
-    ' width:120px;height:120px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}',
-    '#ja2-pad[hidden]{display:none}',
-    '#ja2-pad button{position:absolute;width:40px;height:40px;padding:0;border-radius:8px;border:1px solid rgba(201,189,160,.35);',
-    ' background:rgba(12,10,8,.55);color:#c9bda0;display:flex;align-items:center;justify-content:center;touch-action:none;',
-    ' transition:background .12s ease,border-color .12s ease,color .12s ease}',
-    '#ja2-pad button.on{background:rgba(198,154,82,.35);border-color:#c69a52;color:#f3e2bd}',
-    '#ja2-pad button svg{width:22px;height:22px;display:block}',
-    '#ja2-pad [data-key=ArrowUp]{left:40px;top:0}#ja2-pad [data-key=ArrowDown]{left:40px;top:80px}',
-    '#ja2-pad [data-key=ArrowLeft]{left:0;top:40px}#ja2-pad [data-key=ArrowRight]{left:80px;top:40px}',
     // Gold, so it stands out from the game's browns; pulses a few times whenever it appears.
     '#ja2-kbd{position:fixed;z-index:50;bottom:calc(env(safe-area-inset-bottom) + 12px);right:calc(env(safe-area-inset-right) + 12px);',
     ' height:56px;padding:0 20px 0 14px;gap:10px;border-radius:10px;border:1px solid #f3e2bd;',
@@ -96,6 +88,19 @@
     '#ja2-kbd[hidden]{display:none}',
     '#ja2-kbd.on{background:rgba(12,10,8,.85);color:#f3e2bd;border-color:#dcb56c;animation:none}',   // keyboard up
     '#ja2-kbd svg{width:30px;height:30px;display:block}',
+    // Quick save and load, under the guide's book (guide.js: 40 px at the top right, badges below it).
+    '#ja2-quick{position:fixed;z-index:50;top:calc(env(safe-area-inset-top) + 80px);right:calc(env(safe-area-inset-right) + 8px);',
+    ' display:flex;flex-direction:column;align-items:flex-end;gap:8px}',
+    '#ja2-quick[hidden]{display:none}',
+    '#ja2-quick button{min-width:44px;height:44px;padding:0 6px;border-radius:10px;border:1px solid rgba(201,189,160,.45);',
+    ' background:rgba(12,10,8,.55);color:#c9bda0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;',
+    ' font:600 9px/1 system-ui,-apple-system,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;',
+    ' -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background .12s ease,opacity .12s ease}',
+    '#ja2-quick button:active{background:rgba(198,154,82,.35);border-color:#c69a52}',
+    '#ja2-quick button:disabled{opacity:.35;cursor:default}',
+    '#ja2-quick button svg{width:20px;height:20px;display:block}',
+    '#ja2-quick button.arm{flex-direction:row;gap:6px;padding:0 12px;font-size:13px;color:#1b140c;border-color:#f3e2bd;',
+    ' background:linear-gradient(#dcb56c,#b98a42)}',
     // Focusable for iOS (no display:none, not fully transparent), unseen, 16 px so focusing doesn't
     // zoom the page.
     '#ja2-kbd-input{position:fixed;top:0;left:0;width:2px;height:2px;padding:0;border:0;opacity:.01;font-size:16px;',
@@ -110,8 +115,7 @@
   // cycle of a scroll only clears the interface. The engine doesn't say when it steps, so the
   // scroller hooks into the page's frame pump (Module._ja2_pump_frame) and works the same counter
   // out alongside: before each frame it sets the keys for what is still to go and counts the steps
-  // that frame takes. So a tap moves a set amount, taps add up, a jump lands where it should, and
-  // the keys come up at the target. Near a map edge the engine refuses steps; those count anyway,
+  // that frame takes. So the view moves as far as wanted, and the keys come up at the target. Near a map edge the engine refuses steps; those count anyway,
   // so it lets go in time.
   var scroller = (function(){
     var QX = 40, QY = 20;       // framebuffer px per step (ScrollSpeed with gubCurScrollSpeedID 1)
@@ -120,7 +124,6 @@
     var FAST = 4;               // steps still to go from which Shift doubles them (fast adds only)
     var tx = 0, ty = 0;         // view movement wanted (framebuffer px, right/down positive)
     var sx = 0, sy = 0;         // steps taken towards it
-    var hold = [0, 0];          // the pad's held direction: keep going that way
     var quick = false;          // a fast add is under way
     var down = {};              // keys we hold → true
     var phase = 0;              // engine: 0 not scrolling, 1 scroll pending (first cycle), 2 scrolling
@@ -138,17 +141,12 @@
 
     function frame(){
       var game = window.__ja2Screen === GAME_SCREEN;
-      if (hold[0] || hold[1]){
-        var h = left();
-        if (hold[0] && h[0] * hold[0] < 2) tx = (sx + 2 * hold[0]) * QX;
-        if (hold[1] && h[1] * hold[1] < 2) ty = (sy + 2 * hold[1]) * QY;
-      }
       var r = game ? left() : [0, 0], dx = Math.sign(r[0]), dy = Math.sign(r[1]);
-      var fast = quick && !hold[0] && !hold[1] && Math.max(Math.abs(r[0]), Math.abs(r[1])) >= FAST &&
+      var fast = quick && Math.max(Math.abs(r[0]), Math.abs(r[1])) >= FAST &&
                  (!dx || Math.abs(r[0]) >= 2) && (!dy || Math.abs(r[1]) >= 2);
       key('ArrowLeft', dx < 0); key('ArrowRight', dx > 0); key('ArrowUp', dy < 0); key('ArrowDown', dy > 0);
       key('Shift', fast);
-      if (!game){ phase = 0; if (!hold[0] && !hold[1]){ tx = ty = sx = sy = 0; quick = false; } return; }
+      if (!game){ phase = 0; tx = ty = sx = sy = 0; quick = false; return; }
       if (!dx && !dy) settle();
 
       // What this frame's game cycle will do (ja2_pump_frame, ScrollWorld, COUNTERDONE).
@@ -190,13 +188,9 @@
         if (o.cap){ tx = clamp(tx, sx, QX, o.cap); ty = clamp(ty, sy, QY, o.cap); }
         if (o.fast) quick = true;
       },
-      // n more whole steps along one axis (0 across, 1 up/down).
-      steps: function(axis, n){ if (!hook()) return; if (axis) ty += n * QY; else tx += n * QX; },
-      // Keep scrolling this way (-1/0/1 each) until hold(0, 0).
-      hold: function(x, y){ if (hook()) hold = [x, y]; },
       // Stop where it is: drop what is still to go.
       stop: function(){ tx = sx * QX; ty = sy * QY; },
-      active: function(){ var r = left(); return !!(r[0] || r[1] || hold[0] || hold[1] || Object.keys(down).length); }
+      active: function(){ var r = left(); return !!(r[0] || r[1] || Object.keys(down).length); }
     };
   })();
 
@@ -206,103 +200,6 @@
     el.className = 'ja2-ring'; el.style.left = x + 'px'; el.style.top = y + 'px';
     later(function(){ el.remove(); }, 500);
   }
-
-  // Long press: the pressed spot scrolls to the middle.
-  function jump(x, y){
-    var b = battlefield();
-    ring(x, y);
-    scroller.add(x - b.cx, y - b.cy, { fast:true });
-  }
-
-  // Arrow pad (bottom left, in the black beside the panel), through the scroller: a press moves
-  // TAP_STEPS tiles (so a tap moves exactly that, and taps add up); held past TAP_MS it keeps going,
-  // like a held key after its first step, and letting go then stops right there.
-  var pad = (function(){
-    var TAP_MS = 150;           // shorter presses are taps: just their TAP_STEPS
-    var TAP_STEPS = 3;          // tiles (scroll steps: 40 px across, 20 px up/down)
-    var SIZE = 120, GAP = 10;   // CSS px
-    var MIN_SIZE = 90;          // smaller won't do for thumbs: then above the panel instead
-    var DIR = { ArrowLeft:[-1, 0], ArrowRight:[1, 0], ArrowUp:[0, -1], ArrowDown:[0, 1] };   // the view moves
-    var el = add(document.createElement('div'));
-    el.id = 'ja2-pad'; el.hidden = true;
-    var CHEVRON = { ArrowUp:'M6 15l6-6 6 6', ArrowDown:'M6 9l6 6 6-6', ArrowLeft:'M15 6l-6 6 6 6', ArrowRight:'M9 6l6 6-6 6' };
-    var LABEL = { ArrowUp:'Map up', ArrowDown:'Map down', ArrowLeft:'Map left', ArrowRight:'Map right' };
-    var held = {};              // key → {id, timer, long}
-    Object.keys(CHEVRON).forEach(function(key){
-      var b = document.createElement('button');
-      b.type = 'button'; b.dataset.key = key; b.setAttribute('aria-label', LABEL[key]); b.title = LABEL[key];
-      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + CHEVRON[key] + '"/></svg>';
-      el.appendChild(b);
-    });
-    function button(key){ return el.querySelector('[data-key=' + key + ']'); }
-    // The scroller keeps going the way of every button held past TAP_MS.
-    function holding(){
-      var x = 0, y = 0;
-      Object.keys(held).forEach(function(key){ if (held[key].long){ x += DIR[key][0]; y += DIR[key][1]; } });
-      scroller.hold(Math.sign(x), Math.sign(y));
-    }
-    function press(key, id){
-      if (held[key]) return;
-      var d = DIR[key];
-      button(key).classList.add('on');
-      scroller.steps(d[0] ? 0 : 1, (d[0] || d[1]) * TAP_STEPS);
-      held[key] = { id:id, long:false, timer:later(function(){
-        if (held[key]){ held[key].long = true; holding(); }
-      }, TAP_MS) };
-    }
-    function release(key){
-      var h = held[key];
-      if (!h) return;
-      delete held[key];
-      button(key).classList.remove('on');
-      cancel(h.timer);
-      holding();
-      if (h.long) scroller.stop();
-    }
-    // In the black left of the panel, shrunk to fit its height if need be; where there's too little
-    // black (portrait) or no panel below (side panel), at the battlefield's bottom left - clear of the
-    // Do/Run/X column either way.
-    function place(){
-      var r = canvas.getBoundingClientRect(), b = battlefield(), k = r.width ? canvas.width / r.width : 1;
-      var strip = PANEL_H / k, side = (canvas.width - PANEL_W) / 2 / k;   // CSS px
-      var size = Math.min(SIZE, strip - GAP, side - 2 * GAP), top;
-      if (window.__ja2SidePanel && window.__ja2SidePanel.active()) size = 0;
-      if (size >= MIN_SIZE) top = b.top + b.height + (strip - size) / 2;
-      else { size = SIZE; top = b.top + b.height - SIZE - GAP; }
-      el.style.transform = size < SIZE ? 'scale(' + (size / SIZE).toFixed(3) + ')' : '';
-      el.style.left = 'max(calc(env(safe-area-inset-left) + ' + GAP + 'px), ' + Math.round(b.left + GAP) + 'px)';
-      el.style.top = Math.round(top) + 'px';
-    }
-    on(window, 'resize', function(){ later(place, 100); });
-    function onPadTouch(e){
-      // Our own: neither SDL (whatever its listener target) nor a click may follow.
-      e.preventDefault(); e.stopPropagation();
-      if (e.type === 'touchmove') return;
-      for (var i = 0; i < e.changedTouches.length; i++){
-        var t = e.changedTouches[i];
-        if (e.type === 'touchstart'){
-          var btn = t.target.closest && t.target.closest('button');
-          if (btn) press(btn.dataset.key, t.identifier);
-        } else {
-          Object.keys(held).forEach(function(key){
-            if (held[key].id === t.identifier) release(key);
-          });
-        }
-      }
-    }
-    if (touch){
-      ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function(type){
-        on(el, type, onPadTouch, { passive:false });
-      });
-    }
-    return {
-      update: function(){
-        el.hidden = !inBattle();
-        if (el.hidden) Object.keys(held).forEach(function(key){ release(key); });
-        else { place(); later(place, 100); }      // after the page has laid the canvas out anew
-      }
-    };
-  })();
 
   // Trackpad (two-finger swipe) or mouse wheel over the battlefield scrolls the map - also on a
   // desktop, where the engine has no use for the wheel there: the content follows the fingers, as
@@ -435,9 +332,11 @@
   //                  prone ones keep their stance (the Run button / R key would stand them up), and a
   //                  multi-selection runs together. Also in turn-based combat, where like a mouse
   //                  double click it moves at once - and on an enemy it fires.
-  //  • long press  → the spot scrolls to the middle (jump; the engine's own long press, stance on
-  //                  the selected merc, is given up for this - the panel has stance buttons).
-  //  • two fingers → the map follows their midpoint (scroller), once one of them has moved.
+  //  • long press  → a tap (the engine's own long press, stance on the selected merc, is given up:
+  //                  the panel has stance buttons).
+  //  • two fingers → the map follows their midpoint, once one of them has moved (zoomed: first what
+  //                  is shown, then the map at the frame's edge); pinching zooms the battlefield
+  //                  (window.__ja2Zoom, index.html).
   //  • two-finger tap → Escape: closes the engine's Do/Run/X menu. While that menu is up the engine
   //                  pins its cursor to the menu's target (ShowTacticalTouchUI → SetManualCursorPos),
   //                  so a tap on another merc only moves the target there instead of selecting him.
@@ -451,13 +350,12 @@
     var MOVE_SLOP = 10;   // px before a touch counts as a drag
     var TAP_SLOP = 30;    // px: both taps of a double tap on the same spot (the engine wants one tile)
     var TAP_MS = 600;     // MSYS_DOUBLETAP_DELAY: second touch down within 600 ms of the first
-    var LONG_MS = 500;    // resting this long is a long press
     var TAP2_MS = 400;    // two-finger tap: first finger down to last finger up
     var TAP_UP_MS = 50;   // replayed touchend trails its touchstart by ≥ 1 engine frame, so the
                           // engine has looked at what's under the finger before the up arrives
     var PRESS_MS = 100;   // drag: hover → press → follow, so the press sees what's under the cursor
 
-    var g = null;         // the gesture we hold: {mode:'hold'|'drag'|'jump'|'pan', id, start, x0, y0, x, y, ...}
+    var g = null;         // the gesture we hold: {mode:'hold'|'drag'|'wait'|'pan', id, start, x0, y0, x, y, ...}
     var last = null;      // previous plain tap {t, x, y} - a candidate first tap of a double tap
     var passAll = false;  // not ours: let every event through until the last finger lifts
     var replaying = new WeakSet();
@@ -471,8 +369,18 @@
       return { x: x / list.length, y: y / list.length, ids: ids.sort().join() };
     }
 
+    // The engine takes the release of the rubber band only with the pointer on the battlefield and over
+    // a tile of the map (Real_Time_Input.cc: gViewportRegion, usMapPos != NOWHERE); a finger that ended
+    // on the bottom panel or in the black beyond the map's edge left the band open. So the pointer stays
+    // on the battlefield, and if the engine still reports RUBBERBAND_MODE after the release, the pointer
+    // (button up) steps back toward the start until it is over a tile and the engine closes the band.
+    var RUBBERBAND_MODE = 18;                        // Handle_UI.h UI_MODE
+    function clampToField(x, y){
+      var b = battlefield(), m = 2;
+      return [Math.min(Math.max(x, b.left + m), b.left + b.width - m), Math.min(Math.max(y, b.top + m), b.top + b.height - m)];
+    }
+    function dragTo(type, buttons){ var p = clampToField(g.x, g.y); mouseAt(type, buttons, p[0], p[1]); }
     function startDrag(){
-      cancel(g.longTimer);
       g.mode = 'drag';
       mouseAt('mousemove', 0, g.x0, g.y0);
       later(function(){
@@ -480,12 +388,25 @@
         mouseAt('mousedown', 1, g.x0, g.y0);       // anchor the box where the finger landed
         later(function(){
           g.dragging = true;
-          mouseAt('mousemove', 1, g.x, g.y);        // catch up with the finger
+          dragTo('mousemove', 1);                   // catch up with the finger
           if (g.ended) later(endDrag, STEP_MS);
         }, PRESS_MS);
       }, PRESS_MS);
     }
-    function endDrag(){ mouseAt('mouseup', 0, g.x, g.y); g = null; }
+    function endDrag(){
+      var p = clampToField(g.x, g.y), x0 = g.x0, y0 = g.y0;
+      mouseAt('mouseup', 0, p[0], p[1]);
+      g = null;
+      (function check(step){
+        later(function(){
+          var st = window.__ja2GameState;
+          if (g || !st || st.uiMode !== RUBBERBAND_MODE || step > 4) return;   // closed, or a new gesture
+          var k = step / 4;                          // 25 %, 50 %, ... of the way back to the start
+          mouseAt('mousemove', 0, p[0] + (x0 - p[0]) * k, p[1] + (y0 - p[1]) * k);
+          check(step + 1);
+        }, STEP_MS * 2);
+      })(1);
+    }
 
     function doubleClick(x, y){
       var steps = [['mousemove', 0], ['mousedown', 1], ['mouseup', 0], ['mousedown', 1], ['mouseup', 0]];
@@ -502,12 +423,20 @@
     }
 
     // from: where each finger was when it joined; moved: one went past MOVE_SLOP - until then it may
-    // still be a two-finger tap, and the map stays put.
+    // still be a two-finger tap, and the map stays put. dist: how far apart two fingers are; once that
+    // changes by more than PINCH (8 %) the gesture zooms (window.__ja2Zoom, index.html) around their
+    // midpoint, starting from that distance (so the zoom does not jump by the 8 %), and the midpoint
+    // moves what is shown. Without a pinch, two fingers move what is shown while zoomed, and scroll the
+    // map with what is left at the frame's edge (or at 1x).
+    var PINCH = 0.08;
+    function spread(list){
+      return list.length === 2 ? Math.hypot(list[0].clientX - list[1].clientX, list[0].clientY - list[1].clientY) : 0;
+    }
     function startPan(e){
       var t0 = g && g.mode === 'hold' ? g.t0 : e.timeStamp;
-      if (g && g.longTimer) cancel(g.longTimer);
       var m = midpoint(e.touches);
-      g = { mode:'pan', mx:m.x, my:m.y, ids:m.ids, t0:t0, x0:m.x, y0:m.y, from:{}, fingers:e.touches.length, moved:false };
+      g = { mode:'pan', mx:m.x, my:m.y, ids:m.ids, t0:t0, x0:m.x, y0:m.y, from:{}, fingers:e.touches.length, moved:false,
+            dist:spread(e.touches), pinch:false };
       for (var i = 0; i < e.touches.length; i++) g.from[e.touches[i].identifier] = [e.touches[i].clientX, e.touches[i].clientY];
       last = null;
     }
@@ -524,12 +453,22 @@
         if (e.type === 'touchend' && !h.moved && h.fingers === 2 && e.timeStamp - h.t0 <= TAP2_MS) escape(h.x0, h.y0);
         return;
       }
-      var m = midpoint(e.touches);
+      var m = midpoint(e.touches), d = spread(e.touches), Z = window.__ja2Zoom;
       if (e.type === 'touchmove' && m.ids === g.ids){
-        if (!g.moved) return;                        // the first move past the slop catches up from here
-        scroller.add(g.mx - m.x, g.my - m.y);
-      }
-      g.mx = m.x; g.my = m.y; g.ids = m.ids;        // a finger came or went: no jump, just a new midpoint
+        if (Z && d && g.dist && !g.pinch && Math.abs(d / g.dist - 1) > PINCH){
+          g.pinch = true; g.moved = true;
+          g.dist = d;                                // the zoom starts here, from where it is: no jump
+        }
+        if (g.pinch){
+          if (d && g.dist) Z.by(d / g.dist, m.x, m.y);
+          Z.pan(m.x - g.mx, m.y - g.my);             // pinching does not scroll the map
+        } else if (g.moved){
+          var rest = Z ? Z.pan(m.x - g.mx, m.y - g.my) : [m.x - g.mx, m.y - g.my];
+          scroller.add(-rest[0], -rest[1]);
+        } else return;                               // the first move past the slop catches up from here
+        if (g.pinch && d) g.dist = d;
+      } else if (d) g.dist = d;                      // a finger came or went: measure again
+      g.mx = m.x; g.my = m.y; g.ids = m.ids;        // ... and no jump, just a new midpoint
     }
 
     function onTouch(e){
@@ -541,24 +480,19 @@
       if (e.type === 'touchstart'){
         if (g){
           if (g.mode === 'hold'){ swallow(e); startPan(e); return; }   // second finger
-          swallow(e); return;                             // mid-drag or jump: extra fingers are ignored
+          swallow(e); return;                             // mid-drag or waiting: extra fingers are ignored
         }
         t = e.changedTouches[0];
         if (e.target !== canvas || window.__ja2Screen !== GAME_SCREEN || !onBattlefield(t.clientX, t.clientY)){
           last = null; passAll = true; return;
         }
         swallow(e);
-        if (scroller.active()){ g = { mode:'jump', id:t.identifier }; return; }   // map still scrolling
+        if (scroller.active()){ g = { mode:'wait', id:t.identifier }; return; }   // map still scrolling: ignored
         if (e.touches.length > 1){ startPan(e); return; }
         var second = !!last && e.timeStamp - last.t <= TAP_MS && near(t.clientX, t.clientY, last.x, last.y, TAP_SLOP);
         g = { mode:'hold', id:t.identifier, start:e, t0:e.timeStamp, x0:t.clientX, y0:t.clientY, x:t.clientX, y:t.clientY,
               second:second, pressed:false, dragging:false, ended:false };
         last = null;
-        g.longTimer = later(function(){
-          if (!g || g.mode !== 'hold') return;
-          g.mode = 'jump';
-          jump(g.x0, g.y0);
-        }, LONG_MS);
         return;
       }
 
@@ -568,21 +502,20 @@
       if (!t) return;                                // another finger we already ignore
       g.x = t.clientX; g.y = t.clientY;
 
-      if (g.mode === 'jump'){ if (e.type !== 'touchmove') g = null; return; }   // finger rests or lifts
+      if (g.mode === 'wait'){ if (e.type !== 'touchmove') g = null; return; }   // finger rests or lifts
       if (e.type === 'touchmove'){
         if (g.mode === 'hold' && !near(g.x, g.y, g.x0, g.y0, MOVE_SLOP)) startDrag();
-        else if (g.dragging) mouseAt('mousemove', 1, g.x, g.y);
+        else if (g.dragging) dragTo('mousemove', 1);
         return;
       }
 
       // touchend / touchcancel
       if (g.mode === 'drag'){
         g.ended = true;
-        if (g.dragging){ mouseAt('mousemove', 1, g.x, g.y); later(endDrag, STEP_MS); }
+        if (g.dragging){ dragTo('mousemove', 1); later(endDrag, STEP_MS); }
         return;
       }
       var h = g; g = null;
-      cancel(h.longTimer);
       if (e.type === 'touchcancel') return;          // the engine never saw it - nothing to undo
       if (h.second){ doubleClick(h.x0, h.y0); return; }
       replay(h.start);                               // plain tap
@@ -599,8 +532,68 @@
     }
   })();
 
+  // Quick save and quick load, as Alt+S and Alt+L on a desktop (decisions/2026-12-20-quick-save-buttons.md).
+  // The engine's hooks check what those keys check and run at the end of the frame; the game state says
+  // when each is possible (canSave, canLoad). Loading throws the game in progress away, so the first tap
+  // only asks ("Load?") and a second within 3 s loads.
+  var quick = (function(){
+    var SCREENS = [GAME_SCREEN, 9];                  // MAP_SCREEN
+    var FILE = '/userdata/.ja2/SavedGames/QuickSave.sav';
+    var box = add(document.createElement('div'));
+    box.id = 'ja2-quick'; box.hidden = true;
+    var icon = function(d){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+    box.innerHTML =
+      '<button type="button" data-act="save" title="Quick save">' + icon('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>') + '<span>Save</span></button>' +
+      '<button type="button" data-act="load" title="Quick load">' + icon('<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4v4h4"/>') + '<span>Load</span></button>';
+    var saveBtn = box.children[0], loadBtn = box.children[1], armTimer = 0, watch = 0;
+    function toast(msg, kind){ if (window.__ja2Toast) window.__ja2Toast(msg, kind); }
+    function mtime(){ try { return window.FS.stat(FILE).mtime.getTime(); } catch(e){ return 0; } }
+    function disarm(){ cancel(armTimer); loadBtn.classList.remove('arm'); loadBtn.lastChild.textContent = 'Load'; }
+    function save(){
+      var M = window.Module, before = mtime(), t0 = Date.now();
+      if (!M._ja2_quick_save()){ toast('Quick save is not possible right now'); return; }
+      cancel(watch);
+      (function wait(){
+        watch = later(function(){
+          if (mtime() > before){ toast('Game saved (quick save)'); update(); }
+          else if (Date.now() - t0 < 15000) wait();
+          else toast('The quick save did not finish', 'err');
+        }, 250);
+      })();
+    }
+    function load(){
+      if (!loadBtn.classList.contains('arm')){
+        loadBtn.classList.add('arm'); loadBtn.lastChild.textContent = 'Load?';
+        armTimer = later(disarm, 3000);
+        return;
+      }
+      disarm();
+      if (window.Module._ja2_quick_load()) toast('Loading the quick save…');
+      else toast('Quick load is not possible right now');
+    }
+    function update(){
+      var M = window.Module, st = window.__ja2GameState;
+      var show = touch && !!canvas && window.__ja2Booted && SCREENS.indexOf(window.__ja2Screen) >= 0 &&
+                 !!M && typeof M._ja2_quick_save === 'function';
+      box.hidden = !show;
+      if (!show){ disarm(); return; }
+      saveBtn.disabled = !(st && st.canSave);
+      loadBtn.disabled = !(st && st.canLoad && mtime());
+      if (loadBtn.disabled) disarm();
+    }
+    on(box, 'click', function(e){
+      e.stopPropagation();
+      var b = e.target.closest('button');
+      if (!b || b.disabled) return;
+      if (b === saveBtn) save(); else load();
+    });
+    ['mousedown', 'mouseup'].forEach(function(t){ on(box, t, function(e){ e.stopPropagation(); }); });   // SDL listens on document
+    on(window, 'ja2state', update);
+    return { update: update };
+  })();
+
   window.__ja2Controls = {
-    update: function(){ pad.update(); keyboard.update(); },
+    update: function(){ keyboard.update(); quick.update(); },
     destroy: function(){
       dead = true;
       timers.forEach(clearTimeout); timers.clear();

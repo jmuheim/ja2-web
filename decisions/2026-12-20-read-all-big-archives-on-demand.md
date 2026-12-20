@@ -1,6 +1,6 @@
 # Read all big archives on demand, not only speech
 
-- **Status:** implemented; works on the iPad (second start: 395 MB less memory); the test with other apps in the background is pending
+- **Status:** implemented; works on the iPad (second start: 395 MB less memory); sector changes and savegame loads with other apps in the background work since the fixes of 2026-12-20
 - **Date:** 2026-12-20
 - **Extends:** [Read archives on demand instead of keeping them in memory](2026-12-15-read-archives-on-demand.md), which did it for speech only
 
@@ -31,4 +31,4 @@
 ## Next
 
 - On the iPad: change sectors and load savegames with other apps open, now with both fixes.
-- In *lazy* mode the start still reads the archive bytes out of the cache and throws them away. Skipping them would shorten the start.
+- ~~In *lazy* mode the start still reads the archive bytes out of the cache and throws them away.~~ Done on 2026-12-20: `readPackage` stops where an archive read on demand begins and asks again from where it ends (`?from=`, the way a broken download goes on), so it reads the 86 MB that go into memory, not the whole package. The progress bar counts those. In desktop Chrome the data is ready after about 450 ms instead of 780 ms, the main menu after about 970 ms instead of 1,300 ms; all 171 files in memory (82 MB) match the package byte for byte.

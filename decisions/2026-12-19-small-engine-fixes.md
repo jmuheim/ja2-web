@@ -1,6 +1,6 @@
 # Two small engine fixes: militia at mines, multi-selection in pan mode
 
-- **Status:** implemented in engine build `0b096cf6d383` (patches `0001`, `0002`); iPad test pending
+- **Status:** implemented in engine build `0b096cf6d383` (patches `0001`, `0002`); on the iPad the multi-selection stays when scrolling with two fingers and the arrow pad (the page's scrolling, not the engine's pan mode, which the page does not use)
 - **Date:** 2026-12-19
 
 ## Militia stuck at a buried mine (patch 0001)

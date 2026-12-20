@@ -41,13 +41,13 @@
 <script>
 'use strict';
 // ?engine=<hash>  engine under test (default: the one index.html starts)
-// ?ref=<hash>     engine whose frames are the reference (default 459a8a0c854c, the default engine)
+// ?ref=<hash>     engine whose frames are the reference (default 0e09913446df, the default engine)
 // ?only=<regex>   run only tests whose "session: name" matches
 // ?auto           start at once
 // ?keep           leave the last session's game running, to look at it afterwards
 const Q = new URLSearchParams(location.search);
 const ENGINE = Q.get('engine') || '';
-const REF = Q.get('ref') || '459a8a0c854c';
+const REF = Q.get('ref') || '0e09913446df';
 let ENGINE_ID = ENGINE;
 const ONLY = Q.get('only') ? new RegExp(Q.get('only'), 'i') : null;
 

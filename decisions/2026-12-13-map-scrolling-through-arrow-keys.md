@@ -1,6 +1,6 @@
 # Scroll the map through simulated arrow keys
 
-- **Status:** implemented
+- **Status:** implemented; the arrow pad and the long press removed on 2026-12-20 ([No arrow pad, no long press](2026-12-20-no-arrow-pad-no-long-press.md))
 - **Date:** 2026-12-13
 
 ## Context

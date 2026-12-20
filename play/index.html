@@ -475,6 +475,9 @@ var sidePanel = (function(){
                   [155,41,56,82], [180,123,133,148], [200,32,40,49], [548,41,56,82], [565,41,56,82], [582,32,56,82],
                   [599,41,60,90], [616,41,60,90], [630,32,56,82], [637,90,97,106]];
   var on = false, el = null, ctx = null, hooked = false, broken = false;
+  // Strip: the whole panel in one piece at the bottom, where the zoomed battlefield would cover it
+  // (zoom, below). Same copying and the same replayed touches as the column.
+  var strip = false;
   var mode = 'team', seen = null;
   var images = {};               // mode → ImageData of that panel, reused every frame
   var pieces = null;             // where they go: [{a, b, x, y, w, h}], for this mode and column height
@@ -486,6 +489,8 @@ var sidePanel = (function(){
 
   function sideScreen(screen){ return on && (screen === GAME_SCREEN || screen === SHOPKEEPER_SCREEN); }
   function active(){ return !!window.__ja2Booted && sideScreen(window.__ja2Screen); }
+  // The panel is copied for the column or for the strip.
+  function copying(){ return active() || (strip && !!window.__ja2Booted && window.__ja2Screen === GAME_SCREEN); }
 
   function isSM(px, w, h){
     var row = (h - 140 + SM_PROBE_Y) * w + ((w - 640) >> 1), hit = 0;
@@ -499,6 +504,11 @@ var sidePanel = (function(){
   // blurred.
   function arrange(){
     var p = PANELS[mode], top = el.height - p.cuts.length * p.h;
+    if (!on){                                         // the strip: one piece, the whole panel
+      pieces = [{ a:0, b:640, x:0, y:0, w:640, h:p.h }];
+      ctx.clearRect(0, 0, el.width, el.height);
+      return;
+    }
     pieces = p.cuts.map(function(c, j){
       return { a:c[0], b:c[1], x:(SIDE_COL_W - (c[1] - c[0])) >> 1, y:top + j * p.h, w:c[1] - c[0], h:p.h };
     });
@@ -528,7 +538,7 @@ var sidePanel = (function(){
     var orig = gl.texSubImage2D;
     gl.texSubImage2D = function(target, level, x, y, w, h, format, type, px){
       var r = orig.apply(this, arguments), c = Module.canvas;
-      if (!broken && px && px.buffer && !x && !y && w === c.width && h === c.height && active()){
+      if (!broken && px && px.buffer && !x && !y && w === c.width && h === c.height && copying()){
         try { paint(px, w, h); }
         catch(e){ broken = true; console.error('[side panel] stopped', e); }
       }
@@ -632,10 +642,76 @@ var sidePanel = (function(){
       el.style.left = left + 'px'; el.style.top = top + 'px';
       el.style.width = SIDE_COL_W * k + 'px'; el.style.height = (fbH - 120) * k + 'px';
       el.hidden = false;
+    },
+    // The strip (zoom): on or off, and placed at (left, top) CSS px, k CSS px per framebuffer px.
+    setStrip: function(v){
+      if (strip === v) return;
+      strip = v;
+      if (!v && !on && el){ el.hidden = true; cancelTouches(); }
+    },
+    placeStrip: function(left, top, k){
+      if (!el) build();
+      hook();
+      var h = PANELS[mode].h;
+      if (el.width !== 640 || el.height !== h){ el.width = 640; el.height = h; pieces = null; }
+      el.style.left = left + 'px'; el.style.top = top + 'px';
+      el.style.width = 640 * k + 'px'; el.style.height = h * k + 'px';
+      el.hidden = false;
     }
   };
 })();
 window.__ja2SidePanel = sidePanel;
+
+// Pinch zoom of the battlefield (decisions/2026-12-20-pinch-zoom.md). The engine keeps drawing the
+// same frame; the page shows part of its battlefield enlarged, through the canvas's CSS size, position
+// and clip-path. SDL measures the canvas's CSS box, so touches and clicks land where they should, as
+// with the zoomed menu screens. Where the bottom panel is in the frame (not with the side panel), it
+// stays at its size in a strip at its usual place (sidePanel.placeStrip). controls.js drives it with
+// two fingers. Back to 1x on any other screen, and never remembered.
+var ZOOM_MAX = 2.5;
+var zoom = { z: 1, ox: 0, oy: 0, view: null };   // ox, oy: top left of what is shown, framebuffer px
+// window.__ja2View: the battlefield as shown at 1x (CSS px), its scale (CSS px per framebuffer px), the
+// framebuffer's width and the battlefield's height; null off the tactical screen. For controls.js.
+window.__ja2View = null;
+function clampZoom(){
+  var v = zoom.view;
+  zoom.z = Math.max(1, Math.min(ZOOM_MAX, zoom.z));
+  if (!v || zoom.z <= 1){ zoom.ox = zoom.oy = 0; return; }
+  zoom.ox = Math.max(0, Math.min(v.fbW - v.fbW / zoom.z, zoom.ox));
+  zoom.oy = Math.max(0, Math.min(v.bfH - v.bfH / zoom.z, zoom.oy));
+}
+window.__ja2Zoom = {
+  level: function(){ return zoom.z; },
+  // Zoom by factor f around the client point (cx, cy), which keeps its spot of the battlefield.
+  by: function(f, cx, cy){
+    var v = zoom.view;
+    if (!v) return;
+    var S = v.scale * zoom.z, px = (cx - v.left) / S + zoom.ox, py = (cy - v.top) / S + zoom.oy;
+    zoom.z = Math.max(1, Math.min(ZOOM_MAX, zoom.z * f));
+    if (zoom.z < 1.02) zoom.z = 1;
+    var S2 = v.scale * zoom.z;
+    zoom.ox = px - (cx - v.left) / S2; zoom.oy = py - (cy - v.top) / S2;
+    clampZoom();
+    zoomed();
+  },
+  // Move what is shown with the fingers by (dx, dy) CSS px. Returns the part it could not take (at the
+  // edge of the frame, or at 1x), for the map to scroll instead.
+  pan: function(dx, dy){
+    var v = zoom.view;
+    if (!v || zoom.z <= 1) return [dx, dy];
+    var S = v.scale * zoom.z, ox = zoom.ox, oy = zoom.oy;
+    zoom.ox -= dx / S; zoom.oy -= dy / S;
+    clampZoom();
+    zoomed();
+    return [dx + (zoom.ox - ox) * S, dy + (zoom.oy - oy) * S];
+  },
+  reset: function(){ if (zoom.z === 1) return; zoom.z = 1; clampZoom(); zoomed(); }
+};
+// Lay out anew and tell the page's overlays (the guide's item marks): a 'ja2view' event on window.
+function zoomed(){
+  layoutCanvas();
+  try { window.dispatchEvent(new CustomEvent('ja2view')); } catch(e){}
+}
 
 var _fitBusy = false;
 function layoutCanvas(){
@@ -657,8 +733,8 @@ function layoutCanvas(){
   if (wrap && wrap.id === 'wrap' && (wrap.style.width !== vw + 'px' || wrap.style.height !== vh + 'px')){
     wrap.style.width = vw + 'px'; wrap.style.height = vh + 'px';
   }
-  var left, top, cssW, cssH, clip = 'none';
-  if (sidePanel.active()){
+  var left, top, cssW, cssH, clip = 'none', side = sidePanel.sideScreen(window.__ja2Screen);
+  if (side){
     // Battlefield and the side panel's column right of it, as large as both fit; the canvas is
     // clipped at the top of the bottom panel.
     var k = Math.min(vw / (fbW + SIDE_COL_W), vh / (fbH - 120));
@@ -679,6 +755,25 @@ function layoutCanvas(){
     cssW = fbW * z; cssH = fbH * z;
     left = offX - uiX * z; top = offY - uiY * z;
   }
+  // The battlefield as shown at 1x, and the zoom on top of it.
+  // Which panel is up (120 or 140 px) is known only while it is copied (side panel, strip); else the
+  // taller one, as controls.js always assumed.
+  var view = null, strip = false;
+  if (window.__ja2Screen === GAME_SCREEN){
+    var sc = cssW / fbW, bfH = fbH - (side || zoom.z > 1 ? sidePanel.panelHeight() : 140);
+    view = { left: left, top: top, width: cssW, height: bfH * sc, scale: sc, fbW: fbW, bfH: bfH };
+  } else zoom.z = 1;
+  zoom.view = view; window.__ja2View = view;
+  clampZoom();
+  if (view && zoom.z > 1){
+    var S = view.scale * zoom.z;
+    left = view.left - zoom.ox * S; top = view.top - zoom.oy * S; cssW = fbW * S; cssH = fbH * S;
+    clip = 'inset(' + (zoom.oy * S) + 'px ' + (cssW - (zoom.ox + fbW / zoom.z) * S) + 'px ' +
+           (cssH - (zoom.oy + view.bfH / zoom.z) * S) + 'px ' + (zoom.ox * S) + 'px)';
+    strip = !side;
+  }
+  sidePanel.setStrip(strip);
+  if (strip) sidePanel.placeStrip(view.left + (fbW - 640) / 2 * view.scale, view.top + view.bfH * view.scale, view.scale);
   _fitBusy = true;
   c.style.setProperty('width',  cssW + 'px', 'important');
   c.style.setProperty('height', cssH + 'px', 'important');
@@ -686,7 +781,7 @@ function layoutCanvas(){
   c.style.setProperty('top',    top  + 'px', 'important');
   c.style.setProperty('clip-path', clip, 'important');
   _fitBusy = false;
-  if (clip === 'none') sidePanel.place();
+  if (!side) sidePanel.place();
 }
 // onGameReady still calls fitCanvas() - keep the name as an alias.
 function fitCanvas(){ layoutCanvas(); }
@@ -707,7 +802,7 @@ window.__ja2SetScreen = function(screen){
   if (screen === FADE_SCREEN || screen === MSG_BOX_SCREEN) return;  // keep mode
   var was = presentation(window.__ja2Screen);
   window.__ja2Screen = screen;
-  if (presentation(screen) !== was) layoutCanvas();  // only re-layout on mode change
+  if (presentation(screen) !== was || (screen !== GAME_SCREEN && zoom.z > 1)) layoutCanvas();  // mode change, or the zoom ends
   if (window.__ja2Controls) window.__ja2Controls.update();
   saveTransfer.update();
   scaleSetting.update();
@@ -1919,7 +2014,7 @@ var logView = (function(){
 // pair calls unlinked function pointers → "null function" at boot). Unstamped (local/git) → flat paths.
 // The default is our own build (engine/README.md); ?engine=<hash> starts another one from e/<hash>/,
 // e.g. to test it before switching. Not remembered.
-var __ENGINE_VER = (location.search.match(/[?&]engine=([0-9a-f]{12})\b/) || [])[1] || "459a8a0c854c";
+var __ENGINE_VER = (location.search.match(/[?&]engine=([0-9a-f]{12})\b/) || [])[1] || "0e09913446df";
 var __ENGINE_DIR = (__ENGINE_VER.charAt(0) === "_") ? "" : ("e/" + __ENGINE_VER + "/");
 // The engine's memory, made here instead of in ja2.js. The build asks for 512 MB that may grow to 4 GB,
 // and shared memory cannot move, so WebKit reserves the whole maximum up front. On the iPad that
@@ -2388,6 +2483,11 @@ if (/[?&]diag\b/.test(location.search)) (function(){
     return {
       size: at(size),
       at: at,
+      // The gap that package position p lies in, as [start, end], or null.
+      gapAt: function(p){
+        for (var i = 0; i < gaps.length; i++) if (gaps[i][0] <= p && p < gaps[i][1]) return gaps[i];
+        return null;
+      },
       // Copy the package bytes b, which start at package position p, into buf without the gaps.
       put: function(buf, b, p){
         var end = p + b.length, cur = p;
@@ -2588,6 +2688,8 @@ if (/[?&]diag\b/.test(location.search)) (function(){
   // what `buf` has; a response that starts earlier is skipped up to there. Only a different package
   // on the Mac, or a server that does not have it, stops it. `layout` (packageLayout) says where the
   // bytes go in `buf`; with `expect`, a response of another package version stops it too.
+  // The archives read on demand (the gaps of `layout`, 414 of 500 MB) are not read at all: the read
+  // stops where one begins and asks again from where it ends, the same way a broken download goes on.
   var STALL_MS = 20000;
   function readPackage(size, label, layout, expect){
     var mb = function(n){ return (n / 1048576) | 0; };
@@ -2595,10 +2697,14 @@ if (/[?&]diag\b/.test(location.search)) (function(){
     var changed = 'The game data on the Mac has changed';
     return new Promise(function(resolve, reject){
       var buf = new Uint8Array(layout.size), got = 0, fails = 0, ver = expect || null;
+      // What is in memory so far, of what goes there.
+      function shown(){ return mb(layout.at(got)) + ' / ' + mb(layout.size) + ' MB'; }
       // A stalled attempt is given up directly: aborting the fetch does not reliably end a read of a
       // body that comes from the service worker (Chrome kept waiting). `dead` keeps a late chunk of
       // a given-up attempt out of `buf`.
       function attempt(){
+        for (var gap; (gap = layout.gapAt(got)); ) got = gap[1];      // skip what is read on demand
+        if (got >= size) return resolve(buf.buffer);
         var ctl = new AbortController(), last = Date.now(), dead = false, reader = null, giveUp;
         var stalled = new Promise(function(_, rej){ giveUp = rej; });
         var viaSw = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
@@ -2643,12 +2749,18 @@ if (/[?&]diag\b/.test(location.search)) (function(){
               if (got + b.length > size) throw fatal('ja2-gamedata.data is larger than its loader says');
               layout.put(buf, b, got);
               got += b.length; pos += b.length; fails = 0;
-              setProgress(got, size, label, mb(got) + ' / ' + mb(size) + ' MB');
+              setProgress(layout.at(got), layout.size, label, shown());
               boot.progress();
+              if (layout.gapAt(got)){                   // an archive read on demand begins: leave it out
+                dead = true;
+                ctl.abort();
+                reader.cancel().catch(function(){});
+                return 'gap';
+              }
               return pump();
             });
           })();
-        })]).then(function(){ end(); resolve(buf.buffer); }, function(e){
+        })]).then(function(r){ end(); if (r === 'gap') attempt(); else resolve(buf.buffer); }, function(e){
           end();
           if (got === size) return resolve(buf.buffer);
           if (e && e.fatal) return reject(e);
@@ -2661,7 +2773,7 @@ if (/[?&]diag\b/.test(location.search)) (function(){
       function retryIn(s){
         var t = setInterval(function(){ if (--s <= 0) go(); else show(); }, 1000);
         function show(){
-          setProgress(got || 1, size, 'Download interrupted', 'Trying again in ' + s + ' s · ' + mb(got) + ' / ' + mb(size) + ' MB');
+          setProgress(layout.at(got) || 1, layout.size, 'Download interrupted', 'Trying again in ' + s + ' s · ' + shown());
           boot.progress();
         }
         function vis(){ if (document.visibilityState === 'visible') go(); }

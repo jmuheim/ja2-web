@@ -103,6 +103,36 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     t.ok(up && up.x === 450 && up.y === 300 && up.t > down.t, 'the button comes up where the finger lifted');
   });
 
+  // The engine ends the band only with the pointer over a tile of the battlefield (Real_Time_Input.cc).
+  stubTest(test, 'a drag that ends on the bottom panel is released on the battlefield', async (t, s) => {
+    const p = { id: 1, x: 300, y: 200 };
+    s.touch('touchstart', [p]);
+    for (let i = 1; i <= 5; i++) { await sleep(40); s.touch('touchmove', [{ id: 1, x: 300 + 30 * i, y: 200 + 104 * i }]); }
+    await sleep(300);
+    s.touch('touchend', [{ id: 1, x: 450, y: 720 }]);
+    await sleep(200);
+    const up = s.events.find((e) => e.type === 'mouseup');
+    t.ok(up && up.x === 450 && up.y < 768 - 140, 'released above the panel (y ' + (up && up.y) + ')');
+    t.ok(s.events.filter((e) => e.type === 'mousemove' && e.buttons === 1).every((e) => e.y < 768 - 140), 'the held pointer never leaves the battlefield');
+  });
+
+  stubTest(test, 'a band the engine still has open after the release: the pointer steps back toward the start', async (t, s) => {
+    s.win.__ja2GameState = { touchMenu: null, uiMode: 18 };   // RUBBERBAND_MODE: the release was not taken
+    const p = { id: 1, x: 300, y: 200 };
+    s.touch('touchstart', [p]);
+    for (let i = 1; i <= 5; i++) { await sleep(40); s.touch('touchmove', [{ id: 1, x: 300 + 40 * i, y: 200 + 20 * i }]); }
+    await sleep(300);
+    s.touch('touchend', [{ id: 1, x: 500, y: 300 }]);
+    await sleep(320);
+    const after = (e) => e.type === 'mousemove' && e.buttons === 0 && e.t > s.events.find((u) => u.type === 'mouseup').t;
+    const steps = s.events.filter(after);
+    t.ok(steps.length >= 1 && steps.every((e, i, a) => e.x < 500 && (!i || e.x < a[i - 1].x)), 'button up, toward the start (' + steps.map((e) => e.x).join(', ') + ')');
+    s.win.__ja2GameState = { touchMenu: null, uiMode: 2 };    // the engine closed it
+    const n = s.events.filter(after).length;
+    await sleep(400);
+    t.eq(s.events.filter(after).length, n, 'no more steps once the band is closed');
+  });
+
   stubTest(test, 'double tap is a mouse double click (mercs run)', async (t, s) => {
     await s.tap(400, 300);
     await sleep(150);
@@ -121,20 +151,14 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     t.eq(s.types(), ['touchstart', 'touchend', 'touchstart', 'touchend'], 'no double click');
   });
 
-  stubTest(test, 'long press scrolls the spot to the middle', async (t, s) => {
-    // Right of and below the battlefield's middle (512, 314): the view moves right and down.
-    s.touch('touchstart', [{ id: 1, x: 900, y: 550 }]);
-    await sleep(650);
-    t.ok(s.doc.querySelector('.ja2-ring'), 'a ring shows the press was taken');
-    s.touch('touchend', [{ id: 1, x: 900, y: 550 }]);
-    await sleep(100);
-    t.eq(s.types(/touch|mouse/), [], 'nothing reaches SDL as touch or mouse');
-    const keys = s.types(/keydown/);
-    t.ok(keys.includes('keydown:ArrowRight') && keys.includes('keydown:ArrowDown'), 'the arrow keys scroll right and down (' + keys.join(', ') + ')');
-    await waitFor(() => s.types(/keyup:Arrow/).length >= 2, 5000, 'the arrow keys to come up at the target');
-    const held = new Set();
-    s.events.forEach((e) => { if (e.type === 'keydown') held.add(e.key); if (e.type === 'keyup') held.delete(e.key); });
-    t.eq(Array.from(held), [], 'no key is left held');
+  stubTest(test, 'a long press is a tap', async (t, s) => {
+    const p = { id: 1, x: 400, y: 300 };
+    s.touch('touchstart', [p]);
+    await sleep(700);
+    s.touch('touchend', [p]);
+    await sleep(150);
+    t.eq(s.types(), ['touchstart', 'touchend'], 'replayed as the same touch');
+    t.ok(!s.doc.querySelector('.ja2-ring'), 'no ring');
   });
 
   stubTest(test, 'two-finger tap is Escape (closes the Do/Run/X menu)', async (t, s) => {
@@ -163,17 +187,22 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     t.ok(!s.types(/keydown/).includes('keydown:Escape'), 'not taken for a two-finger tap');
   });
 
-  stubTest(test, 'arrow pad: shown in battle, a tap moves three steps', async (t, s) => {
-    const pad = s.doc.getElementById('ja2-pad');
-    t.ok(pad && !pad.hidden, '#ja2-pad is shown on the tactical screen');
-    const up = pad.querySelector('[data-key=ArrowUp]');
-    s.touch('touchstart', [{ id: 1, x: 50, y: 50, target: up }]);
-    await sleep(60);
-    s.touch('touchend', [{ id: 1, x: 50, y: 50, target: up }]);
-    await waitFor(() => s.types(/keyup:ArrowUp/).length, 3000, 'ArrowUp to come up');
-    t.eq(s.types(/key/).filter((k) => /Arrow/.test(k)), ['keydown:ArrowUp', 'keyup:ArrowUp'], 'ArrowUp held for the steps, then let go');
-    s.screen(9);
-    t.ok(pad.hidden, 'hidden on the strategic map');
+  // The zoom starts from the distance at which the pinch is recognised: no jump by the threshold.
+  stubTest(test, 'pinching zooms from where it is recognised, without a jump', async (t, s) => {
+    const by = [];
+    s.win.__ja2Zoom = { by: (f) => by.push(f), pan: (dx, dy) => [dx, dy], level: () => 1 };
+    const at = (d) => [{ id: 1, x: 500 - d / 2, y: 300 }, { id: 2, x: 500 + d / 2, y: 300 }];
+    s.touch('touchstart', [at(100)[0]]);
+    s.touch('touchstart', at(100), [at(100)[1]]);
+    for (const d of [104, 112, 130, 160]) { await sleep(30); s.touch('touchmove', at(d)); }
+    s.touch('touchend', at(160), [at(160)[1]]);
+    s.touch('touchend', [at(160)[0]]);
+    await sleep(100);
+    delete s.win.__ja2Zoom;
+    t.ok(by.length >= 2 && Math.abs(by[0] - 1) < 1e-9, 'the first step zooms by nothing (' + by.map((f) => f.toFixed(3)).join(', ') + ')');
+    const total = by.reduce((a, f) => a * f, 1);
+    t.ok(Math.abs(total - 160 / 112) < 1e-6, 'in all by 160/112, from the distance where it was recognised (' + total.toFixed(3) + ')');
+    t.eq(s.types(/touch|mouse/), [], 'nothing reaches SDL');
   });
 
   stubTest(test, 'keyboard button on the laptop and the save screen types into SDL', async (t, s) => {
@@ -197,13 +226,17 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
   });
 
   stubTest(test, 'destroy removes everything and lets go of held keys', async (t, s) => {
-    s.touch('touchstart', [{ id: 1, x: 900, y: 550 }]);
-    await sleep(650);                                   // long press: arrow keys down
+    const a = { id: 1, x: 500, y: 300 }, b = { id: 2, x: 600, y: 300 };   // two fingers: arrow keys down
+    s.touch('touchstart', [a]);
+    s.touch('touchstart', [a, b], [b]);
+    for (let i = 1; i <= 6; i++) { await sleep(30); s.touch('touchmove', [{ id: 1, x: 500 - 60 * i, y: 300 }, { id: 2, x: 600 - 60 * i, y: 300 }]); }
+    await sleep(60);
+    t.ok(s.types(/keydown/).length > 0, 'arrow keys are down (' + s.types(/keydown/).join(', ') + ')');
     s.win.__ja2Controls.destroy();
     const held = new Set();
     s.events.forEach((e) => { if (e.type === 'keydown') held.add(e.key); if (e.type === 'keyup') held.delete(e.key); });
     t.eq(Array.from(held), [], 'no key left held');
-    t.ok(!s.doc.getElementById('ja2-pad') && !s.doc.getElementById('ja2-kbd'), 'its elements are gone');
+    t.ok(!s.doc.getElementById('ja2-kbd') && !s.doc.getElementById('ja2-quick'), 'its elements are gone');
     t.ok(s.win.Module._ja2_pump_frame.toString().indexOf('pumped') >= 0, 'the pump is the page\'s own again');
   });
 

@@ -33,4 +33,4 @@ The engine is built with 512 MB of WebAssembly memory that may grow to 4 GB (`ma
 ## Next
 
 - On the iPad: reload after other apps have run, several times; compare with closing the tab and opening a new one.
-- When the engine is built again, `-sMAXIMUM_MEMORY=1GB` in `engine/build.sh` makes the same limit the engine's own.
+- ~~When the engine is built again, `-sMAXIMUM_MEMORY=1GB` in `engine/build.sh` makes the same limit the engine's own.~~ Done on 2026-12-20: `engine/build.sh` sets 1 GB (and configures the build again when the link flags change); build `0e09913446df` declares 1 GB at most.
