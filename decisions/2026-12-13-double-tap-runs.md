@@ -1,6 +1,6 @@
 # Double tap makes mercs run
 
-- **Status:** implemented
+- **Status:** implemented; since 2026-12-20 not on a shot's target, where the second tap is Aim ([No touch menu](2026-12-20-no-touch-menu.md))
 - **Date:** 2026-12-13
 
 ## Context

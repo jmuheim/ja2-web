@@ -41,7 +41,10 @@ cd engine/src && git format-patch -N -o ../patches v1.0.4..engine-patches  # aft
 | `f99770b97b5d` | v1.0.4 + patches 0001–0007 (world report for the guide) | in git; all tests pass |
 | `459a8a0c854c` | v1.0.4 + patches 0001–0009 (facts, item marks, items of visited sectors) | in git; all tests pass |
 | `0e09913446df` | v1.0.4 + patches 0001–0011 (touch menu drawn on top, quotes stop waiting for stopped audio), at most 1 GB of memory | in git; all tests pass |
-| `9fd7fc055a95` | v1.0.4 + patches 0001–0012 (long press on the battlefield), at most 1 GB of memory | the default (`__ENGINE_VER`); all tests pass (79 of 79, 2026-12-20) |
+| `9fd7fc055a95` | v1.0.4 + patches 0001–0012 (long press on the battlefield), at most 1 GB of memory | in git; all tests pass (79 of 79, 2026-12-20) |
+| `6518ba232765` | v1.0.4 + patches 0001–0013 (no touch menu at all: a second tap on the same tile is Do or Aim) | tried on the iPad, replaced the same day; tests not run |
+| `177d31afbc2e` | v1.0.4 + patches 0001–0014 (the music volume starts at 0), at most 1 GB of memory | tests not run yet |
+| `a2f5c94c0632` | v1.0.4 + patches 0001–0015 (the shot menu is back; moves and actions without a menu), at most 1 GB of memory | the default (`__ENGINE_VER`); tests not run yet |
 
 ## Reproducibility
 

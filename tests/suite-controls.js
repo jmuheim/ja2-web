@@ -155,55 +155,65 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
   // up then does is the engine suite's part.
   const hook = (s) => { s.win.Module._ja2_long_press = () => { s.win.events.push({ type: 'ja2_long_press', t: 0 }); return 1; }; };
 
-  stubTest(test, 'a long press: a ring after 0.5 s, at the lift the tap with the engine hook armed between down and up', async (t, s) => {
+  stubTest(test, 'a long press: after 0.2 s a ring and at once the tap with the engine hook armed between down and up', async (t, s) => {
     hook(s);
     const p = { id: 1, x: 400, y: 300 };
     s.touch('touchstart', [p]);
-    await sleep(350);
-    t.ok(!s.doc.querySelector('.ja2-ring'), 'no ring before 0.5 s');
+    await sleep(120);
+    t.ok(!s.doc.querySelector('.ja2-ring'), 'no ring before 0.2 s');
+    t.eq(s.types(), [], 'nothing reaches SDL yet');
     await sleep(250);
     t.ok(!!s.doc.querySelector('.ja2-ring'), 'a ring once it is a long press');
-    t.eq(s.types(), [], 'nothing reaches SDL while the finger rests');
-    s.touch('touchend', [p]);
-    await sleep(150);
-    t.eq(s.types(), ['touchstart', 'ja2_long_press', 'touchend'], 'down, hook, up');
+    t.eq(s.types(), ['touchstart', 'ja2_long_press', 'touchend'], 'down, hook, up - the finger still rests');
     const [a, , b] = s.events;
     t.ok(a.x === 400 && a.y === 300 && b.x === 400, 'at the same spot');
     t.ok(b.t - a.t >= 45, 'the up trails the down by about one engine frame (' + (b.t - a.t) + ' ms)');
+    s.clear();
+    s.touch('touchend', [p]);
+    await sleep(150);
+    t.eq(s.types(), [], 'the real lift does nothing more');
   });
 
-  stubTest(test, 'a press shorter than 0.5 s stays a tap; a long press is no first tap of a double tap', async (t, s) => {
+  stubTest(test, 'a press shorter than 0.2 s stays a tap; a long press is no first tap of a double tap', async (t, s) => {
     hook(s);
-    await s.tap(400, 300, 300);
+    await s.tap(400, 300, 100);
     await sleep(150);
     t.eq(s.types(), ['touchstart', 'touchend'], 'a tap, no hook');
     s.clear();
-    await s.tap(400, 300, 600);
+    await s.tap(400, 300, 400);
     await sleep(150);
-    await s.tap(402, 301);
+    await s.tap(402, 301, 100);
     await sleep(400);
     t.eq(s.types(), ['touchstart', 'ja2_long_press', 'touchend', 'touchstart', 'touchend'], 'the long press, then a plain tap');
   });
 
-  stubTest(test, 'a long press without the engine hook is a tap', async (t, s) => {
+  stubTest(test, 'a long press without the engine hook is a tap, at once', async (t, s) => {
     const p = { id: 1, x: 400, y: 300 };
     s.touch('touchstart', [p]);
-    await sleep(700);
+    await sleep(450);
+    t.eq(s.types(), ['touchstart', 'touchend'], 'replayed as the same touch, the finger still down');
     s.touch('touchend', [p]);
     await sleep(150);
-    t.eq(s.types(), ['touchstart', 'touchend'], 'replayed as the same touch');
+    t.eq(s.types(), ['touchstart', 'touchend'], 'the lift adds nothing');
   });
 
-  stubTest(test, 'a finger that rests, then moves, draws the rubber band', async (t, s) => {
+  stubTest(test, 'a finger that moves before 0.2 s draws the rubber band; one that moves after the long press does nothing', async (t, s) => {
     hook(s);
     s.touch('touchstart', [{ id: 1, x: 300, y: 200 }]);
-    await sleep(600);
-    for (let i = 1; i <= 3; i++) { await sleep(40); s.touch('touchmove', [{ id: 1, x: 300 + 40 * i, y: 200 + 20 * i }]); }
+    for (let i = 1; i <= 3; i++) { await sleep(30); s.touch('touchmove', [{ id: 1, x: 300 + 40 * i, y: 200 + 20 * i }]); }
     await sleep(300);
     s.touch('touchend', [{ id: 1, x: 420, y: 260 }]);
     await sleep(200);
     t.eq(s.types(/touch|ja2_long_press/), [], 'no touch and no hook');
     t.ok(s.events.some((e) => e.type === 'mousedown') && s.events.some((e) => e.type === 'mouseup'), 'a mouse drag');
+    s.clear();
+    s.touch('touchstart', [{ id: 1, x: 300, y: 200 }]);
+    await sleep(350);
+    s.clear();
+    for (let i = 1; i <= 3; i++) { await sleep(40); s.touch('touchmove', [{ id: 1, x: 300 + 40 * i, y: 200 + 20 * i }]); }
+    s.touch('touchend', [{ id: 1, x: 420, y: 260 }]);
+    await sleep(300);
+    t.eq(s.events.map((e) => e.type), [], 'nothing after the long press');
   });
 
   stubTest(test, 'two-finger tap is Escape (closes the Do/Run/X menu)', async (t, s) => {

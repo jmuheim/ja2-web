@@ -50,7 +50,8 @@
     var r = canvas.getBoundingClientRect();
     if (!r.width || !r.height) return false;
     var fx = (x - r.left) * canvas.width / r.width, fy = (y - r.top) * canvas.height / r.height;
-    var bottom = canvas.height - PANEL_H;
+    // As far as the page shows the battlefield (the panel over it, or beside it); else above the panel.
+    var v = window.__ja2View, bottom = v ? v.bfH : canvas.height - PANEL_H;
     if (fy < 0 || fy >= bottom || fx < 0 || fx >= canvas.width) return false;
     var m = window.__ja2GameState && window.__ja2GameState.touchMenu, pad = 8;
     return !(m && fx >= m.x - pad && fx < m.x + m.w + pad && fy >= m.y - pad && fy < m.y + m.h + pad);
@@ -325,28 +326,25 @@
   // Gestures on the battlefield. Stracciatella's own touch mode makes a drag "move the cursor under
   // the finger" (where nothing can be seen) and a double tap "walk". Here:
   //  • tap         → reaches the engine as the same touch, just after the finger lifts
-  //                  (select merc, plot the path, Do/Run/X menu - all unchanged)
+  //                  (select merc, plot the path - all unchanged; the engine's Do/Run/X menu is gone,
+  //                  a second tap on the same tile is Do: Touch_UI.cc; only a shot has its menu)
   //  • drag        → mouse drag: the engine's rubber band selects several mercs. Real time only:
   //                  Real_Time_Input.cc keeps the rubber band in the mouse path.
   //  • double tap  → mouse double click: sets fUIMovementFast, so standing mercs run, crouched or
   //                  prone ones keep their stance (the Run button / R key would stand them up), and a
   //                  multi-selection runs together. Also in turn-based combat, where like a mouse
   //                  double click it moves at once - and on an enemy it fires.
-  //  • long press  → (0.5 s, a ring shows it is taken) at the lift the engine does what a long press
+  //  • long press  → (0.2 s, a ring shows it is taken; it acts at once, the lift does nothing more) the engine does what a long press
   //                  means on that spot (ja2_long_press, Touch_UI.cc): on the selected merc the
   //                  movement menu (stances, look, action, talk, hand); on another merc of ours his
-  //                  bandage with a first aid kit in hand, else his assignment menu; anywhere else
-  //                  tap and Do at once - but on an enemy in the sights the Do/Aim/Mode menu stays,
-  //                  so no shot is fired by mistake. Without that engine hook it is a tap.
+  //                  bandage with a first aid kit in hand, else his assignment menu; anywhere else it stays a
+  //                  plain tap. Without that engine hook it is a tap.
   //  • two fingers → the map follows their midpoint, once one of them has moved (zoomed: first what
   //                  is shown, then the map at the frame's edge); pinching zooms the battlefield
   //                  (window.__ja2Zoom, index.html).
-  //  • two-finger tap → Escape: closes the engine's Do/Run/X menu. While that menu is up the engine
-  //                  pins its cursor to the menu's target (ShowTacticalTouchUI → SetManualCursorPos),
-  //                  so a tap on another merc only moves the target there instead of selecting him.
-  //                  Escape (GetKeyboardInput) changes to move mode, which hides the menu and lets go
-  //                  of the cursor - and, as on a desktop, stops the selected merc.
-  // Everything on the bottom panel and on the engine's Do/Run/X column passes through untouched.
+  //  • two-finger tap → Escape (GetKeyboardInput): changes to move mode, which drops the tap's target and
+  //                  lets go of the cursor - and, as on a desktop, stops the selected merc.
+  // Everything on the bottom panel passes through untouched.
   // To tell these apart, the touchstart is held back until the finger moves, lifts, rests or a
   // second finger lands. A held touch is replayed by dispatching the same event object again
   // (allowed once its first dispatch has finished; SDL doesn't look at isTrusted).
@@ -358,7 +356,8 @@
     var TAP_UP_MS = 50;   // replayed touchend trails its touchstart by ≥ 1 engine frame, so the
                           // engine has looked at what's under the finger before the up arrives
     var PRESS_MS = 100;   // drag: hover → press → follow, so the press sees what's under the cursor
-    var LONG_MS = 500;    // a finger resting this long is a long press
+    var LONG_MS = 200;    // a finger resting this long is a long press: it acts at once, not at the lift
+                          // (a plain tap lasts about 60-150 ms)
 
     var g = null;         // the gesture we hold: {mode:'hold'|'drag'|'wait'|'pan', id, start, x0, y0, x, y, ...}
     var last = null;      // previous plain tap {t, x, y} - a candidate first tap of a double tap
@@ -428,11 +427,14 @@
     }
 
     // The tap as usual, with the engine's long press armed between its down and its up, so the up does
-    // what a long press means there (Touch_UI.cc).
-    function longPress(h, up){
+    // what a long press means there (Touch_UI.cc). It runs when LONG_MS is up, with the finger still
+    // down: the menu shows at once, and the real lift later is ignored (mode 'wait').
+    function longPress(h){
       replay(h.start);
       var M = window.Module;
       if (M && typeof M._ja2_long_press === 'function') M._ja2_long_press();
+      var up = new TouchEvent('touchend', { bubbles:true, cancelable:true, changedTouches:h.start.changedTouches,
+                                            touches:[], targetTouches:[] });
       later(function(){ replay(up); }, TAP_UP_MS);
     }
 
@@ -505,8 +507,11 @@
         if (e.touches.length > 1){ startPan(e); return; }
         var second = !!last && e.timeStamp - last.t <= TAP_MS && near(t.clientX, t.clientY, last.x, last.y, TAP_SLOP);
         var held = g = { mode:'hold', id:t.identifier, start:e, t0:e.timeStamp, x0:t.clientX, y0:t.clientY, x:t.clientX, y:t.clientY,
-              second:second, pressed:false, dragging:false, ended:false, long:false };
-        later(function(){ if (g === held && held.mode === 'hold'){ held.long = true; ring(held.x0, held.y0); } }, LONG_MS);
+              second:second, pressed:false, dragging:false, ended:false };
+        later(function(){
+          if (g !== held || held.mode !== 'hold') return;
+          held.mode = 'wait'; ring(held.x0, held.y0); longPress(held);   // the lift only ends the gesture
+        }, LONG_MS);
         last = null;
         return;
       }
@@ -532,7 +537,6 @@
       }
       var h = g; g = null;
       if (e.type === 'touchcancel') return;          // the engine never saw it - nothing to undo
-      if (h.long){ longPress(h, e); return; }        // no double tap after it either
       if (h.second){ doubleClick(h.x0, h.y0); return; }
       replay(h.start);                               // plain tap
       later(function(){ replay(e); }, TAP_UP_MS);

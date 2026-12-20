@@ -36,6 +36,14 @@
   /* The bottom panel in a column beside the battlefield, on wide screens (sidePanel). */
   #ja2-side{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   #ja2-side[hidden]{display:none}
+  /* The small × that hides the bottom panel lying over the battlefield and shows it again (sidePanel.placeToggle). */
+  #ja2-panel-x{position:absolute;z-index:3;width:30px;height:30px;padding:0;border-radius:8px;border:1px solid rgba(198,154,82,.55);
+   background:rgba(12,10,8,.78);color:#f3e2bd;font:400 22px/1 system-ui,-apple-system,sans-serif;cursor:pointer;
+   touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #ja2-panel-x::after{content:'';position:absolute;inset:-7px}
+  #ja2-panel-x.off{opacity:.6}
+  #ja2-panel-x:active{background:rgba(198,154,82,.35);border-color:#c69a52}
+  #ja2-panel-x[hidden]{display:none}
   /* Around it and under the clipped battlefield: the panel's dark brown with a grain (--side-texture). */
   #wrap.side{background-color:#2f2417;background-image:var(--side-texture)}
   #fps{position:fixed;right:8px;top:6px;color:#4a4;font:12px monospace;opacity:.7;display:none}
@@ -486,6 +494,14 @@ var sidePanel = (function(){
   // Strip: the whole panel in one piece at the bottom, where the zoomed battlefield would cover it
   // (zoom, below). Same copying and the same replayed touches as the column.
   var strip = false;
+  // Overlay (setOverlay, at boot): the engine's resolution makes the battlefield fill the screen, the
+  // panel's rows lie below it, off screen, and the strip floats over the battlefield's bottom edge. A
+  // small × hides it (remembered) and shows it again; the engine keeps drawing it, so the page keeps
+  // copying it and knows which panel is up. See decisions/2026-12-20-panel-over-the-map.md.
+  // peek: the panel is up only for as long as a merc is selected, while the player has it hidden
+  // (peekSelection, below).
+  var over = false, shown = true, peek = false, toggle = null;
+  try { shown = localStorage.getItem('ja2_panel_hidden') !== '1'; } catch(e){}
   var mode = 'team', seen = null;
   var images = {};               // mode → ImageData of that panel, reused every frame
   var pieces = null;             // where they go: [{a, b, x, y, w, h}], for this mode and column height
@@ -497,8 +513,9 @@ var sidePanel = (function(){
 
   function sideScreen(screen){ return on && (screen === GAME_SCREEN || screen === SHOPKEEPER_SCREEN); }
   function active(){ return !!window.__ja2Booted && sideScreen(window.__ja2Screen); }
-  // The panel is copied for the column or for the strip.
-  function copying(){ return active() || (strip && !!window.__ja2Booted && window.__ja2Screen === GAME_SCREEN); }
+  // The panel is copied for the column or for the strip (also while the overlay's strip is hidden).
+  function copying(){ return active() || ((strip || over) && !!window.__ja2Booted && window.__ja2Screen === GAME_SCREEN); }
+  function floating(screen){ return over && screen === GAME_SCREEN; }
 
   function isSM(px, w, h){
     var row = (h - 140 + SM_PROBE_Y) * w + ((w - 640) >> 1), hit = 0;
@@ -632,13 +649,44 @@ var sidePanel = (function(){
     });
     ['mousedown', 'mousemove', 'mouseup'].forEach(function(type){ el.addEventListener(type, onMouse); });
     el.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+    toggle = document.createElement('button');
+    toggle.id = 'ja2-panel-x'; toggle.type = 'button'; toggle.hidden = true; toggle.textContent = '×';
+    toggle.addEventListener('click', function(){
+      if (peek) peek = false;                 // the × while the panel peeks: hide it again
+      else {
+        shown = !shown;
+        try { if (shown) localStorage.removeItem('ja2_panel_hidden'); else localStorage.setItem('ja2_panel_hidden', '1'); } catch(e){}
+      }
+      layoutCanvas();
+    });
+    // SDL takes mouse buttons on the whole document: they stop here.
+    ['mousedown', 'mouseup'].forEach(function(type){ toggle.addEventListener(type, function(e){ e.stopPropagation(); }); });
+    wrap.appendChild(toggle);
   }
 
   return {
     enable: function(){ on = true; },
     sideScreen: sideScreen,
     active: active,
+    setOverlay: function(v){ over = v; },
+    floating: floating,
+    // Up now: the player's choice, or a peek.
+    visible: function(){ return shown || peek; },
+    peeking: function(){ return peek; },
+    setPeek: function(v){ peek = !!v && !shown; },
     panelHeight: function(){ return PANELS[mode].h; },
+    // The × of the overlay: its left edge x and its top y (CSS px) while the panel is shown (just above
+    // its top right corner) or hidden; null off the tactical screen.
+    placeToggle: function(x, y){
+      if (x == null && !toggle) return;
+      if (!el) build();
+      hook();
+      toggle.hidden = x == null;
+      if (x == null) return;
+      toggle.classList.toggle('off', !shown && !peek);
+      toggle.title = shown || peek ? 'Hide the panel' : 'Show the panel';
+      toggle.style.left = x + 'px'; toggle.style.top = y + 'px';
+    },
     // layoutCanvas: the column at (left, top) CSS px, k CSS px per framebuffer px - or hidden (no args).
     place: function(left, top, k, fbH){
       if (!on) return;
@@ -741,8 +789,15 @@ function layoutCanvas(){
   if (wrap && wrap.id === 'wrap' && (wrap.style.width !== vw + 'px' || wrap.style.height !== vh + 'px')){
     wrap.style.width = vw + 'px'; wrap.style.height = vh + 'px';
   }
-  var left, top, cssW, cssH, clip = 'none', side = sidePanel.sideScreen(window.__ja2Screen);
-  if (side){
+  var left, top, cssW, cssH, clip = 'none', side = sidePanel.sideScreen(window.__ja2Screen), ov = sidePanel.floating(window.__ja2Screen);
+  if (ov){
+    // Overlay: the battlefield (the frame above the bottom panel's 120 rows) fills the window; the panel
+    // lies below it in the frame and is shown in a strip over the battlefield's bottom edge.
+    var ko = Math.min(vw / fbW, vh / (fbH - 120));
+    cssW = fbW * ko; cssH = fbH * ko;
+    left = (vw - cssW) / 2; top = (vh - (fbH - 120) * ko) / 2;
+    clip = 'inset(0 0 ' + sidePanel.panelHeight() * ko + 'px 0)';
+  } else if (side){
     // Battlefield and the side panel's column right of it, as large as both fit; the canvas is
     // clipped at the top of the bottom panel.
     var k = Math.min(vw / (fbW + SIDE_COL_W), vh / (fbH - 120));
@@ -768,7 +823,10 @@ function layoutCanvas(){
   // taller one, as controls.js always assumed.
   var view = null, strip = false;
   if (window.__ja2Screen === GAME_SCREEN){
-    var sc = cssW / fbW, bfH = fbH - (side || zoom.z > 1 ? sidePanel.panelHeight() : 140);
+    // Overlay: the whole battlefield while the panel covers its bottom edge; without it, as far as the
+    // canvas is cut.
+    var sc = cssW / fbW, bfH = fbH - (ov ? (sidePanel.visible() ? 120 : sidePanel.panelHeight())
+                                         : side || zoom.z > 1 ? sidePanel.panelHeight() : 140);
     view = { left: left, top: top, width: cssW, height: bfH * sc, scale: sc, fbW: fbW, bfH: bfH };
   } else zoom.z = 1;
   zoom.view = view; window.__ja2View = view;
@@ -780,8 +838,24 @@ function layoutCanvas(){
            (cssH - (zoom.oy + view.bfH / zoom.z) * S) + 'px ' + (zoom.ox * S) + 'px)';
     strip = !side;
   }
-  sidePanel.setStrip(strip);
-  if (strip) sidePanel.placeStrip(view.left + (fbW - 640) / 2 * view.scale, view.top + view.bfH * view.scale, view.scale);
+  var tx = null, ty = 0;                              // the overlay's ×: left edge, top
+  if (ov && view){
+    // The strip over the battlefield's bottom edge, right edge level with the panel's. The engine's
+    // Do/Run/X menu is drawn in the canvas, under the strip: while it overlaps the strip, the strip steps
+    // aside.
+    var ph = sidePanel.panelHeight(), sl = view.left + (fbW - 640) / 2 * view.scale, sw = 640 * view.scale;
+    var st = view.top + (view.bfH - ph) * view.scale, m = window.__ja2GameState && window.__ja2GameState.touchMenu;
+    var menuCovered = !!m && left + (m.x + m.w) * cssW / fbW > sl && left + m.x * cssW / fbW < sl + sw &&
+                      top + (m.y + m.h) * cssH / fbH > st;
+    strip = sidePanel.visible();
+    tx = sl + sw - 30; ty = strip ? st - 28 : vh - 36;
+    sidePanel.setStrip(strip && !menuCovered);
+    if (strip && !menuCovered) sidePanel.placeStrip(sl, st, view.scale);
+  } else {
+    sidePanel.setStrip(strip);
+    if (strip) sidePanel.placeStrip(view.left + (fbW - 640) / 2 * view.scale, view.top + view.bfH * view.scale, view.scale);
+  }
+  sidePanel.placeToggle(tx, ty);
   _fitBusy = true;
   c.style.setProperty('width',  cssW + 'px', 'important');
   c.style.setProperty('height', cssH + 'px', 'important');
@@ -805,7 +879,63 @@ setInterval(layoutCanvas, 500);
 // The engine (ja2_pump_frame) calls this on every screen change. Overlay/transition
 // screens (message box, fade) keep the current presentation mode so a dialog over
 // the battle screen doesn't suddenly zoom the whole view.
-function presentation(screen){ return sidePanel.sideScreen(screen) ? 'side' : isFullFrame(screen) ? 'full' : 'ui'; }
+function presentation(screen){ return sidePanel.sideScreen(screen) ? 'side' : sidePanel.floating(screen) ? 'over' : isFullFrame(screen) ? 'full' : 'ui'; }
+// The overlay's strip steps aside while the engine's touch menu is up, if they overlap (layoutCanvas).
+var _menuUp = false;
+window.addEventListener('ja2state', function(e){
+  var up = !!(e.detail && e.detail.touchMenu);
+  if (up !== _menuUp){ _menuUp = up; if (sidePanel.floating(window.__ja2Screen)) layoutCanvas(); }
+});
+// While the player keeps the overlay's panel hidden, it peeks out whenever a merc gets selected and goes
+// again with the next tap on the battlefield that does not select a merc (decisions/2026-12-20-panel-
+// over-the-map.md). The selection is the engine's (game state, mercs[].sel). _sel: the ids selected, ''
+// for none, null while unknown (off the tactical screen, before the first state).
+var _sel = null, _tap = null, _tapSeen = new WeakSet();
+function selection(){
+  var st = window.__ja2GameState;
+  return st && st.mercs ? st.mercs.filter(function(m){ return m.sel; }).map(function(m){ return m.id; }).join() : null;
+}
+window.addEventListener('ja2state', function(){
+  if (!sidePanel.floating(window.__ja2Screen)){
+    _sel = null; _tap = null;
+    if (sidePanel.peeking()){ sidePanel.setPeek(false); }
+    return;
+  }
+  var k = selection();
+  if (_sel !== null && k && k !== _sel && !sidePanel.visible()){ sidePanel.setPeek(true); layoutCanvas(); }
+  if (k !== null) _sel = k;
+});
+// A finger or the mouse on the battlefield while the panel peeks: a tap, a drag, anything of one finger.
+// Once it ends, and the engine has had time to act, the panel goes unless the selection changed to
+// another merc. Two fingers (zoom, scroll) leave it alone. controls.js replays the touches it holds back,
+// so each event is looked at once (_tapSeen); its replayed mouse events are not trusted.
+(function peekSelection(){
+  var SETTLE_MS = 600;
+  function down(multi){
+    if (_tap) { if (multi) _tap.multi = true; return; }
+    if (sidePanel.floating(window.__ja2Screen) && sidePanel.peeking()) _tap = { before: selection(), multi: false };
+  }
+  function up(){
+    var t = _tap; _tap = null;
+    if (!t || t.multi) return;
+    setTimeout(function(){
+      var now = selection();
+      if (sidePanel.peeking() && (!now || now === t.before)){ sidePanel.setPeek(false); layoutCanvas(); }
+    }, SETTLE_MS);
+  }
+  function touch(e){
+    if (_tapSeen.has(e)) return;
+    _tapSeen.add(e);
+    if (e.type === 'touchstart'){ if (e.target === document.getElementById('canvas')) down(e.touches.length > 1); else if (_tap && e.touches.length > 1) _tap.multi = true; }
+    else if (_tap && e.touches.length === 0) up();
+    else if (_tap && e.touches.length > 1) _tap.multi = true;
+  }
+  ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function(type){ window.addEventListener(type, touch, true); });
+  window.addEventListener('mousedown', function(e){
+    if (e.isTrusted && e.button === 0 && e.target === document.getElementById('canvas')) down(false);
+  }, true);
+  window.addEventListener('mouseup', function(e){ if (e.isTrusted && e.button === 0 && _tap) up(); }, true);
+})();
 window.__ja2SetScreen = function(screen){
   if (screen === FADE_SCREEN || screen === MSG_BOX_SCREEN) return;  // keep mode
   var was = presentation(window.__ja2Screen);
@@ -968,6 +1098,19 @@ function sideRes(){
   var better = k >= kw * 0.99 && (k > kw * 1.01 || w * (h - 120) > ww * (hw - 120));
   return better || force === '1' ? w + 'x' + h : null;
 }
+// The resolution for the overlay: the battlefield (the frame above the bottom panel's 120 rows) fills the
+// window, the panel lies below it, off screen, and the page draws it over the battlefield's bottom edge
+// (sidePanel, decisions/2026-12-20-panel-over-the-map.md). Like windowRes(), ?scale makes everything
+// bigger; the engine needs 640 across and 480 down in all, so 360 for the battlefield. ?overlay=0 turns
+// it off (not remembered).
+function overlayRes(){
+  var vw = window.innerWidth, vh = window.innerHeight;
+  if (!vw || !vh || /[?&]overlay=0(?:&|$)/.test(location.search)) return null;
+  var k = Math.min(uiScale(), vw / 640, vh / 360);
+  var w = Math.max(640, Math.min(MAX_RES_W, Math.floor(vw / k)));
+  var h = Math.max(480, Math.min(MAX_RES_H, Math.floor(vh / k) + 120));
+  return (w - w % 2) + 'x' + (h - h % 2);
+}
 function computeStartResolution(){
   var m = (location.search.match(/[?&]res=(\d+)x(\d+)/i));
   if (m) return Math.max(640, +m[1]) + 'x' + Math.max(480, +m[2]);
@@ -975,7 +1118,9 @@ function computeStartResolution(){
   if (/[?&]res=window\b/.test(location.search)) return windowRes();
   var side = sideRes();
   if (side){ sidePanel.enable(); return side; }
-  return windowRes();                                                 // default: browser size
+  var over = overlayRes();
+  if (over){ sidePanel.setOverlay(true); return over; }
+  return windowRes();                                                 // browser size, the panel below the battlefield
 }
 
 // Pre-create the Web Audio context BEFORE SDL opens audio. SDL2's emscripten
@@ -2022,7 +2167,7 @@ var logView = (function(){
 // pair calls unlinked function pointers → "null function" at boot). Unstamped (local/git) → flat paths.
 // The default is our own build (engine/README.md); ?engine=<hash> starts another one from e/<hash>/,
 // e.g. to test it before switching. Not remembered.
-var __ENGINE_VER = (location.search.match(/[?&]engine=([0-9a-f]{12})\b/) || [])[1] || "9fd7fc055a95";
+var __ENGINE_VER = (location.search.match(/[?&]engine=([0-9a-f]{12})\b/) || [])[1] || "a2f5c94c0632";
 var __ENGINE_DIR = (__ENGINE_VER.charAt(0) === "_") ? "" : ("e/" + __ENGINE_VER + "/");
 // The engine's memory, made here instead of in ja2.js. The build asks for 512 MB that may grow to 4 GB,
 // and shared memory cannot move, so WebKit reserves the whole maximum up front. On the iPad that

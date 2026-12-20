@@ -1,6 +1,6 @@
 # Floating panel pieces: portraits, radar and buttons over the battlefield
 
-- **Status:** idea, deferred
+- **Status:** idea, deferred; the first step (the whole panel over the map, with a ×) is [implemented](2026-12-20-panel-over-the-map.md)
 - **Date:** 2026-12-15
 
 ## Idea
