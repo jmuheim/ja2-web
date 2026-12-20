@@ -503,6 +503,14 @@ extern "C" EMSCRIPTEN_KEEPALIVE int ja2_quick_load()
 	return 1;
 }
 
+// For the double tap (controls.js): called just before its mouse double click, so the mercs run
+// (Touch_UI.cc RunNextMove). Returns how many were set to run; 0 off the tactical screen.
+extern "C" EMSCRIPTEN_KEEPALIVE int ja2_run_next()
+{
+	if (guiCurrentScreen != GAME_SCREEN) return 0;
+	return RunNextMove();
+}
+
 // For the long press on the battlefield (controls.js): the page replays the finger's down, calls this,
 // and replays the up; that up then does what a long press means on the spot (Touch_UI.cc). Returns 1
 // on the tactical screen, where it is armed.

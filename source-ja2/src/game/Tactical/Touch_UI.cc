@@ -495,3 +495,26 @@ void TacticalTouchUIRunCallback(GUI_BUTTON*, UINT32 reason) {
 		sel->fUIMovementFast = 1;
 	}
 }
+
+// The page's double tap (controls.js) calls this just before its mouse double click: the mercs about to
+// move run, as with the R key (user, 2026-12-20: in turn-based combat a double click walked, and in real
+// time the first one after a stop did). A crouched or prone merc keeps his stance, which R would not.
+int RunNextMove() {
+	int n = 0;
+	auto run = [&n](SOLDIERTYPE* const s) {
+		if (s == NULL || MercInWater(s) || (s->uiStatusFlags & (SOLDIER_ROBOT | SOLDIER_VEHICLE))) return;
+		if (s->usUIMovementMode != WALKING && s->usUIMovementMode != RUNNING) return;
+		s->usUIMovementMode = RUNNING;
+		s->fUIMovementFast  = 1;
+		++n;
+	};
+	if (gTacticalStatus.fAtLeastOneGuyOnMultiSelect) {
+		FOR_EACH_IN_TEAM(s, OUR_TEAM) {
+			if (s->bInSector && (s->uiStatusFlags & SOLDIER_MULTI_SELECTED)) run(s);
+		}
+	} else {
+		run(GetSelectedMan());
+	}
+	gfPlotNewMovement = TRUE;
+	return n;
+}

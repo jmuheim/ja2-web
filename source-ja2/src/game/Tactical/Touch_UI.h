@@ -37,3 +37,7 @@ bool HandleTouchSecondTapUp();
 
 // The mode of the tap's target (move, action, shoot) while the touch UI stands, with or without buttons.
 bool GetTacticalTouchUITarget(TacticalTouchUIMode& mode);
+
+// Makes the mercs about to move run (not crouched or prone ones); returns how many. The page calls it
+// before the mouse double click of its double tap (ja2_run_next in WebState.cc).
+int RunNextMove();
