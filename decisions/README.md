@@ -37,7 +37,8 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-15 | [Load the data package into one buffer](2026-12-15-load-data-package-into-one-buffer.md) | implemented, iPad test pending |
 | 2026-12-15 | [Resume a broken download and watch the start](2026-12-15-resume-download-and-watch-start.md) | implemented, iPhone test pending |
 | 2026-12-15 | [Read archives on demand instead of keeping them in memory](2026-12-15-read-archives-on-demand.md) | implemented for speech, works on the iPad |
-| 2026-12-20 | [Read all big archives on demand, not only speech](2026-12-20-read-all-big-archives-on-demand.md) | implemented, iPad test pending |
+| 2026-12-20 | [Read all big archives on demand, not only speech](2026-12-20-read-all-big-archives-on-demand.md) | works on the iPad (395 MB less memory); background test pending |
+| 2026-12-20 | [The page makes the engine's memory, with a 1 GB maximum instead of 4 GB](2026-12-20-engine-memory-maximum.md) | implemented, iPad test pending |
 | 2026-12-16 | [Import the player's own game ZIP in the browser, without MP3 conversion](2026-12-16-import-own-game-zip-in-browser.md) | planned, on hold |
 | 2026-12-13 | [Show a version and status line on the loading screen](2026-12-13-loading-screen-version-line.md) | implemented |
 
@@ -47,6 +48,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 |---|---|---|
 | 2026-12-13 | [Back up savegames to the Mac](2026-12-13-savegame-backup-to-mac.md) | implemented |
 | 2026-12-13 | [Savegame export and import on the main menu](2026-12-13-savegame-export-import.md) | implemented |
+| 2026-12-20 | [Reopen the savegame database when a flush fails](2026-12-20-reopen-savegame-database.md) | implemented, iPad test pending |
 
 ## Display and controls
 

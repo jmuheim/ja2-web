@@ -1900,7 +1900,7 @@ var logView = (function(){
     frame.addEventListener('load', function(){ try { onLoad(frame); } catch(e){ console.warn('[log]', e); } });
     document.body.appendChild(box);
     var show = function(){ if (box) frame.src = 'settings.html'; };
-    try { FS.syncfs(false, show); } catch(e){ show(); }
+    try { syncSaves(show); } catch(e){ show(); }
   }
   return { open: open };
 })();
@@ -1913,6 +1913,32 @@ var logView = (function(){
 // e.g. to test it before switching. Not remembered.
 var __ENGINE_VER = (location.search.match(/[?&]engine=([0-9a-f]{12})\b/) || [])[1] || "459a8a0c854c";
 var __ENGINE_DIR = (__ENGINE_VER.charAt(0) === "_") ? "" : ("e/" + __ENGINE_VER + "/");
+// The engine's memory, made here instead of in ja2.js. The build asks for 512 MB that may grow to 4 GB,
+// and shared memory cannot move, so WebKit reserves the whole maximum up front. On the iPad that
+// failed on a reload after other apps had run ("RangeError: Out of memory"), and the start hung at
+// "Waiting for: engine": the old page's reservation was not given back yet. The game stays at 512 MB
+// (tests: savegames, sectors, laptop), so 1 GB is plenty. If even that fails, wait a moment and try
+// smaller maximums, down to no growth at all. decisions/2026-12-20-engine-memory-maximum.md.
+var ENGINE_MEM_MB = 512, ENGINE_MEM_MAX_MB = [1024, 768, 512];
+function withEngineMemory(go, fail){
+  var tries = 0, last = null;
+  (function attempt(){
+    for (var i = 0; i < ENGINE_MEM_MAX_MB.length; i++){
+      try {
+        Module.wasmMemory = new WebAssembly.Memory({ initial: ENGINE_MEM_MB * 16, maximum: ENGINE_MEM_MAX_MB[i] * 16, shared: true });
+        if (tries || i) console.warn('[boot] engine memory: maximum ' + ENGINE_MEM_MAX_MB[i] + ' MB after ' + (tries + 1) + ' rounds', last);
+        return go();
+      } catch(e){
+        last = e;
+        if (!(e instanceof RangeError)){ delete Module.wasmMemory; return go(); }   // ja2.js tries its own
+      }
+    }
+    if (++tries < 6) return setTimeout(attempt, 500 * tries);
+    console.error('[boot] no memory for the engine', last);
+    boot.error(last && last.message);
+    fail(last);
+  })();
+}
 var Module = {
   // ja2.wasm, ja2.data AND the pthread-worker ja2.js resolve through locateFile → versioned dir.
   // Only the engine's own files: the hosted ja2-gamedata.data (file_packager also calls locateFile)
@@ -2025,7 +2051,7 @@ function restartGame(reason){
   if (_restarting) return;
   _restarting = true;
   try { localStorage.setItem('ja2_last_exit', reason); } catch(e){}
-  try { FS.syncfs(false, function(){ doReload(); }); } catch(e){ doReload(); }
+  try { syncSaves(function(){ doReload(); }); } catch(e){ doReload(); }
   function doReload(){
     try {
       var last = +sessionStorage.getItem('ja2_restart_ts') || 0;
@@ -2053,20 +2079,32 @@ function rmTree(p){
   FS.readdir(p).forEach(function(n){ if (n !== '.' && n !== '..') rmTree(p + '/' + n); });
   try { FS.rmdir(p); } catch(e){}
 }
+// IDBFS opens its database once and keeps the connection in IDBFS.dbs for good. iPadOS closes it
+// while the page is in the background (seen after other apps played a video), and every flush after
+// that failed. So a failed flush drops the connection and tries once more with a new one.
+function syncSaves(cb){
+  FS.syncfs(false, function(err){
+    if (!err) return cb(null);
+    console.warn('[saves] flush failed, reopening the database', err);
+    try { for (var k in IDBFS.dbs) try { IDBFS.dbs[k].close(); } catch(e){} IDBFS.dbs = {}; } catch(e){}
+    try { FS.syncfs(false, cb); } catch(e){ cb(e); }
+  });
+}
 var _syncWarned = false;
 function onSyncDone(err){
   if (!err || _syncWarned) return;
   _syncWarned = true;
   console.error('[saves] could not write to browser storage', err);
   var d = document.createElement('div');
-  d.textContent = 'Saving to browser storage failed (storage full or blocked) - saves made now may be lost on reload. Free up site storage, then save again.';
+  var why = err && (err.message || err.name || (err.target && err.target.error && err.target.error.message)) || String(err);
+  d.textContent = 'Saving to browser storage failed (' + why + ') - saves made now may be lost on reload. Tap to hide; the next save tries again.';
   d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99;padding:8px 12px;background:#7a1c12;color:#fff;font:14px sans-serif;text-align:center';
   d.onclick = function(){ d.remove(); _syncWarned = false; };
   document.body.appendChild(d);
 }
 // Ask the browser not to evict IndexedDB (saves) under storage pressure. Chrome grants silently.
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}
-window.__ja2Sync = function(){ try { FS.syncfs(false, onSyncDone); } catch(e){} try { mirrorSavesToFolder(); } catch(e){} try { mirrorSavesToCloud(); } catch(e){} try { mirrorSavesToMac(); } catch(e){} };
+window.__ja2Sync = function(){ try { syncSaves(onSyncDone); } catch(e){} try { mirrorSavesToFolder(); } catch(e){} try { mirrorSavesToCloud(); } catch(e){} try { mirrorSavesToMac(); } catch(e){} };
 setInterval(window.__ja2Sync, 15000);
 document.addEventListener('visibilitychange', function(){
   if (document.visibilityState === 'hidden') window.__ja2Sync();
@@ -2194,7 +2232,13 @@ Module.onGameReady = function(){
 (function(){
   function load(src, cb, errCb){ var s=document.createElement('script'); s.src=src; if(cb) s.onload=cb; if(errCb) s.onerror=errCb; document.body.appendChild(s); }
   var s = location.search;
-  if (/[?&]src=(local|cloud)\b/.test(s)) load(__ENGINE_DIR + 'ja2.js');   // mounted in preRun
+  function loadEngine(){
+    withEngineMemory(function(){ load(__ENGINE_DIR + 'ja2.js'); }, function(){
+      boot.end();
+      dataError('Not enough memory for the game', 'Close other apps and tabs, then reload.');
+    });
+  }
+  if (/[?&]src=(local|cloud)\b/.test(s)) loadEngine();   // mounted in preRun
   else withOfflineCache(function(){
     loadDataPackage(function(){
       // Production is upload-only: no bundled data package is deployed, so any
@@ -2224,7 +2268,7 @@ Module.onGameReady = function(){
       Module.preRun.push(function(){
         if (!ready){ held = true; addRunDependency('ja2-gamedata-read'); boot.wait('data', 'game data', true); }
       });
-      load(__ENGINE_DIR + 'ja2.js');
+      loadEngine();
       // Every start copies the package into memory, also from the cache, so the bar always counts to
       // the full size. Say where it comes from: reading it from the device takes seconds.
       cachedVersion().then(function(ver){

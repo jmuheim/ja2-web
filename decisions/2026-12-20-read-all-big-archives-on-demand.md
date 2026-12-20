@@ -1,6 +1,6 @@
 # Read all big archives on demand, not only speech
 
-- **Status:** implemented, tested in desktop Chrome, test on the iPad pending
+- **Status:** implemented; works on the iPad (second start: 395 MB less memory); the test with other apps in the background is pending
 - **Date:** 2026-12-20
 - **Extends:** [Read archives on demand instead of keeping them in memory](2026-12-15-read-archives-on-demand.md), which did it for speech only
 
@@ -23,7 +23,12 @@
 - Regression tests (`tests/run.html`): 53 of 53 pass with the archives read from OPFS (54 of 54 with the own engine as default). Loading the test save reads its map, tileset and animations from there, and the guide finds sector B13.
 - The frames of a run with everything in memory and a run with the archives read on demand are identical byte for byte, except 24 pixels (0.006 %) in one small spot of the phone's tactical screen, an animation caught a frame apart. The tactical frame on the desktop is identical.
 
+## iPad test (2026-12-20)
+
+- The second start says "Archives read from this device (395 MB less memory)".
+- After switching to other apps (a video in Documents, Ultimate Guitar) two things went wrong, neither from the archives: saving to IndexedDB failed, fixed in [Reopen the savegame database](2026-12-20-reopen-savegame-database.md); and a reload hung at "Waiting for: engine" with "RangeError: Out of memory", fixed in [The page makes the engine's memory](2026-12-20-engine-memory-maximum.md).
+
 ## Next
 
-- On the iPad: start twice, check the version line, change sectors, load savegames with other apps open.
+- On the iPad: change sectors and load savegames with other apps open, now with both fixes.
 - In *lazy* mode the start still reads the archive bytes out of the cache and throws them away. Skipping them would shorten the start.
