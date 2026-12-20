@@ -17,6 +17,9 @@
 //   mercs     the player's mercs in the loaded sector: profile id, name, selected, in the multi-
 //             selection, and on the tactical screen where they stand, in framebuffer px (null when
 //             off screen)
+//   itemMarks while ja2_mark_items is on, on the tactical screen: the items not seen yet and the
+//             traps, one per tile, in framebuffer px, with their kind (trap, hidden, buried, box,
+//             unseen); else null
 #include "WebState.h"
 
 #include "ContentManager.h"
@@ -25,6 +28,7 @@
 #include "GameScreen.h"
 #include "GameSettings.h"
 #include "Campaign_Types.h"
+#include "Handle_Items.h"
 #include "Handle_UI.h"
 #include "Items.h"
 #include "ItemModel.h"
@@ -54,6 +58,7 @@
 #include "UILayout.h"
 
 #include <emscripten.h>
+#include <map>
 #include <string>
 
 extern ScreenID guiCurrentScreen;
@@ -78,6 +83,7 @@ bool canQuickLoad()
 
 enum class Pending { None, Save, Load };
 Pending gPending = Pending::None;
+bool gMarkItems = false;
 
 void runPending()
 {
@@ -200,7 +206,47 @@ std::string buildState()
 			j += '}';
 		}
 	}
-	j += "]}";
+	j += ']';
+
+	// Items the player has not seen, and traps, where they lie on screen (ja2_mark_items), one mark
+	// per tile with the most telling kind.
+	j += ",\"itemMarks\":";
+	if (gMarkItems && world && guiCurrentScreen == GAME_SCREEN)
+	{
+		std::map<INT32, int> tiles; // grid * 2 + roof → kind
+		CFOR_EACH_WORLD_ITEM(wi)
+		{
+			if (wi.o.usItem == NOTHING || wi.sGridNo == NOWHERE) continue;
+			bool const trap = wi.usFlags & WORLD_ITEM_ARMED_BOMB;
+			if (wi.bVisible == VISIBLE && !trap) continue;
+			int const kind = trap ? 0 : wi.bVisible == HIDDEN_ITEM ? 1 : wi.bVisible == BURIED ? 2 : wi.bVisible == HIDDEN_IN_OBJECT ? 3 : 4;
+			INT32 const key = wi.sGridNo * 2 + (wi.ubLevel ? 1 : 0);
+			auto const it = tiles.find(key);
+			if (it == tiles.end() || kind < it->second) tiles[key] = kind;
+		}
+		static char const* const KINDS[] = { "trap", "hidden", "buried", "box", "unseen" };
+		j += '[';
+		bool first_mark = true;
+		for (auto const& t : tiles)
+		{
+			INT16 cx, cy;
+			ConvertGridNoToCenterCellXY(t.first / 2, &cx, &cy);
+			FLOAT sx, sy;
+			FloatFromCellToScreenCoordinates(cx - gsRenderCenterX, cy - gsRenderCenterY, &sx, &sy);
+			INT32 const x = g_ui.m_tacticalMapCenterX + (INT32)sx;
+			INT32 const y = g_ui.m_tacticalMapCenterY + (INT32)sy - (t.first % 2 ? ROOF_LEVEL_HEIGHT : 0);
+			if (x < gsVIEWPORT_START_X || x >= gsVIEWPORT_END_X || y < gsVIEWPORT_WINDOW_START_Y || y >= gsVIEWPORT_WINDOW_END_Y) continue;
+			if (!first_mark) j += ',';
+			first_mark = false;
+			j += "{\"x\":"; num(j, x);
+			j += ",\"y\":"; num(j, y);
+			j += ",\"k\":"; str(j, KINDS[t.second]);
+			j += '}';
+		}
+		j += ']';
+	}
+	else j += "null";
+	j += '}';
 	return j;
 }
 
@@ -280,6 +326,18 @@ std::string buildWorld()
 
 	// Enemies: the garrison of each sector, the groups standing in it (on the road: between
 	// sectors, counted where they were last), creatures and bloodcats; underground the same.
+	// The story facts the game has stored (Quests.h), as the numbers of those that are true.
+	// Some facts are only worked out when the game asks (CheckFact); their stored values may be old.
+	j += "],\"facts\":[";
+	first = true;
+	for (int i = 0; i < NUM_FACTS; ++i)
+	{
+		if (!gubFact[i]) continue;
+		if (!first) j += ',';
+		first = false;
+		num(j, i);
+	}
+
 	j += "],\"enemies\":[";
 	first = true;
 	auto enemies = [&](SGPSector const& sec, int troops, int elites, int admins, int creatures, int cats, int moving)
@@ -353,6 +411,13 @@ std::string buildWorld()
 // the loaded sector. Larger than the game state and only needed
 // when the guide shows it, so built on demand. Puts the JSON into window.__ja2World and returns 1,
 // or 0 when no game is running. Reads only.
+// For the guide: while on, the game state has itemMarks, where the items the player has not seen
+// and the traps lie on the tactical screen.
+extern "C" EMSCRIPTEN_KEEPALIVE void ja2_mark_items(int const on)
+{
+	gMarkItems = on != 0;
+}
+
 extern "C" EMSCRIPTEN_KEEPALIVE int ja2_world_report()
 {
 	if (guiCurrentScreen != GAME_SCREEN && guiCurrentScreen != MAP_SCREEN && guiCurrentScreen != LAPTOP_SCREEN &&
