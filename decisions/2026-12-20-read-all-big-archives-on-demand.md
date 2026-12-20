@@ -13,13 +13,14 @@
 
 ## Found on the way
 
-- **The guide read `Maps.slf` from memory.** It took the archive's table of contents straight from `node.contents`, which an archive read on demand does not have, so it no longer knew the sector. `slfIndex` in `guide.js` now reads the table through the file's own `read`, which works for both.
+- **The guide read `Maps.slf` from memory.** It took the archive's table of contents straight from `node.contents`, which an archive read on demand does not have, so it no longer knew the sector. First fixed by reading the table through the file's own `read`; the same day the hook went away altogether, since the default engine reports the sector ([own engine as default](2026-12-20-own-engine-as-default.md)).
+- **The engine reads its archives field by field.** About 170,000 reads of 40 bytes on average at the start alone. One worker round trip each made the start 2.7 s slower (5.4 s instead of 2.7 s). Reads below 64 KB now come out of a cache of 32 blocks of 64 KB on the page (2 MB); bigger reads go straight to the worker. That leaves 115 round trips (73 ms) at the start, and the start takes as long as with everything in memory. `window.__ja2LazyStats` counts them.
 - **A reload could fall back to keeping everything in memory.** After Quit or a reload, the new page asked for the OPFS files before the old page's worker had let go of them, got `NoModificationAllowedError`, and took the *off* path. `data-worker.js` now asks again for up to 4 s.
 
 ## Result in desktop Chrome
 
 - Second start: the buffer holds 70,780,445 bytes instead of 484,664,755.
-- Regression tests (`tests/run.html`): 53 of 53 pass with the archives read from OPFS. Loading the test save reads its map, tileset and animations from there, and the guide finds sector B13.
+- Regression tests (`tests/run.html`): 53 of 53 pass with the archives read from OPFS (54 of 54 with the own engine as default). Loading the test save reads its map, tileset and animations from there, and the guide finds sector B13.
 - The frames of a run with everything in memory and a run with the archives read on demand are identical byte for byte, except 24 pixels (0.006 %) in one small spot of the phone's tactical screen, an animation caught a frame apart. The tactical frame on the desktop is identical.
 
 ## Next

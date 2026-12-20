@@ -18,7 +18,7 @@ The first build fetches the Rust crates and the emscripten SDL2 port; after that
 engine/build.sh                # → e/<hash>/, prints the hash
 ```
 
-Then open the game or the tests with `?engine=<hash>`, e.g. http://localhost:8795/index.html?engine=0123456789ab. The game switches to a build only when `__ENGINE_VER` in `index.html` is set to its hash.
+Then open the game or the tests with `?engine=<hash>`, e.g. http://localhost:8795/index.html?engine=0123456789ab. The game switches to a build only when `__ENGINE_VER` in `index.html` is set to its hash; then set `REF` in `tests/run.html` to it too, so the tests compare frames with it.
 
 `ENGINE_SRC` and `ENGINE_BUILD` point elsewhere (Claude's sandbox may not write `.git/config` or `.gitmodules` inside the repository, so it keeps the checkout and the build tree in `/private/tmp/claude-501/ja2-engine/`). The build replaces this Mac's paths in the binary with `/src`, `/build`, `/rustup` and `/cargo`.
 
@@ -36,10 +36,10 @@ cd engine/src && git format-patch -N -o ../patches v1.0.4..ipad-engine  # after 
 
 | Build | Source | Status |
 |---|---|---|
-| `657728f4e689` | prebuilt ja2-web v1.0.4 | the default (`__ENGINE_VER`) |
+| `657728f4e689` | prebuilt ja2-web v1.0.4 | removed on 2026-12-20, in the repository history ([decision](../decisions/2026-12-20-own-engine-as-default.md)) |
 | `0b096cf6d383` | v1.0.4 + patches 0001–0005 | in git; all tests pass |
 | `f99770b97b5d` | v1.0.4 + patches 0001–0007 (world report for the guide) | in git; all tests pass |
-| `459a8a0c854c` | v1.0.4 + patches 0001–0009 (facts, item marks, items of visited sectors) | in git, try with `?engine=459a8a0c854c`; all tests pass |
+| `459a8a0c854c` | v1.0.4 + patches 0001–0009 (facts, item marks, items of visited sectors) | the default (`__ENGINE_VER`); all tests pass |
 
 ## Reproducibility
 

@@ -1,6 +1,6 @@
 # The touch menu next to the finger needs an engine change
 
-- **Status:** implemented on 2026-12-19 in engine build `0b096cf6d383` (patch `0004`), not yet the default engine; iPad test pending
+- **Status:** implemented on 2026-12-19 in engine build `0b096cf6d383` (patch `0004`), the default engine since 2026-12-20; iPad test pending
 - **Date:** 2026-12-13
 
 ## Context

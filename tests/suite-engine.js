@@ -31,11 +31,10 @@ function removeTestFiles(g) {
 }
 // Shown on the page (offsetParent is null for position:fixed, so not that).
 function shown(el) { return !!el && !el.hidden && el.getClientRects().length > 0 && el.ownerDocument.defaultView.getComputedStyle(el).visibility !== 'hidden'; }
-// The game state the engine reports (WebState.cc). The prebuilt engine has none: then the test only
-// notes it; any other engine must report it.
+// The game state the engine reports (WebState.cc).
 function gameState(t, g) {
   const st = g.win.__ja2GameState;
-  if (!st) { if (ENGINE_ID === '657728f4e689') t.note('this engine reports no game state'); else t.fail('no game state reported (window.__ja2GameState)'); }
+  if (!st) t.fail('no game state reported (window.__ja2GameState)');
   return st;
 }
 function seriousErrors(g) { return g.errors.filter((e) => /pump|abort|RuntimeError|unreachable|null function|out of memory|stopped/i.test(e)); }
@@ -228,7 +227,7 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0' }, (test) => {
   test('strategic map after loading: frame, guide', async (t) => {
     const g = t.game;
     await checkFrame(t, await g.frame(), 'map', { maxRatio: 0.02 });
-    t.eq(g.win.__ja2Guide.current() && g.win.__ja2Guide.current().replace(/_.*/, ''), SAVE.sector, 'the guide knows the sector from the map read');
+    t.eq(g.win.__ja2Guide.current() && g.win.__ja2Guide.current().replace(/_.*/, ''), SAVE.sector, 'the guide knows the sector from the game state');
     const btn = g.doc.getElementById('ja2-guide-btn');
     t.ok(shown(btn), 'the guide button is shown on the strategic map');
     await toTactical(g);
@@ -243,7 +242,7 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0' }, (test) => {
     await checkFrame(t, f, 'tactical', { maxRatio: 0.06 });
     const guide = g.win.__ja2Guide;
     t.ok(guide, 'guide.js is loaded');
-    if (guide) t.eq(guide.current() && guide.current().replace(/_.*/, ''), SAVE.sector, 'the guide knows the sector from the map read');
+    if (guide) t.eq(guide.current() && guide.current().replace(/_.*/, ''), SAVE.sector, 'the guide knows the sector from the game state');
     const btn = g.doc.getElementById('ja2-guide-btn');
     t.ok(shown(btn), 'the guide button is shown on the tactical screen');
   });

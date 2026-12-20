@@ -2,23 +2,19 @@
 // Part of ja2-web. The in-game guide: a button over the game opens our own tips (guide.json, built from
 // walkthrough/guide/*.md) at the sector the player is in. See decisions/2026-12-19-guide-overlay.md.
 //
-// index.html loads this before the engine and calls:
-//  • watchMaps() - in preRun, before the engine opens its archives
-//  • update()    - on every screen change and once the game is ready
-//
-// The sector comes from the map file the engine reads: the table of contents of Maps.slf (in MEMFS,
-// or read on demand from storage) tells which map starts at which offset. The laptop page comes the
-// same way from the graphics read out of Laptop.slf. With an engine that has the world report (patch
-// 0006), the switch "Live game data (spoilers)" adds where everyone is, the quests, the secret places,
-// the enemies in every sector and the items in the loaded one.
+// index.html loads this before the engine and calls update() on every screen change and once the game
+// is ready. The sector and the laptop page come from the game state the engine reports (the 'ja2state'
+// event, decisions/2026-12-19-game-state-to-javascript.md). With an engine that has the world report
+// (patch 0006), the switch "Live game data (spoilers)" adds where everyone is, the quests, the secret
+// places, the enemies in every sector and the items in the loaded one.
 (function(){
   'use strict';
   // Reloaded live (?dev, see guideHost in index.html): the new copy takes over from the one running.
-  // What must survive is carried over here; the hooks into the engine are installed once (HOOKS) and
-  // call whichever copy is current through window.__ja2Guide.
+  // What must survive is carried over here; the hook into the engine's frames is installed once (HOOKS)
+  // and calls whichever copy is current through window.__ja2Guide.
   var prev = window.__ja2Guide, wasOpen = false, carried = null;
-  if (prev && prev.destroy){ carried = { current:prev.current(), laptopPage:prev.laptopPage(), marks:prev.marks ? prev.marks() : false }; wasOpen = prev.destroy(); }
-  var HOOKS = window.__ja2GuideHooks || (window.__ja2GuideHooks = { wrapped:new WeakMap(), fs:false, gl:false });
+  if (prev && prev.destroy){ carried = { current:prev.current(), marks:prev.marks ? prev.marks() : false }; wasOpen = prev.destroy(); }
+  var HOOKS = window.__ja2GuideHooks || (window.__ja2GuideHooks = { gl:false });
   var GAME = 5, MAP = 9, LAPTOP = 10, AUTORESOLVE = 16, SHOP = 19;       // ScreenIDs.h
   var BUTTON_SCREENS = [GAME, MAP, LAPTOP, AUTORESOLVE, SHOP];
   var SCREEN_ENTRY = {};
@@ -35,95 +31,38 @@
   try { var saved = JSON.parse(localStorage.getItem(STORE) || 'null'); if (saved) for (var k in saved) st[k] = saved[k]; } catch(e){}
   function save(){ try { localStorage.setItem(STORE, JSON.stringify(st)); } catch(e){} }
 
-  var current = carried ? carried.current : null;          // key of the map loaded last, e.g. 'A10_B1'
+  var current = carried ? carried.current : null;          // key of the sector loaded last, e.g. 'A10_B1'
   var guide = null, loading = null, box = null, btn = null, styleEl = null;
 
-  // --- Which map the engine loads ----------------------------------------------------------------------
-  // B15_A.DAT → B15: the variant maps (_A, and Meduna's P3_M) tell where Skyrider waits and where the
-  // weapon cache is, so they must not be told apart.
-  function keyOf(file){
-    return file.split(/[\\\/]/).pop().replace(/\.dat$/i, '').toUpperCase().replace(/_[AM]$/, '');
-  }
+  // --- Where the player is: the game state the engine reports -----------------------------------------
+  // The loaded tactical sector and its level: B13 and 0 → 'B13', A10 and 1 → 'A10_B1'. It stays when the
+  // engine reports none (no sector loaded yet).
   function sectorOf(key){ return key.split('_')[0]; }
-  function loaded(file){
-    var key = keyOf(file);
+  function loaded(key){
     if (!/^[A-P]([1-9]|1[0-6])(_B[1-3])?$/.test(key)) return;
     current = key;
     if (st.seen.indexOf(sectorOf(key)) < 0){ st.seen.push(sectorOf(key)); save(); }
     refreshBadge();
-    if (box && st.tab === 'map'){ st.sel = key; render.fresh = false; render(); }   // inside the engine's file read: no calls into it
+    if (box && st.tab === 'map'){ st.sel = key; render.fresh = false; render(); }   // inside the engine's frame ('ja2state'): no calls into it
   }
-  // SLF: the entry count at byte 512 of the header, the entries (280 bytes: name[256], offset, length,
-  // ...) at the end of the file. Returns offset → name, or null if the file is not readable here. Read
-  // through the stream's own read, not node.contents: an archive read on demand (lazyArchives in
-  // index.html) has no contents in memory.
-  function slfIndex(stream){
-    var size = stream.node.usedBytes, base = stream.stream_ops;
-    if (!(size > 532) || !base.read) return null;
-    function bytes(pos, len){
-      var b = new Uint8Array(len);
-      return base.read(stream, b, 0, len, pos) === len ? b : null;
-    }
-    var head = bytes(512, 4), n = head && new DataView(head.buffer).getInt32(0, true);
-    if (!(n > 0 && n < 10000 && size - n * 280 > 532)) return null;
-    var toc = bytes(size - n * 280, n * 280);
-    if (!toc) return null;
-    var dv = new DataView(toc.buffer), dec = new TextDecoder('latin1'), map = new Map();
-    for (var i = 0; i < n; i++){
-      var name = dec.decode(toc.subarray(i * 280, i * 280 + 256));
-      map.set(dv.getUint32(i * 280 + 256, true), name.slice(0, name.indexOf('\0')));
-    }
-    return map;
+  // Laptop.h LaptopMode → the guide's laptop page (null: the browser's start page, a broken link).
+  var LAPTOP_MODES = [];
+  [[1, 'finances'], [2, 'personnel'], [3, 'history'], [4, 'files', 3], [7, 'email', 3], [11, 'aim', 9], [20, 'merc', 4],
+   [24, 'bobbyr', 7], [31, 'imp', 2], [33, 'florist', 4], [37, 'insurance', 4], [41, 'funeral'], [43, 'bobbyr']
+  ].forEach(function(r){ for (var i = 0; i < (r[2] || 1); i++) LAPTOP_MODES[r[0] + i] = r[1]; });
+  function laptopPage(){
+    var g = window.__ja2GameState;
+    return g && window.__ja2Screen === LAPTOP && LAPTOP_MODES[g.laptop] || null;
   }
-  // The laptop page, from the graphics it loads out of Laptop.slf (each page loads them when it opens).
-  // Seen in desktop Chrome on 2026-12-19, except M.E.R.C. (not open on day 1) and the Bobby Ray's
-  // sub-pages, which go by their file names. Reset when the player leaves the laptop.
-  var LAPTOP_PAGES = {
-    MAILWINDOW:'email', AIMSYMBOL:'aim', IMPSYMBOL:'imp', METALBACKGROUND:'imp',
-    MERCSYMBOL:'merc', MERCBACKGROUND:'merc',
-    BOBBYWOOD:'bobbyr', GUNBACKGROUND:'bobbyr', AMMOBACKGROUND:'bobbyr', ARMOURBACKGROUND:'bobbyr',
-    MISCBACKGROUND:'bobbyr', USEDBACKGROUND:'bobbyr',
-    LARGETITLE:'insurance', LEFTTILE:'insurance', MORTUARY:'funeral', MARBLE:'funeral', LEAFBACK:'florist',
-    FILEVIEWER:'files', HISTORYWINDOW:'history', PERSONNELWINDOW:'personnel', FINANCESWINDOW:'finances'
-  };
-  var laptopPage = carried ? carried.laptopPage : null;
-  function laptopRead(file){
-    var page = LAPTOP_PAGES[file.split(/[\\\/]/).pop().replace(/\.sti$/i, '').toUpperCase()];
-    if (page && page !== laptopPage){ laptopPage = page; refreshBadge(); }
+  var lastLaptop = null;
+  function onState(e){
+    var g = e.detail;
+    if (!g) return;
+    if (g.sector) loaded(g.sector + (g.level > 0 ? '_B' + g.level : ''));
+    var page = laptopPage();
+    if (page !== lastLaptop){ lastLaptop = page; refreshBadge(); }
   }
-
-  var wrapped = HOOKS.wrapped;   // node → stream_ops that report which file starts being read
-  function watch(stream, path){
-    var m = path.match(/(?:^|\/)(maps|laptop)\.slf$/i);
-    if (m){
-      var ops = wrapped.get(stream.node);
-      if (!ops){
-        var index = slfIndex(stream), base = stream.stream_ops, kind = /^maps$/i.test(m[1]) ? 'maps' : 'laptop';
-        ops = !index ? base : Object.assign({}, base, {
-          read: function(s, buffer, offset, length, position){
-            var name = index.get(position);
-            if (name && window.__ja2Guide) window.__ja2Guide.report(kind, name);
-            return base.read.apply(this, arguments);
-          }
-        });
-        wrapped.set(stream.node, ops);
-      }
-      stream.stream_ops = ops;
-    } else {
-      m = path.match(/(?:^|\/)maps\/([a-p]\d{1,2}(?:_b[1-3])?(?:_[am])?\.dat)$/i);   // a loose map file
-      if (m && (stream.flags & 3) === 0) loaded(m[1]);
-    }
-  }
-  function watchMaps(){
-    if (HOOKS.fs) return;
-    HOOKS.fs = true;
-    var open = FS.open;
-    FS.open = function(path){
-      var stream = open.apply(this, arguments);
-      try { if (typeof path === 'string' && window.__ja2Guide) window.__ja2Guide.watch(stream, path); } catch(e){ console.warn('[guide]', e); }
-      return stream;
-    };
-  }
+  window.addEventListener('ja2state', onState);
 
   // --- The player's strategic map, copied from the frames the engine draws -------------------------------
   // The engine uploads each frame it draws to WebGL in one texSubImage2D call: the whole framebuffer,
@@ -222,7 +161,7 @@
   // Module._ja2_world_report() (engine patches 0006–0008) puts one JSON object into window.__ja2World: where
   // every person is, the quests, the facts, the secret places, the enemies, the items here. Read when the
   // player opens the guide or taps in it, and shortly after a screen change for the badges; never from inside
-  // a call of the engine (the map and file hooks), where its data may be half loaded. Older engines have none.
+  // a call of the engine (the 'ja2state' event and the frame hook), where its data may be half loaded. Older engines have none.
   var live = null, liveTimer = 0;
   function liveSupported(){ return !!(window.Module && typeof Module._ja2_world_report === 'function'); }
   function readLive(){
@@ -822,7 +761,7 @@
   function hintKey(){
     var screen = window.__ja2Screen, key = SCREEN_ENTRY[screen];
     if (!key) return current;
-    if (screen === LAPTOP && laptopPage) key += '/' + laptopPage;
+    if (screen === LAPTOP && laptopPage()) key += '/' + laptopPage();
     while (key && !guide.places[key]) key = key.indexOf('/') > 0 ? key.slice(0, key.lastIndexOf('/')) : '';
     return key;
   }
@@ -866,7 +805,7 @@
     // sector loaded last.
     var entry = SCREEN_ENTRY[window.__ja2Screen];
     if (!keep){                                            // reloaded while open: stay where the player was
-      if (entry && window.__ja2Screen === LAPTOP && laptopPage) entry += '/' + laptopPage;
+      if (entry && window.__ja2Screen === LAPTOP && laptopPage()) entry += '/' + laptopPage();
       if (entry){ st.tab = 'screens'; st.entry.screens = entry; }
       else if (window.__ja2Screen === GAME || window.__ja2Screen === MAP){ st.tab = 'map'; if (current) st.sel = current; }
     }
@@ -887,7 +826,6 @@
   var lastScreen = -1;
   function update(){
     var screen = window.__ja2Screen;
-    if (screen !== LAPTOP) laptopPage = null;
     if (lastScreen === MAP && screen !== MAP){ mapCopy.leave(); mapCopy.save(); }
     lastScreen = screen;
     if (window.__ja2Booted) mapCopy.hook();
@@ -919,6 +857,7 @@
     var was = !!box;
     ['keydown', 'keypress', 'keyup'].forEach(function(t){ window.removeEventListener(t, onKey, true); });
     window.removeEventListener('keydown', onShortcut, true);
+    window.removeEventListener('ja2state', onState);
     window.removeEventListener('ja2state', drawMarks);
     window.removeEventListener('resize', drawMarks);
     clearTimeout(liveTimer);
@@ -932,10 +871,9 @@
     return was;
   }
 
-  window.__ja2Guide = { watchMaps:watchMaps, update:update, open:open, close:close, destroy:destroy,
-                        watch:watch, frame:function(x, y, w, h, px){ mapCopy.frame(x, y, w, h, px); },
-                        report:function(kind, name){ if (kind === 'maps') loaded(name); else laptopRead(name); },
-                        current:function(){ return current; }, laptopPage:function(){ return laptopPage; },
+  window.__ja2Guide = { update:update, open:open, close:close, destroy:destroy,
+                        frame:function(x, y, w, h, px){ mapCopy.frame(x, y, w, h, px); },
+                        current:function(){ return current; }, laptopPage:laptopPage,
                         marks:function(){ return marksOn; } };
   if (prev){ update(); if (wasOpen) open(true); }
 })();

@@ -4,8 +4,6 @@
 // them is the engine suite's part.
 'use strict';
 
-const BF_BOTTOM = 768 - 140;            // the battlefield ends where the bottom panel starts
-
 class Stub {
   async open(query) {
     const f = this.iframe = document.createElement('iframe');
@@ -61,15 +59,23 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     t.ok(b && b.t - a.t >= 45, 'the touchend trails the touchstart by about one engine frame (' + (b && b.t - a.t) + ' ms)');
   });
 
-  stubTest(test, 'the bottom panel and the Do/Run/X column pass straight through', async (t, s) => {
+  stubTest(test, 'the bottom panel and the Do/Run/X menu pass straight through', async (t, s) => {
     const p = { id: 1, x: 500, y: 700 };
     s.touch('touchstart', [p]);
     t.eq(s.types(), ['touchstart'], 'a touch on the panel reaches SDL at once');
     s.touch('touchend', [p]);
     s.clear();
-    const q = { id: 2, x: 1005, y: BF_BOTTOM - 20 };   // Touch_UI.cc: up to four 32 px buttons, bottom right
+    // Where the engine reports the menu (framebuffer px; the stub's canvas is 1024×768 at 1:1).
+    s.win.__ja2GameState = { touchMenu: { mode: 'move', x: 300, y: 200, w: 70, h: 130 } };
+    const q = { id: 2, x: 330, y: 260 };
     s.touch('touchstart', [q]);
-    t.eq(s.types(), ['touchstart'], 'a touch on the Do/Run/X column reaches SDL at once');
+    t.eq(s.types(), ['touchstart'], 'a touch on the Do/Run/X menu reaches SDL at once');
+    s.touch('touchend', [q]);
+    await sleep(150);
+    s.clear();
+    s.win.__ja2GameState = { touchMenu: null };
+    s.touch('touchstart', [q]);
+    t.eq(s.types(), [], 'without the menu the same spot is battlefield: held back until the finger lifts');
     s.touch('touchend', [q]);
   });
 

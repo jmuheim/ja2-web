@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The in-game guide on its own (tests/guide-stub.html): when its button shows, where the overlay
-// opens, spoiler levels, categories, hidden places. That the engine's map reads reach it, and the
+// opens, spoiler levels, categories, hidden places. That the engine's game state reaches it, and the
 // button on the real screens, is in the engine suite.
 'use strict';
 
@@ -22,7 +22,8 @@ class GuideStub {
   get btn() { return this.doc.getElementById('ja2-guide-btn'); }
   get box() { return this.doc.getElementById('ja2-guide'); }
   screen(s) { this.win.__ja2Screen = s; this.guide.update(); }
-  loadMap(file) { this.win.FS.open('/game/maps/' + file, 'r'); }
+  // A sector as the engine reports it: 'B13', or 'A10_B1' for level 1 under A10.
+  loadSector(key) { const [sector, b] = key.split('_B'); this.win.setState({ sector, level: b ? +b : 0, laptop: null }); }
   async show() {
     this.btn.click();
     await waitFor(() => this.box && this.box.querySelector('.entry'), 5000, 'the guide to render');
@@ -54,13 +55,13 @@ session('guide overlay (no engine)', { game: false }, (test) => {
   });
 
   guideTest(test, 'opens at the sector loaded last, marked as here', async (t, s) => {
-    s.loadMap('b13.dat');
-    t.eq(s.guide.current(), 'B13', 'a loose map file opened for reading is taken as loaded');
-    s.loadMap('b13_a.dat');
-    t.eq(s.guide.current(), 'B13', 'the variant map (_A) counts as the same sector');
-    s.loadMap('a10_b1.dat');
-    t.eq(s.guide.current(), 'A10_B1', 'underground levels keep their _B1');
-    s.loadMap('b13.dat');
+    s.loadSector('B13');
+    t.eq(s.guide.current(), 'B13', 'the sector the engine reports is taken as loaded');
+    s.win.setState({ sector: null, level: 0, laptop: null });
+    t.eq(s.guide.current(), 'B13', 'no sector reported keeps the last one');
+    s.loadSector('A10_B1');
+    t.eq(s.guide.current(), 'A10_B1', 'underground levels get their _B1');
+    s.loadSector('B13');
     await s.show();
     t.ok(s.btn.hidden, 'the button hides while the overlay is open');
     t.ok(s.box.querySelector('[data-tab=map]').classList.contains('on'), 'the Map tab is on');
@@ -73,7 +74,7 @@ session('guide overlay (no engine)', { game: false }, (test) => {
   });
 
   guideTest(test, 'tips come grouped by category; a single tip stands alone', async (t, s) => {
-    s.loadMap('b13.dat');
+    s.loadSector('B13');
     await s.show();
     // B13 with the defaults (essential and warning on): two essential tips in a group, one warning tip.
     const grp = s.box.querySelector('[data-grp="B13|essential"]');
@@ -87,7 +88,7 @@ session('guide overlay (no engine)', { game: false }, (test) => {
   });
 
   guideTest(test, 'spoiler levels: one tap per level, Hide closes them again', async (t, s) => {
-    s.loadMap('b13.dat');
+    s.loadSector('B13');
     await s.show();
     const id = 'drassen-pablo';
     t.eq(s.tip(id).querySelectorAll('p').length, 0, 'no level open at first');
@@ -100,7 +101,7 @@ session('guide overlay (no engine)', { game: false }, (test) => {
   });
 
   guideTest(test, 'Open all, Close all, Always show full contents', async (t, s) => {
-    s.loadMap('b13.dat');
+    s.loadSector('B13');
     await s.show();
     const all = () => s.box.querySelector('[data-act=alltips]');
     t.eq(all().textContent, 'Open all', 'Open all is offered');
@@ -118,7 +119,7 @@ session('guide overlay (no engine)', { game: false }, (test) => {
   });
 
   guideTest(test, 'categories: off by default are counted, a switch shows them', async (t, s) => {
-    s.loadMap('b13.dat');
+    s.loadSector('B13');
     await s.show();
     const off = s.box.querySelector('.entry .off');
     t.ok(off && /2 tips are in categories that are switched off/.test(off.textContent), 'the others are counted (' + (off && off.textContent) + ')');
@@ -133,7 +134,7 @@ session('guide overlay (no engine)', { game: false }, (test) => {
   });
 
   guideTest(test, 'the button counts the tips here, per category', async (t, s) => {
-    s.loadMap('b13.dat');
+    s.loadSector('B13');
     await waitFor(() => s.btn.querySelectorAll('.badges i').length, 5000, 'the badges');
     t.eq(Array.from(s.btn.querySelectorAll('.badges i')).map((i) => i.textContent), ['2', '1'], 'essential 2, warning 1');
     t.ok(/2 Essential, 1 Warning/.test(s.btn.title), 'named in the tooltip (' + s.btn.title + ')');
@@ -149,7 +150,7 @@ session('guide overlay (no engine)', { game: false }, (test) => {
     t.eq(s.box.querySelector('.entry h2').textContent, 'Tixa', '"Places not found yet" shows it');
     cb.checked = false;
     cb.dispatchEvent(new s.win.Event('change', { bubbles: true }));
-    s.loadMap('j9.dat');
+    s.loadSector('J9');
     s.click('[data-s="J9"]');
     t.eq(s.box.querySelector('.entry h2').textContent, 'Tixa', 'once a map there was loaded, it shows anyway');
   });
@@ -216,12 +217,28 @@ session('guide overlay (no engine)', { game: false }, (test) => {
     t.ok(s.box.querySelector('[data-tab=map]').classList.contains('on') && s.box.querySelector('[data-tab=people]').hidden, 'off again: back on the map, tabs gone');
   });
 
+  guideTest(test, 'live game data: not read when the engine reports a new sector', async (t, s) => {
+    let reads = 0;
+    s.win.Module = { _ja2_world_report() { reads++; s.win.__ja2World = JSON.stringify(WORLD); return 1; } };
+    s.loadSector('B13');
+    await s.show();
+    const cb = s.box.querySelector('.cats [data-cat="*live"]');
+    cb.checked = true;
+    cb.dispatchEvent(new s.win.Event('change', { bubbles: true }));
+    const before = reads;
+    t.ok(before > 0, 'read when the player turns it on (' + before + ')');
+    // 'ja2state' fires inside the engine's frame, where its data may be half loaded: no calls into it.
+    s.loadSector('A9');
+    t.eq(s.box.querySelector('.entry h2').textContent, 'Omerta', 'the open guide moves to A9');
+    t.eq(reads, before, 'without reading the report');
+  });
+
   guideTest(test, 'live game data: done tips fold away, quests link to their places, item marks', async (t, s) => {
     const calls = [];
     const world = Object.assign({}, WORLD, { facts: [13], quests: [{ id: 0, name: 'Deliver Letter', state: 2 }, { id: 1, name: 'Food Route', state: 1 }] });
     s.win.Module = { _ja2_world_report() { s.win.__ja2World = JSON.stringify(world); return 1; },
                      _ja2_mark_items(on) { calls.push(on); } };
-    s.loadMap('g9.dat');
+    s.loadSector('G9');
     await s.show();
     let cb = s.box.querySelector('.cats [data-cat="*live"]');
     cb.checked = true;
@@ -280,6 +297,16 @@ session('guide overlay (no engine)', { game: false }, (test) => {
     t.ok(s.box.querySelectorAll('.list [data-entry^="screen:"]').length >= 3, 'a list of screen entries');
     s.click('[data-tab=topics]');
     t.ok(s.box.querySelectorAll('.list [data-entry^="topic:"]').length >= 1, 'the Topics tab lists topics');
+  }, 10);
+
+  guideTest(test, 'on the laptop it opens at the page the engine reports', async (t, s) => {
+    s.win.setState({ sector: 'A9', level: 0, laptop: 12 });     // LAPTOP_MODE_AIM_MEMBERS
+    t.eq(s.guide.laptopPage(), 'aim', 'A.I.M. members is the A.I.M. page');
+    await s.show();
+    const on = s.box.querySelector('.list .on');
+    t.eq(on && on.dataset.entry, 'screen:laptop/aim', 'the A.I.M. entry is selected');
+    s.win.setState({ sector: 'A9', level: 0, laptop: 10 });     // LAPTOP_MODE_WWW, the browser's start page
+    t.eq(s.guide.laptopPage(), null, 'the browser start page has no page of its own');
   }, 10);
 
   guideTest(test, 'the shortcut key opens and closes it', async (t, s) => {

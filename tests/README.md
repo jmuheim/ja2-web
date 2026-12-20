@@ -14,7 +14,7 @@ Then open http://localhost:8797/tests/run.html?auto in desktop Chrome. The page 
 | Parameter | |
 |---|---|
 | `?engine=<hash>` | the engine under test, from `e/<hash>/` (default: the one `index.html` starts) |
-| `?ref=<hash>` | the engine whose frames are the reference (default `657728f4e689`, the prebuilt v1.0.4) |
+| `?ref=<hash>` | the engine whose frames are the reference (default `459a8a0c854c`, the default engine) |
 | `?only=<regex>` | only tests whose `session: name` matches, e.g. `only=^phone` |
 | `?auto` | start at once |
 | `?keep` | leave the last session's game running, reachable as `window.__game` |
@@ -40,7 +40,7 @@ A full run takes about three minutes. The browser tab must stay visible: Chrome 
 
 The harness copies frames from the engine's own upload (`texSubImage2D` of the whole framebuffer), not from the screen. Each frame is stored as `tests/out/frames/<engine>/<name>.png` and compared with the reference engine's frame of the same name; differing pixels are marked in `<name>.diff.png`. Menus must match to 0.1 %, the battle screens to a few percent (blinking, animations).
 
-The frames are game art: `tests/out/` is not in git. To make new references, run the suite with `?engine=657728f4e689` (or the `?ref` engine).
+The frames are game art: `tests/out/` is not in git. To make new references, run the suite with the `?ref` engine (by default the default engine). The prebuilt v1.0.4 engine `657728f4e689` was removed on 2026-12-20; to compare with it, restore `e/657728f4e689/` from the repository history.
 
 Before a frame the mouse moves to (40, 40): the engine only draws when something changes, and closer than 15 px to an edge it scrolls the map.
 

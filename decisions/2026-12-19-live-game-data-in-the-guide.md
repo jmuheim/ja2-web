@@ -35,7 +35,7 @@ The names come from the player's own game data at run time; nothing from it is s
 - **done tips fold away:** a tip's `done:` line in the guide's sources says when it no longer applies (a quest done, a person recruited or dead, a fact, a sector without enemies, a secret place found; see `walkthrough/README.md`). The entry counts them, "Show" brings them back marked "done", and the book's badges leave them out;
 - **item marks:** "Mark on screen" in the items of the loaded sector closes the guide and rings, on the tactical screen, every item the player has not seen and every trap, in the colour of its kind. The rings follow scrolling and picking up (`itemMarks` in the game state, framebuffer px, one per tile); the button "✕ Item marks" next to the book turns them off.
 
-The report is read when the player opens the guide or taps in it, and half a second after a screen change for the badges; never from inside a call of the engine (the map read hooks), where its data may be half loaded.
+The report is read when the player opens the guide or taps in it, and half a second after a screen change for the badges; never from inside a call of the engine (the map read hooks; since 2026-12-20 the `ja2state` event, which fires inside the engine's frame), where its data may be half loaded.
 
 Left out on purpose: unhired AIM and M.E.R.C. mercs (they live in the laptop, not on the map) and unused placeholder profiles (`RPC65`).
 

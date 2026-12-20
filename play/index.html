@@ -708,8 +708,8 @@ window.__ja2SetScreen = function(screen){
 
 // The game state the engine reports on every change (engine/patches, WebState.cc): screen, sector and
 // level, battle and turn, the touch menu's rect, the laptop page, our mercs with their place on the
-// screen. In window.__ja2GameState, and as a 'ja2state' event on window. Older engines report
-// nothing: it stays null.
+// screen. In window.__ja2GameState, and as a 'ja2state' event on window. Null until the first frame,
+// and with an engine from before patch 0003 (?engine=…), which reports nothing.
 window.__ja2GameState = null;
 window.__ja2State = function(json){
   try { window.__ja2GameState = JSON.parse(json); } catch(e){ return; }
@@ -1905,13 +1905,13 @@ var logView = (function(){
   return { open: open };
 })();
 
-// --- Content-versioned engine path. The build stamps 657728f4e689 with a hash of ja2.wasm and
-// moves ja2.{js,wasm,data} into e/<hash>/, so every build's engine files live at a UNIQUE path.
+// --- Content-versioned engine path. Each build (engine/build.sh) names its folder after a hash of
+// ja2.wasm and puts ja2.{js,wasm,data} into e/<hash>/, so every build's engine files live at a UNIQUE path.
 // Cloudflare therefore can NEVER serve a mismatched mix of two builds' files (a mismatched loader/wasm
 // pair calls unlinked function pointers → "null function" at boot). Unstamped (local/git) → flat paths.
-// ?engine=<hash> starts another build from e/<hash>/ (engine/build.sh), e.g. to test it before
-// switching. Not remembered.
-var __ENGINE_VER = (location.search.match(/[?&]engine=([0-9a-f]{12})\b/) || [])[1] || "657728f4e689";
+// The default is our own build (engine/README.md); ?engine=<hash> starts another one from e/<hash>/,
+// e.g. to test it before switching. Not remembered.
+var __ENGINE_VER = (location.search.match(/[?&]engine=([0-9a-f]{12})\b/) || [])[1] || "459a8a0c854c";
 var __ENGINE_DIR = (__ENGINE_VER.charAt(0) === "_") ? "" : ("e/" + __ENGINE_VER + "/");
 var Module = {
   // ja2.wasm, ja2.data AND the pthread-worker ja2.js resolve through locateFile → versioned dir.
@@ -1926,8 +1926,6 @@ var Module = {
   monitorRunDependencies: function(n){ boot.deps(n); },
   preRun: [presetAudioContext, function(){
     // Persistent home: config (~/.ja2), ja2.json, savegames all live here.
-    // The guide learns the sector from the maps the engine reads (guide.js); hooked before any open.
-    try { if (window.__ja2Guide) window.__ja2Guide.watchMaps(); } catch(e){ console.warn('[guide]', e); }
     ENV.HOME = '/userdata';
     ENV.TMPDIR = '/userdata/.ja2'; // ja2.log lands here → visible in launcher Logs tab, persisted
     FS.mkdir('/userdata');
@@ -2366,8 +2364,34 @@ Module.onGameReady = function(){
       });
     }
     // Blocking read of n bytes at `at` of archive i into dest from index off on; returns the count.
-    // After a timeout a late answer could land in the next read, so reading stops for good.
+    // The engine reads its archives field by field: some 170,000 reads of about 40 bytes at the start
+    // alone, which cost 3 s one by one through the worker. Reads below a block come out of a small
+    // cache of 64 KB blocks instead (the archives never change); bigger reads go straight through.
+    var BLOCK = 64 << 10, CACHED = 32, blocks = new Map();    // 'archive:block' → bytes, oldest first
     function readSync(i, at, n, dest, off){
+      stats.calls++;
+      if (n >= BLOCK) return rawRead(i, at, n, dest, off);
+      for (var done = 0; done < n;){
+        var p = at + done, k = Math.floor(p / BLOCK), b = block(i, k), o = p - k * BLOCK, m = Math.min(n - done, b.length - o);
+        if (m <= 0) break;
+        dest.set(b.subarray(o, o + m), off + done);
+        done += m;
+      }
+      return done;
+    }
+    function block(i, k){
+      var key = i + ':' + k, b = blocks.get(key);
+      if (b){ blocks.delete(key); blocks.set(key, b); return b; }
+      var len = Math.min(BLOCK, list[i].end - list[i].start - k * BLOCK);
+      b = new Uint8Array(Math.max(0, len));
+      b = b.subarray(0, rawRead(i, k * BLOCK, b.length, b, 0));
+      blocks.set(key, b);
+      if (blocks.size > CACHED) blocks.delete(blocks.keys().next().value);
+      return b;
+    }
+    // One round trip to the worker per piece of up to AREA bytes. After a timeout a late answer could
+    // land in the next read, so reading stops for good.
+    function rawRead(i, at, n, dest, off){
       if (broken) throw new FS.ErrnoError(EIO);
       for (var done = 0; done < n;){
         var len = Math.min(AREA, n - done), t0 = performance.now();
@@ -2387,10 +2411,13 @@ Module.onGameReady = function(){
         var got = ctl[1];
         dest.set(area.subarray(0, got), off + done);
         done += got;
+        stats.reads++; stats.bytes += got; stats.ms += performance.now() - t0;
         if (got < len) break;
       }
       return done;
     }
+    // For the console: the engine's reads (calls) and the round trips to the worker (reads, bytes, ms).
+    var stats = window.__ja2LazyStats = { calls: 0, reads: 0, bytes: 0, ms: 0 };
     // A read-only MEMFS file whose bytes come from readSync.
     function node(dir, name, i){
       var size = list[i].end - list[i].start, n = FS.createFile(dir, name, {}, true, false);

@@ -1,6 +1,6 @@
 # The engine reports the game state to the page
 
-- **Status:** implemented in engine build `0b096cf6d383` (patch `0003`), not yet the default engine; iPad test pending
+- **Status:** implemented in engine build `0b096cf6d383` (patch `0003`), the default engine since 2026-12-20; iPad test pending
 - **Date:** 2026-12-19
 
 ## Context
@@ -27,10 +27,10 @@ A new file in the engine, `WebState.cc`, builds one small JSON object after each
 ## Used so far
 
 - controls.js lets touches on the touch menu through where the engine says it is ([touch menu at the finger](2026-12-13-touch-menu-at-finger-needs-engine-build.md)).
+- The guide takes `sector`, `level` and `laptop` from it (since 2026-12-20, [own engine as default](2026-12-20-own-engine-as-default.md)); the file-read fallback is gone.
 - The tests check the state and use the mercs' positions to tap them.
 
 ## Next
 
-- The guide can take `sector` and `laptop` from the state instead of the file reads (keep those for the prebuilt engine).
 - The double tap can skip enemies in a battle; floating panel pieces and showing the selected merc can use `mercs`.
 - More fields as features need them; every field costs a little work per frame and an update when it changes.

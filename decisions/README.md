@@ -14,6 +14,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-13 | [No engine changes yet](2026-12-13-no-engine-changes-yet.md) | superseded |
 | 2026-12-19 | [Build the engine from source, with our changes as patches](2026-12-19-build-engine-from-source.md) | implemented |
 | 2026-12-19 | [Regression tests before changing the engine](2026-12-19-regression-tests-before-engine-changes.md) | implemented |
+| 2026-12-20 | [Our own engine build is the default; the prebuilt engine is removed](2026-12-20-own-engine-as-default.md) | implemented, iPad test pending |
 | 2026-12-13 | [Keep game data and savegames out of git](2026-12-13-git-history-without-game-data.md) | implemented |
 | 2026-12-14 | [Knowledge lives in the repository](2026-12-14-knowledge-in-repository.md) | active |
 | 2026-12-14 | [Turn the work into a public fork of ja2-web](2026-12-14-public-fork-of-ja2-web.md) | decided, on hold |
@@ -58,10 +59,10 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-14 | [Two-finger tap closes the touch menu](2026-12-14-two-finger-tap-closes-touch-menu.md) | implemented, iPad test pending |
 | 2026-12-13 | [Scroll the map through simulated arrow keys](2026-12-13-map-scrolling-through-arrow-keys.md) | implemented |
 | 2026-12-13 | [iOS keyboard button for text fields](2026-12-13-ios-keyboard-button.md) | implemented |
-| 2026-12-13 | [The touch menu next to the finger needs an engine change](2026-12-13-touch-menu-at-finger-needs-engine-build.md) | implemented in engine build, iPad test pending |
-| 2026-12-19 | [The engine reports the game state to the page](2026-12-19-game-state-to-javascript.md) | implemented in engine build |
-| 2026-12-19 | [Quick save and quick load hooks in the engine](2026-12-19-quick-save-and-load-hooks.md) | implemented in engine build, no buttons yet |
-| 2026-12-19 | [Two small engine fixes: militia at mines, multi-selection in pan mode](2026-12-19-small-engine-fixes.md) | implemented in engine build |
+| 2026-12-13 | [The touch menu next to the finger needs an engine change](2026-12-13-touch-menu-at-finger-needs-engine-build.md) | implemented, iPad test pending |
+| 2026-12-19 | [The engine reports the game state to the page](2026-12-19-game-state-to-javascript.md) | implemented |
+| 2026-12-19 | [Quick save and quick load hooks in the engine](2026-12-19-quick-save-and-load-hooks.md) | implemented, no buttons yet |
+| 2026-12-19 | [Two small engine fixes: militia at mines, multi-selection in pan mode](2026-12-19-small-engine-fixes.md) | implemented |
 | 2026-12-14 | [A JA2 icon for the browser tab and the home screen](2026-12-14-ja2-icon.md) | implemented, iPad test pending |
 | 2026-12-15 | [Side panel on wide screens: the merc panel beside the battlefield](2026-12-15-side-panel-on-wide-screens.md) | implemented |
 | 2026-12-15 | [Play the sound when the iPhone is set to silent](2026-12-15-sound-in-silent-mode.md) | implemented |
