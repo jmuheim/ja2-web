@@ -47,6 +47,7 @@ class TacticalTouchUI {
 		bool isPointerOver() const;
 		TacticalTouchUIMode getMode() const { return mode; }
 		SGPRect getRect() const;
+		void markDirty();
 	private:
 		TacticalTouchUIMode mode;
 		SGPPoint target;
@@ -94,6 +95,12 @@ SGPRect TacticalTouchUI::getRect() const {
 		r.iBottom = std::max<UINT16>(r.iBottom, button->BottomRightY());
 	}
 	return r;
+}
+
+void TacticalTouchUI::markDirty() {
+	for (auto& button : buttons) {
+		MarkAButtonDirty(button);
+	}
 }
 
 void TacticalTouchUI::changeMode(TacticalTouchUIMode mode) {
@@ -188,6 +195,10 @@ bool GetTacticalTouchUIRect(SGPRect& rect, TacticalTouchUIMode& mode) {
 	rect = gTacticalTouchUI->getRect();
 	mode = gTacticalTouchUI->getMode();
 	return true;
+}
+
+void MarkTacticalTouchUIDirty() {
+	if (gTacticalTouchUI) gTacticalTouchUI->markDirty();
 }
 
 bool IsPointerOnTacticalTouchUI() {

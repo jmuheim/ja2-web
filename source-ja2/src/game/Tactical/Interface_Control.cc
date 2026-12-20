@@ -22,6 +22,7 @@
 #include "Render_Dirty.h"
 #include "Interface_Cursors.h"
 #include "Interface_Panels.h"
+#include "Touch_UI.h"
 #include "VObject_Blitters.h"
 #include "Faces.h"
 #include "Interface_Control.h"
@@ -509,6 +510,9 @@ void RenderTopmostTacticalInterface()
 
 	// If we want to rederaw whole screen, dirty all buttons!
 	if (fInterfacePanelDirty == DIRTYLEVEL2) MarkButtonsDirty();
+	// The touch menu stands beside the finger, over mercs and the names above them, which are drawn
+	// anew every frame: draw it on top every frame too.
+	MarkTacticalTouchUIDirty();
 
 	RenderButtons();
 	RenderPausedGameBox();
