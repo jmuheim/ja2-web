@@ -8,12 +8,15 @@ summary: Omerta, where your team lands. A ruined town with two sectors (A9, A10)
 1. You land under fire.
 2. About five soldiers wait around the landing zone, some with pistols, which only work at short range.
 3. Move crouched and fast to the first house and let the soldiers come to you. The last one usually shows when you leave the house south of it by its south door.
+done: cleared A9
 sources: DE walkthrough/a9; JAS v1.12-ref/sectors
 
 ### omerta-letter · essential · missable
 1. The local resistance does not trust strangers. You carry something that vouches for you.
 2. Pacos, a boy near the landing zone, runs home to his mother Fatima. Give her Enrico's letter from your starting gear, in a friendly tone.
 3. Fatima then walks your team to the rebel house in A10; follow her with everyone together. If Fatima and Dimitri, the rebel at the door, are killed, the hideout stays shut for good.
+quest: deliver-letter
+done: quest deliver-letter
 sources: P §5.1.1; DE walkthrough/a9; GS p.149 tip 1; JAS v1.12-ref/sectors
 
 ## A10 · Omerta
@@ -33,6 +36,7 @@ summary: The rebels' cellar below A10.
 1. Do not leave the hideout alone.
 2. Ira joins you at once and for free. She teaches well, which makes her a good first militia trainer, and has some medical skill.
 3. She is a poor shot: use her to train, to spot or to carry.
+done: recruited Ira
 sources: P §1.9.1; JAS v1.12-ref/sectors; DE quests; GS p.149 tip 2; ND §6 Hirable NPCs; BR §6 Hirable NPCs
 
 ### rebels-miguel · recruit
@@ -40,12 +44,15 @@ sources: P §1.9.1; JAS v1.12-ref/sectors; DE quests; GS p.149 tip 2; ND §6 Hir
 2. Dimitri, Carlos and Miguel, the rebel leader, all work for free. Miguel is an outstanding leader and militia trainer. Carlos throws well but shoots poorly; Dimitri is a fair mechanic and a very good thrower.
 3. Miguel and Carlos join only once you hold several towns; ask Miguel again later. Dimitri can be fetched by any cheap merc; do not send your whole squad back.
 disputed: When Miguel and Carlos join: five towns or mines (Patusco); five towns, namely Drassen, Chitzena, Cambria, Grumm and Alma (ND and BR on GameFAQs); two towns, or five on harder settings (jas-guide). Dimitri joins after the food quest (jaggedalliance.de quest page, Fandom, ND, BR).
+done: recruited Miguel and recruited Carlos and recruited Dimitri
 sources: P §1.9.1; P §3.11; JAS v1.12-ref/sectors; DE quests; ND §6 Hirable NPCs; BR §6 Hirable NPCs
 
 ### rebels-food · essential
 1. The rebels need supplies, and they point you east.
 2. Miguel sends you to Father Walker, a priest in Drassen.
 disputed: BR (GameFAQs) says skipping the priest costs only Dimitri and some loyalty in Drassen; ND adds that helping him also raises Omerta's loyalty.
+quest: food-route
+done: quest food-route
 sources: P §5.1.1; DE walkthrough/a10; DE quests; BR §6 Father; ND §6 Father
 
 ## B13 · Drassen airport
@@ -56,6 +63,7 @@ summary: Drassen's airport, the only airfield outside Meduna. Drassen has three 
 1. Take this airport early.
 2. Once it is yours, Bobby Ray's delivers here, and the helicopter you will find has its base here.
 3. About 8 to 10 mostly weak soldiers. Cut the fence with wire cutters, lure them with a shot into the air and wait in cover.
+done: cleared B13
 sources: DE walkthrough/b13; P §5.2.4; GS p.149 tip 3; JAS v1.12-ref/sectors
 
 ### drassen-deliveries · mechanic
@@ -80,6 +88,8 @@ sources: ND §6 Skyrider; BR §6 Skyrider
 2. Waldo, in the upper middle hangar, tells you a helicopter pilot is hiding in the swamps nearby, and where the first SAM site is.
 3. The pilot, Skyrider, is in one of B15, C16, D12 or E14 (random each game), usually in a house. Talk to him in a friendly tone with a merc of decent leadership and walk him back to the helicopter here.
 disputed: jaggedalliance.de also lists B13 as a possible place; jas-guide names only E14. The engine uses B15, C16, D12, E14. The GameFAQs guides name no sector, only houses in the swamp near Drassen; BR names one north-east and one south-east of the town.
+quest: chopper-pilot
+done: fact 131 (Waldo told you about the pilot)
 sources: DE walkthrough/b13; P §5.2.3; JAS v1.12-ref/sectors; SRC; BR §6 Skyrider; ND §6 Skyrider
 
 ## C13 · Drassen
@@ -91,6 +101,8 @@ summary: The centre of Drassen, with a factory and a bar.
 2. Doreen runs the factory in the lower right and works children there. Persuade her to leave with a high-leadership merc, or get rid of her.
 3. Talk her into leaving, then deal with her outside, away from the children: doing both gives the most loyalty. Her key opens the back room of the factory with boosters and ammo; if you spared her, the key may lie in a cabinet nearby, otherwise force the lock. What lies in the room changes from game to game.
 disputed: The tone that works on her: friendly (Patusco), friendly or direct (GameStar), friendly or threats (ND on GameFAQs), threats (jaggedalliance.de, BR on GameFAQs).
+quest: doreen
+done: quest doreen
 sources: P §5.2.1; DE walkthrough/c13; DE quests; GS p.150 tip 4; ND §6 Doreen; BR §6 Doreen
 
 ### drassen-bar · loot
@@ -106,6 +118,7 @@ summary: The south of Drassen with the silver mine, a church and a bar.
 1. The mine pays only once you ask.
 2. Fred, the head miner in the office at the bottom left, starts paying the mine's income once you talk to him. He needs no persuading.
 3. Take the mine on day one for early income. Never attack a head miner: the mine closes for good.
+done: fact 232 (spoke to the Drassen head miner)
 sources: DE walkthrough/d13; P §3.3; P §3.12; SRC
 
 ### drassen-walker · subquest
@@ -113,6 +126,8 @@ sources: DE walkthrough/d13; P §3.3; P §3.12; SRC
 2. Father Walker is either in the church here or in the bar in C13, and only by day; if he is not there, wait a few hours. Bring him wine or a few beers.
 3. Drunk, he talks about what the queen does with the dead and about a nurse in Cambria. Use a merc with good leadership, or Ira.
 disputed: ND and BR (GameFAQs) say he is in the C13 bar before noon and in the church in the afternoon.
+quest: food-route
+done: quest food-route
 sources: P §5.2.2; DE quests; GS p.150 tip 6; SRC; F Rebels_need_food; ND §6 Father; BR §6 Father
 
 ### drassen-hold · warning
@@ -150,6 +165,8 @@ summary: The deepest level of the Drassen mine. Only in sci-fi mode.
 1. Something large waits at the bottom.
 2. The creature queen with many young and adult creatures.
 3. Killing her ends the infestation in all mines. Her remains can be used on armour, but not on armour already treated with Compound 18.
+quest: creatures
+done: quest creatures
 sources: JAS v1.12-ref/sectors; DE bugs
 
 ## D15 · SAM site
@@ -161,6 +178,7 @@ summary: A SAM site east of the Drassen mine. While the army holds it, the helic
 2. About 10 to 20 soldiers. Hide in the trees opposite the gate lantern and fire one loud shot; the guards run through the light.
 3. A knife thrower can work round to the back, cut the fence and climb onto the roof. After the fight, check between the gun emplacements: a few soldiers usually hide there.
 disputed: Enemy strength: about 10 (jas-guide) or 15 to 20 (jaggedalliance.de).
+done: cleared D15
 sources: DE walkthrough/d15; JAS v1.12-ref/sectors
 
 ### d15-crates · loot
@@ -188,12 +206,16 @@ sources: DE walkthrough/a2; GS p.151 tip 13; JAS v1.12-ref/sectors
 2. John and Mary, tourists, want an escort to the Drassen airport (B13). Look for them in the ruins in the morning.
 3. Walk them there alive, or fly them with at least one merc along. They pay about $2,000, and if John survives he later sends an Automag pistol through the airport. Do not give John a weapon: he cannot use it and you will not get it back.
 disputed: One or two Automags, delivered a few days later (jaggedalliance.de) or five days later (jas-guide). ND (GameFAQs) says two strong pistols, some time later.
+quest: escort-tourists
+done: quest escort-tourists
 sources: P §5.6.1; DE walkthrough/a2; GS p.151 tip 13; JAS v1.12-ref/sectors; ND §6 John and Mary; BR §6 Tourists
 
 ### chitzena-yanni · subquest
 1. The caretaker of the ruins has lost something precious.
 2. Yanni wants the chalice back that now stands in the Balime museum (L12). He will only talk to a team led by someone with decent leadership.
 3. Bring it back without killing the museum guard: Chitzena's loyalty rises to the top and other towns gain too. See L12.
+quest: chitzena-chalice
+done: quest chitzena-chalice
 sources: P §5.6.2; DE quests
 
 ## B2 · Chitzena mine
@@ -204,6 +226,7 @@ summary: The south of Chitzena with the silver mine.
 1. Talk to the head miner once the sector is yours.
 2. Oswald, in the house next to the mine entrance, starts paying the mine's income.
 disputed: jaggedalliance.de and ND (GameFAQs) call him Calvin.
+done: fact 327 (spoke to the Chitzena head miner)
 sources: P §5.6; JAS v1.12-ref/sectors; GS p.150 tip 12; ND §6 Head miners
 
 ### chitzena-wirecutters · loot
@@ -228,6 +251,7 @@ summary: A SAM site south of Chitzena. While the army holds it, the helicopter i
 1. Come with two squads at night.
 2. Wait in C2 and D3 until dark, then enter together. Wire cutters, camouflage and smoke grenades help; the lamps leave little dark ground.
 3. One squad cuts the west fence at the barracks, the other comes in mid-sector by the road and takes out the gate guards, then the roofs. Smoke the barracks and control room before going in.
+done: cleared D2
 sources: DE walkthrough/d2; JAS v1.12-ref/sectors
 
 ## topic:skyrider · Skyrider and the helicopter

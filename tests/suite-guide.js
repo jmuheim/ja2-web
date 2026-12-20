@@ -196,7 +196,7 @@ session('guide overlay (no engine)', { game: false }, (test) => {
     const blocks = Array.from(s.box.querySelectorAll('.entry .live'));
     const enemies = blocks.find((b) => /Enemies here now/.test(b.textContent));
     t.ok(enemies && /4 soldiers: 1 elite, 3 regular \(2 on the move\)/.test(enemies.textContent), 'the enemies in G9 (' + (enemies && enemies.textContent) + ')');
-    const items = blocks.find((b) => /Items here/.test(b.textContent));
+    const items = blocks.find((b) => /^Items \(/.test(b.textContent));
     t.eq(items && Array.from(items.querySelectorAll('.person')).map((r) => r.querySelector('.nm').textContent + ': ' + r.querySelector('.st').textContent),
          ['Mine: trap', 'Rifle: hidden', '$500: in a container', 'Clip ×2: seen'], 'the items, traps and hidden ones first');
     const nums = Array.from(s.box.querySelectorAll('svg.grid text[font-weight="700"]')).map((e) => e.textContent);
@@ -214,6 +214,64 @@ session('guide overlay (no engine)', { game: false }, (test) => {
     cb2.checked = false;
     cb2.dispatchEvent(new s.win.Event('change', { bubbles: true }));
     t.ok(s.box.querySelector('[data-tab=map]').classList.contains('on') && s.box.querySelector('[data-tab=people]').hidden, 'off again: back on the map, tabs gone');
+  });
+
+  guideTest(test, 'live game data: done tips fold away, quests link to their places, item marks', async (t, s) => {
+    const calls = [];
+    const world = Object.assign({}, WORLD, { facts: [13], quests: [{ id: 0, name: 'Deliver Letter', state: 2 }, { id: 1, name: 'Food Route', state: 1 }] });
+    s.win.Module = { _ja2_world_report() { s.win.__ja2World = JSON.stringify(world); return 1; },
+                     _ja2_mark_items(on) { calls.push(on); } };
+    s.loadMap('g9.dat');
+    await s.show();
+    let cb = s.box.querySelector('.cats [data-cat="*live"]');
+    cb.checked = true;
+    cb.dispatchEvent(new s.win.Event('change', { bubbles: true }));
+    s.click('[data-s="A9"]');
+    t.ok(!s.tip('omerta-letter'), 'the letter tip is done (quest done) and folded away');
+    const note = Array.from(s.box.querySelectorAll('.entry .off')).find((e) => /done, says the game/.test(e.textContent));
+    t.ok(note && /^1 tip is done/.test(note.textContent), 'counted: ' + (note && note.textContent));
+    s.click('[data-act=showdone]');
+    t.ok(s.tip('omerta-letter') && s.tip('omerta-letter').querySelector('.flag.done'), 'Show brings it back, marked done');
+    s.click('[data-act=showdone]');
+    t.ok(!s.tip('omerta-letter'), 'Hide folds it again');
+    s.click('[data-tab=quests]');
+    const row = Array.from(s.box.querySelectorAll('.entry .quest')).find((r) => /Food for the rebels/.test(r.textContent));
+    t.ok(row, 'the guide\'s name for quest 1');
+    t.eq(row && Array.from(row.querySelectorAll('[data-open]')).map((b) => b.dataset.open), ['A10_B1', 'D13'], 'its places');
+    s.click('[data-open="D13"]');
+    t.ok(s.box.querySelector('[data-tab=map]').classList.contains('on') && /Drassen/.test(s.box.querySelector('.entry h2').textContent), 'a place button opens it on the map');
+    // Items of other sectors: from their temp files where the player has been (C5 = 2 * 16 + 4), none elsewhere.
+    s.win.Module._ja2_sector_items = (id, level) => {
+      if (id !== 36 || level) return 0;
+      s.win.__ja2Items = JSON.stringify({ sector: 'C5', level: 0, list: [{ name: 'Knife', n: 1, vis: 1 }] });
+      return 1;
+    };
+    s.click('[data-s="C5"]');
+    const c5 = Array.from(s.box.querySelectorAll('.entry .live')).find((b) => /^Items/.test(b.textContent));
+    t.ok(c5 && /Knife/.test(c5.textContent) && !c5.querySelector('[data-act=marks]'), 'C5, where the player has been: its items, no marks button');
+    s.click('[data-s="D5"]');
+    const d5 = Array.from(s.box.querySelectorAll('.entry .live')).find((b) => /^Items/.test(b.textContent));
+    t.ok(d5 && /You have not been here yet/.test(d5.textContent), 'D5, never entered: why nothing can be shown');
+    t.ok(/items of sectors you have never entered/.test(s.box.querySelector('.cats .limits').textContent), 'the limits stand under the switch');
+    // Marks: the button in the items of the loaded sector, on the tactical screen.
+    const canvas = s.doc.createElement('canvas');
+    canvas.width = 1024; canvas.height = 768;
+    canvas.style.cssText = 'position:fixed;left:0;top:0;width:512px;height:384px';
+    s.doc.body.appendChild(canvas);
+    s.win.Module.canvas = canvas;
+    s.click('[data-s="G9"]');
+    s.click('[data-act=marks]');
+    t.eq(calls, [1], 'Mark on screen asks the engine for marks');
+    t.ok(!s.box, 'and closes the guide');
+    s.win.__ja2GameState = { itemMarks: [{ x: 99, y: 49, k: 'trap' }, { x: 300, y: 200, k: 'box' }] };
+    s.win.dispatchEvent(new s.win.CustomEvent('ja2state'));
+    const marks = Array.from(s.doc.querySelectorAll('#ja2-marks i'));
+    t.eq(marks.map((m) => m.style.left + ' ' + m.style.top), ['49.8px 24.8px', '150.3px 100.3px'], 'drawn over the canvas, scaled to its size');
+    const off = s.doc.getElementById('ja2-marks-off');
+    t.ok(off && !off.hidden, 'a button to turn them off');
+    off.click();
+    t.eq(calls, [1, 0], 'which tells the engine');
+    t.ok(s.doc.getElementById('ja2-marks').hidden && off.hidden, 'marks and button gone');
   });
 
   guideTest(test, 'on the laptop it opens on the Screens tab', async (t, s) => {

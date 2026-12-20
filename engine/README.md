@@ -38,7 +38,8 @@ cd engine/src && git format-patch -N -o ../patches v1.0.4..ipad-engine  # after 
 |---|---|---|
 | `657728f4e689` | prebuilt ja2-web v1.0.4 | the default (`__ENGINE_VER`) |
 | `0b096cf6d383` | v1.0.4 + patches 0001–0005 | in git; all tests pass |
-| `f99770b97b5d` | v1.0.4 + patches 0001–0007 (world report for the guide) | in git, try with `?engine=f99770b97b5d`; all tests pass |
+| `f99770b97b5d` | v1.0.4 + patches 0001–0007 (world report for the guide) | in git; all tests pass |
+| `459a8a0c854c` | v1.0.4 + patches 0001–0009 (facts, item marks, items of visited sectors) | in git, try with `?engine=459a8a0c854c`; all tests pass |
 
 ## Reproducibility
 

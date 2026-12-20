@@ -287,6 +287,28 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0' }, (test) => {
     t.ok(w.enemies.some((e) => e.cats > 0), 'bloodcats somewhere');
     t.eq(w.items && w.items.sector, SAVE.sector, 'items of the loaded sector');
     t.ok(w.items.list.length > 0 && w.items.list.every((i) => i.name && i.n > 0), w.items.list.length + ' items with names: ' + w.items.list.map((i) => i.name).join(', '));
+    if (!w.facts) return t.note('this engine reports no facts');
+    t.ok(w.facts.indexOf(13) >= 0, 'fact 13 (Fatima read the letter) is set: ' + w.facts.join(' '));
+    if (typeof M._ja2_sector_items !== 'function') return t.note('this engine has no items of other sectors');
+    t.ok(w.facts.indexOf(294) >= 0 && w.facts.indexOf(170) < 0, 'worked out afresh: Doreen alive (294), the queen not dead (170)');
+    const B13 = 1 * 16 + 12, P3 = 15 * 16 + 2;
+    t.eq(M._ja2_sector_items(B13, 0), 1, 'items of B13, the loaded sector');
+    t.eq(JSON.parse(g.win.__ja2Items).list.length, w.items.list.length, 'the same as in the report');
+    t.eq(M._ja2_sector_items(P3, 0), 0, 'none for the palace (P3), never entered');
+  });
+
+  test('item marks on the tactical screen', async (t) => {
+    const g = t.game, M = g.win.Module;
+    if (typeof M._ja2_mark_items !== 'function') return t.note('this engine has no item marks');
+    t.eq(g.win.__ja2GameState.itemMarks, null, 'none while off');
+    M._ja2_mark_items(1);
+    const marks = await waitFor(() => g.win.__ja2GameState.itemMarks, 5000, 'the marks in the game state');
+    t.ok(marks.length >= 1 && marks.every((m) => m.x >= 0 && m.x < g.canvas.width && m.y >= 0 && m.y < g.canvas.height - 120 && m.k), 'on the battlefield: ' + JSON.stringify(marks));
+    await waitFor(() => g.doc.querySelectorAll('#ja2-marks i').length === marks.length, 3000, 'the guide to draw them');
+    t.ok(shown(g.doc.getElementById('ja2-marks-off')), 'the button to turn them off');
+    g.doc.getElementById('ja2-marks-off').click();
+    await waitFor(() => g.win.__ja2GameState.itemMarks === null, 5000, 'the marks to go');
+    t.ok(!shown(g.doc.getElementById('ja2-marks-off')), 'and the button');
   });
 
   test('guide with live game data', async (t) => {
@@ -302,7 +324,9 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0' }, (test) => {
     const names = here ? Array.from(here.querySelectorAll('.nm')).map((e) => e.textContent) : [];
     t.ok(names.indexOf('Pablo') >= 0 && names.indexOf('Blood') < 0, 'who is here in ' + SAVE.sector + ', the team left out: ' + names.join(', '));
     const entry = box.querySelector('.entry').textContent;
-    t.ok(/Enemies here now/.test(entry) && /Items here/.test(entry), 'enemies and items in the entry');
+    t.ok(/Enemies here now/.test(entry) && /Items \(/.test(entry), 'enemies and items in the entry');
+    box.querySelector('[data-s="A9"]').dispatchEvent(new g.win.MouseEvent('click', { bubbles: true }));
+    if (JSON.parse(g.win.__ja2World).facts) t.ok(/1 tip is done/.test(box.querySelector('.entry').textContent) && !box.querySelector('[data-tip="omerta-letter"]'), 'Omerta: the letter tip is done (quest 0 done in the test save)');
     box.querySelector('[data-tab=people]').click();
     t.ok(/Can be recruited/.test(box.querySelector('.entry').textContent), 'the People tab');
     box.querySelector('[data-tab=quests]').click();

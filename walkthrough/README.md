@@ -122,6 +122,8 @@ sources: P §5.3; DE walkthrough/h13
 - `kind:` one of `town`, `sam`, `mine`, `underground`, `wilderness`, `special`, `screen`, `topic`. `hidden: yes` keeps a place out of the guide's index until the player has been there (secret sectors such as Tixa and Orta).
 - `### <id> · <category> · <flags>` starts a tip. The numbered lines are levels 1–3.
 - `sources:` uses the tags from [notes/README.md](notes/README.md); the build resolves them to URLs.
+- `quest:` (optional) ties a tip to one of the engine's quests, by the slugs in `QUESTS` in [build-guide.py](build-guide.py). The guide's Quests tab lists the tips of each quest.
+- `done:` (optional) says when the [live game data](../decisions/2026-12-19-live-game-data-in-the-guide.md) shows that the tip no longer applies; the guide then folds it away. Conditions joined by ` and `: `quest <slug>` (done), `recruited <name>`, `dead <name>`, `fact <number> (<what it means>)` (`Facts.h`; stored facts and those `CheckFact` works out from the game's state, not those that belong to a conversation, see "Limits" in the decision), `cleared <sector>` (no enemies there now), `found <sector>` (a secret place found). Names are the nicknames in the game data.
 - Statements that hold only before patch 1.05 (bugs, exploits) or only in 1.13 are left out.
 
 ## Open work

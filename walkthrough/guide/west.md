@@ -21,6 +21,8 @@ sources: P §5.5.1; DE walkthrough/c5; DE quests; JAS v1.12-ref/sectors; ND §6 
 1. The brothel in this sector matters for a quest that starts elsewhere in town.
 2. Maria, the sister of Angel from the leather shop in C6, works at the Shady Lady against her will.
 3. See Angel in C6 first; he asks you to bring her back.
+quest: rescue-maria
+done: quest rescue-maria
 sources: P §5.5.2; DE walkthrough/c5
 
 ### sanmona-kyle · subquest
@@ -28,6 +30,8 @@ sources: P §5.5.2; DE walkthrough/c5
 2. Kyle wants a leather shop of his own. He buys the deed to Angel's shop once you have it.
 3. He pays about $10,000.
 disputed: jas-guide gives $8,640; Patusco and jaggedalliance.de $10,000.
+quest: leather-shop
+done: quest leather-shop
 sources: P §5.5.2.2; DE quests; JAS v1.12-ref/sectors
 
 ### sanmona-bar · subquest
@@ -40,6 +44,8 @@ sources: P §6.3; JAS v1.12-ref/sectors; SRC
 2. Joey, Martha's son from Cambria, is often in C5 near the brothel, or in the old mine at D4.
 3. Talk to him several times until he agrees to go home, then escort him to G8. Hans gives hints where he is.
 disputed: ND (GameFAQs) says to threaten him into coming.
+quest: runaway-joey
+done: quest runaway-joey
 sources: DE quests; P §5.4.1; JAS v1.12-ref/sectors; ND §6 Martha and Joey; BR §6 Joey
 
 ### sanmona-iggy · recruit
@@ -47,6 +53,7 @@ sources: DE quests; P §5.4.1; JAS v1.12-ref/sectors; ND §6 Martha and Joey; BR
 2. Iggy, usually in the bar above the Shady Lady, can be hired: a heavy weapons expert and a good shot.
 3. He is not cheap. ND says he appears only after your first encounter with Mike, the former A.I.M. merc working for the queen.
 disputed: His daily pay: $1,500 (BR) or $1,950 (ND).
+done: recruited Iggy
 sources: ND §6 Hirable NPCs; BR §6 Hirable NPCs
 
 ## C6 · San Mona
@@ -57,6 +64,8 @@ summary: The north-east of San Mona with a leather shop and a bar.
 1. The man in the leather shop needs help but does not ask strangers straight away.
 2. Angel asks you to free his sister Maria from the brothel in C5. Talk to him several times with a merc who has good leadership.
 3. You do not need to buy his leather jacket; he gives it to you after the quest. He is only in his shop by day.
+quest: rescue-maria
+done: quest rescue-maria
 sources: P §5.5.2; DE quests; DE walkthrough/c6
 
 ### sanmona-maria · subquest · missable
@@ -64,6 +73,8 @@ sources: P §5.5.2; DE quests; DE walkthrough/c6
 2. Pay the Madame at the Shady Lady (about $100) to see a girl and find Maria in the back. Alternatively come in by the back door after switching off the alarm.
 3. The back door's alarm is very hard to disarm. The key is in an open office in the hall; the red switch turns off the alarm, and without the key a mechanic can open the double back door from outside. If only Billy and the other guard die and nobody else sees you, the town stays calm; if Kingpin's men see you with Maria, San Mona stays hostile. Maria cannot travel on the strategic map: walk her to C6 in tactical view. Angel then gives you the jacket and the deed to his shop, and tells you where Kingpin hides his money. What Maria says to Angel tells you whether you stayed unseen.
 disputed: Where Maria's room is: the last room in the corridor (Patusco, ND on GameFAQs) or the first door on the left behind the back door (jaggedalliance.de). ND also warns that even a fight with the guard alone brings the others.
+quest: rescue-maria
+done: quest rescue-maria
 sources: P §5.5.2.1; P §5.5.2.2; DE walkthrough/c5; DE quests; ND §6 Angel and Maria
 
 ### sanmona-jacket · recommended
@@ -88,6 +99,7 @@ sources: P §5.5.3.1; DE walkthrough/d5; JAS v1.12-ref/sectors; ND §6 Darren; N
 2. Kingpin offers money for the chalice in the Balime museum (L12).
 3. Selling it to him lowers loyalty across Arulco. Some players sell it, kill him and take both the money and the chalice back, then give the chalice to Yanni in Chitzena. Killing him openly turns his men against you.
 disputed: His payment: $20,000 (Patusco, jaggedalliance.de quest page) or $10,000 (jaggedalliance.de D5 page). jas-guide also says all named San Mona people turn hostile when he dies; Patusco and jaggedalliance.de do not.
+quest: kingpin-chalice
 sources: P §5.5.3; DE quests; DE walkthrough/d5; JAS v1.12-ref/sectors
 
 ## D4 · San Mona mine
@@ -99,6 +111,7 @@ summary: San Mona's old gold mine. It is exhausted and produces nothing.
 2. Angel tells you about it after the Maria quest: Kingpin's cash, about $30,000, in a room full of chests deeper in the mine (D5_B1).
 3. If you take it while Kingpin lives, he mails you about two days later and sends killers dressed as civilians after you. You can pay it back or deal with him. If he is already dead, the money is free to take. Leave by the way you came: the ladder in the money room leads into his house.
 disputed: jas-guide says repay 125% within 48 hours and gives $33,750, which does not match 125% of $30,000. The GameFAQs guides mention no repayment; ND says San Mona and Tony turn hostile afterwards.
+quest: kingpin-money
 sources: P §5.5.3.3; DE walkthrough/d4; JAS v1.12-ref/sectors; SRC; ND §6 Kingpin; BR §6 Kingpin
 
 ## F8 · Cambria
@@ -121,6 +134,7 @@ sources: P §5.4.2; DE walkthrough/f8; JAS v1.12-ref/sectors
 2. Vince, an excellent medic and a good teacher, but a poor shot.
 3. He joins only once Martha's son is back home and Cambria's loyalty is high, and only if you never stole from the hospital.
 disputed: jas-guide says he is available after you control two towns (five on expert), and gives $1,000 a day on one page and $500 on another (ND also says $500); Patusco, jaggedalliance.de and ND (GameFAQs) tie him to the Joey quest and loyalty above 80%.
+done: recruited Vince
 sources: P §1.9.1; P §5.4.2; DE walkthrough/f8; DE quests; ND §6 Hirable NPCs
 
 ## F9 · Cambria
@@ -145,6 +159,8 @@ summary: The south-west of Cambria.
 1. A worried mother lives here.
 2. Once G8 is yours, Martha tells you her son Joey has run away. He is in San Mona.
 3. Bring him back: Cambria's loyalty rises, the hospital treats you cheaper, and Vince becomes hireable. Never fight near Martha with Joey: if he dies in front of her, her heart fails and loyalty drops.
+quest: runaway-joey
+done: quest runaway-joey
 sources: P §5.4.1; DE walkthrough/g8; DE quests
 
 ## G9 · Cambria
@@ -168,6 +184,8 @@ sources: ND §6 Perko
 1. Keith is having trouble with neighbours.
 2. The Hicks family on the farm in F10 terrorises Cambria. Keith will not buy weapons until they are dealt with, and may even close his shop.
 3. Deal with the farm (see F10), then tell Keith: Cambria's loyalty rises and he trades weapons again.
+quest: hillbillies
+done: quest hillbillies
 sources: P §5.4.3; DE quests; JAS v1.12-ref/sectors
 
 ### cambria-base · recommended
@@ -194,6 +212,7 @@ summary: A SAM site south of Cambria. While the army holds it, the helicopter ca
 1. Attack this site at night.
 2. About 10 soldiers. A gap between the tank barriers in the middle of the fence lies outside the lamp light.
 3. Cut the fence there, take the barracks roof and shoot from above. Throw glow sticks along the guards' path to see them.
+done: cleared I8
 sources: DE walkthrough/i8; JAS v1.12-ref/sectors; P generic hints
 
 ### i8-control · warning
@@ -211,6 +230,7 @@ summary: A farm east of Cambria.
 2. About 20 of them, with shotguns and Mini-14 rifles that hurt even through good armour. Taking anything, even beer, or picking a lock in their sight starts a fight.
 3. Bring several mercs and tear gas; one of them hides in the shed. The chief sits in a small room next to the main door of the big house. With fewer mercs (ND): three with good interrupts crouch in the small windowless room facing its door; lure a Hick into the doorway and shoot without aiming, to save action points. Sniping from the roof also works.
 disputed: How many mercs it takes: at least six (Patusco), three are enough (ND on GameFAQs).
+quest: hillbillies
 sources: P §5.4.3; JAS v1.12-ref/sectors; ND §6 Daryl and the Hicks
 
 ### hicks-wedding · secret · missable
@@ -218,6 +238,7 @@ sources: P §5.4.3; JAS v1.12-ref/sectors; ND §6 Daryl and the Hicks
 2. A female merc can marry into the family. She leaves your team for good.
 3. After that you are family and can take everything from the shed; its key lies in the hovel next to the house. Choose who you can spare.
 disputed: Who proposes and to whom: the father's son (Patusco) or Daryl (jaggedalliance.de, ND on GameFAQs); jas-guide calls Daryl and Darrel brothers.
+done: fact 249 (a Hick married one of your mercs)
 sources: P §5.4.3; DE quests; ND §6 Daryl and the Hicks
 
 ### hicks-loot · loot
@@ -233,6 +254,7 @@ summary: Estoni, a junkyard with a garage. No soldiers are stationed here and no
 1. Someone here joins for free.
 2. Maddog, Jake's son: a lockpicking expert with a CAWS shotgun.
 3. He is a psycho and sometimes fires wildly; ND rates him a poor shot but a good mechanic with excellent health.
+done: recruited Maddog
 sources: P §1.9.1; P §5.10; DE walkthrough/i6; ND §6 Hirable NPCs; BR §6 Hirable NPCs
 
 ### estoni-jake · loot
@@ -245,6 +267,8 @@ sources: P §2.8.1; P §5.10; DE quests; ND §6 Jake
 1. Estoni could supply fuel, if the right person put in a word.
 2. Bring Shank, freed from the Tixa basement, to talk to Jake.
 3. Jake then sells gas for your vehicles, and Estoni becomes a good refuelling base for the helicopter.
+quest: free-shank
+done: fact 277 (Estoni can refuel)
 sources: P §4.5; P §5.9.2; DE walkthrough/i6; JAS v1.12-ref/sectors
 
 ### estoni-skipper · secret
@@ -297,6 +321,7 @@ summary: Grumm's weapons factory and a bar.
 1. The barman here is not who he seems.
 2. One of the terrorists the bounty hunter Carmen wants stands behind the bar, posing as the barman.
 3. He is always here, unlike the other terrorists. After he is dead, Manny gets his bar back.
+quest: terrorists
 sources: P §5.7; P §6.3; DE quests; JAS v1.12-ref/sectors
 
 ## H3 · Grumm mine
@@ -308,6 +333,7 @@ summary: Grumm's gold mine.
 2. He starts paying the mine's income to you.
 3. A night attack from the north works well here.
 disputed: The miner's name: Calvin (Patusco), Carl (jas-guide) or Oswald (ND on GameFAQs).
+done: fact 331 (spoke to the Grumm head miner)
 sources: P §5.7; DE walkthrough/h3; JAS v1.12-ref/sectors; ND §6 Head miners
 
 ## topic:hamous · Hamous and the ice cream truck
@@ -318,6 +344,7 @@ summary: A man with an ice cream truck travels the roads of central Arulco.
 1. You may meet a man with a vehicle on the roads.
 2. Hamous drives an ice cream truck that moves between road sectors, among them D3, D7, D9, F12 and G6. A message tells you when your squad meets him.
 3. Hire him ($250 a day, sneaky, a decent shot) and the truck comes with him; you can let him go once it is yours. He turns up only once. The truck holds six mercs, keeps to roads and needs gas.
+done: recruited Hamous
 sources: P §4.2; P §1.9.1; SRC; ND §6 Hirable NPCs; ND §7; BR §8
 
 ## topic:terrorists · The bounty hunter's list
@@ -329,6 +356,8 @@ summary: A bounty hunter pays for wanted people hiding around Arulco.
 2. Carmen gives you a list of six wanted people. They look like ordinary civilians until a fight starts.
 3. Bring him their heads one at a time: with a machete or combat knife, right-click for the knife cursor and click the body; only one square works, so it may take a few tries. He pays in the Drassen bar a day later; if you miss him, look in the other bars. Only the one in the Grumm bar (H2) is always in the same place; the others are placed at random, and not all appear in every game.
 disputed: Where each terrorist can be and how much Carmen pays differ between sources ($10,000 each per jaggedalliance.de and ND, $10,000 to $25,000 per Patusco).
+quest: terrorists
+done: quest terrorists
 sources: P §6.3; DE quests; JAS v1.12-ref/sectors; ND §6 Carmen; BR §6 Bounties
 
 ### terrorists-spotting · subquest
@@ -336,6 +365,8 @@ sources: P §6.3; DE quests; JAS v1.12-ref/sectors; ND §6 Carmen; BR §6 Bounti
 2. Each one matches a face on Carmen's disk, says little and cannot be hired. ND names them Chris, Charlie (the Grumm barman), Joe, Annie, Terry and Jasmin; apart from the barman they are placed among San Mona, Chitzena, Cambria, Grumm and Balime.
 3. Save, attack a suspect and see whether the name changes. They wear good armour and shoot well: lure one into a building, let him waste his turn on a distant prone merc, and shoot him from beneath the windows. Their guns are worth having; explosives ruin them.
 disputed: BR puts Joe in the Grumm factory and Terry at the Cambria university (F9).
+quest: terrorists
+done: quest terrorists
 sources: ND §6 Bounties; BR §6 Bounties
 
 ## topic:weapon-cache · Weapon cache

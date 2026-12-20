@@ -20,6 +20,59 @@ CATEGORIES = {
     'mechanic':    ('How it works', False),
 }
 FLAGS = {'missable', 'time-limited'}
+# The engine's quests (Quests.h, enum Quests): slug → (number, name shown in the guide).
+QUESTS = {
+    'deliver-letter':   (0, "Deliver Enrico's letter"),
+    'food-route':       (1, 'Food for the rebels'),
+    'terrorists':       (2, "The bounty hunter's list"),
+    'kingpin-chalice':  (3, 'The chalice for Kingpin'),
+    'kingpin-money':    (4, "Kingpin's money"),
+    'runaway-joey':     (5, 'Runaway Joey'),
+    'rescue-maria':     (6, 'Rescue Maria'),
+    'chitzena-chalice': (7, 'The chalice for Chitzena'),
+    'held-in-alma':     (8, 'Held in Alma'),
+    'interrogation':    (9, 'Interrogation'),
+    'hillbillies':      (10, "Keith's hillbilly problem"),
+    'find-scientist':   (11, 'The missing scientist'),
+    'video-camera':     (12, 'A video camera for Madlab'),
+    'bloodcats':        (13, 'The bloodcat lair'),
+    'find-hermit':      (14, 'Find the hermit'),
+    'creatures':        (15, 'Creatures in the mines'),
+    'chopper-pilot':    (16, 'Find the helicopter pilot'),
+    'escort-skyrider':  (17, 'Escort Skyrider'),
+    'free-dynamo':      (18, 'Free Dynamo'),
+    'escort-tourists':  (19, 'Escort the tourists'),
+    'doreen':           (20, "Doreen's children"),
+    'leather-shop':     (21, "Kyle's leather shop"),
+    'free-shank':       (22, 'Shank'),
+    'kill-deidranna':   (25, 'Kill Deidranna'),
+}
+SECTOR = re.compile(r'^[A-P](?:[1-9]|1[0-6])(?:_B[1-3])?$')
+
+# done: when live game data says a tip no longer applies. Conditions joined by " and ", all must hold:
+# quest <slug> (done), recruited <name>, dead <name>, fact <number> (a stored fact, Quests.h),
+# cleared <sector> (no enemies there), found <sector> (a secret place found).
+def done(where, value):
+    out = []
+    for part in value.split(' and '):
+        kind, _, arg = part.strip().partition(' ')
+        arg = arg.strip()
+        if kind == 'quest':
+            if arg not in QUESTS: err(where, 'unknown quest %r' % arg); continue
+            out.append(['quest', QUESTS[arg][0]])
+        elif kind in ('recruited', 'dead'):
+            if not arg: err(where, '%s needs a name' % kind); continue
+            out.append([kind, arg])
+        elif kind == 'fact':                       # fact 232 (spoke to the Drassen head miner)
+            m = re.match(r'^(\d+)(?: \([^()]+\))?$', arg)
+            if not m or int(m.group(1)) >= 500: err(where, 'bad fact %r' % arg); continue
+            out.append(['fact', int(m.group(1))])
+        elif kind in ('cleared', 'found'):
+            if not SECTOR.match(arg): err(where, 'bad sector %r' % arg); continue
+            out.append([kind, arg])
+        else:
+            err(where, 'unknown condition %r' % part)
+    return out
 KINDS = {'town', 'sam', 'mine', 'underground', 'wilderness', 'special', 'screen', 'topic'}
 KEY = re.compile(r'^([A-P](?:[1-9]|1[0-6])(?:_B[1-3])?|screen:[a-z/]+|topic:[a-z-]+)$')
 
@@ -92,6 +145,11 @@ def parse(fname, places):
         field, value = m.group(1), m.group(2).strip()
         if tip is not None and field in ('disputed', 'differs'):
             tip[field] = value
+        elif tip is not None and field == 'quest':
+            if value not in QUESTS: err(where, 'unknown quest %r' % value)
+            else: tip['quest'] = QUESTS[value][0]
+        elif tip is not None and field == 'done':
+            tip['done'] = done(where, value)
         elif tip is not None and field == 'sources':
             tip['sources'] = [source(where, s) for s in value.split(';') if s.strip()]
         elif tip is None and place is not None and field in ('kind', 'summary'):
@@ -123,6 +181,7 @@ def main():
         'version': 1,
         'game': 'JA2 original, Gold patch level, JA2 Stracciatella',
         'categories': {k: {'label': v[0], 'default': v[1]} for k, v in CATEGORIES.items()},
+        'quests': {str(n): name for n, name in QUESTS.values()},
         'places': places,
     }
     with open(OUT, 'w', encoding='utf-8') as f:

@@ -1,6 +1,6 @@
 # A "god mode" for the guide: live facts from the engine
 
-- **Status:** steps 1 to 4 implemented (items in the loaded sector only), see [Live game data in the guide](2026-12-19-live-game-data-in-the-guide.md); step 5 open
+- **Status:** implemented (items of visited sectors; facts except those that belong to a conversation), see [Live game data in the guide](2026-12-19-live-game-data-in-the-guide.md)
 - **Date:** 2026-12-19
 
 ## Context

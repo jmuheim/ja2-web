@@ -26,6 +26,7 @@ sources: P §5.3; DE walkthrough/h13; JAS v1.12-ref/sectors
 1. The camp's commander knows where the queen's weapons are made.
 2. Ask the General in H13, in the direct tone, about the research lab. He names Orta (K4), which then appears on the map.
 3. He is hostile whatever you say and tends to run for the detonator. Kill him right after he has talked; the town is glad to see him gone.
+done: found K4
 sources: P §5.3; JAS v1.12-ref/sectors; GS tip 7
 
 ### alma-conrad · recruit · time-limited
@@ -33,6 +34,7 @@ sources: P §5.3; JAS v1.12-ref/sectors; GS tip 7
 2. Lieutenant Conrad in H13: a strong shot and a good teacher for militia. Talk to him with a high-leadership merc once the sector is clear.
 3. He asks $5,500 a day and drops to $3,300 if you say no. He loses patience fast and can turn hostile; do not drag the talk out. He leaves Alma at some point, so do not wait long.
 disputed: GameStar gives $5,000 and says he must be healed first (GS tip 7); Patusco, jaggedalliance.de and ND (GameFAQs) give $5,500 then $3,300.
+done: recruited Conrad
 sources: P §1.9.1; DE walkthrough/h13; JAS v1.12-ref/sectors; SRC; ND §6 Hirable NPCs; BR §6 Hirable NPCs
 
 ## H14 · Alma
@@ -66,6 +68,7 @@ sources: JAS v1.12-ref/sectors; DE walkthrough/i13; GS tip 11
 1. If one of your mercs is captured before Alma falls, this is where to look.
 2. Captured mercs are held in the I13 cell block. Keys come from dead guards.
 3. Free them as soon as you can: a wounded prisoner left too long may die.
+quest: held-in-alma
 sources: P §3.10; DE walkthrough/i13
 
 ## I14 · Alma
@@ -82,12 +85,16 @@ sources: DE walkthrough/i14; GS tip 11
 1. Talk to the head of the mine.
 2. Matt Duncan runs the silver mine and hands over its income without fuss. Output rises with Alma's loyalty.
 3. He also asks you to find his brother Dynamo, held in a prison in the desert. That puts Tixa (J9) on your map.
+quest: free-dynamo
+done: fact 329 (spoke to the Alma head miner)
 sources: DE walkthrough/i14; P §3.3; P §5.3.1
 
 ### alma-auntie · subquest
 1. Someone in town has trouble with wild animals.
 2. Auntie, in the house opposite the bar, asks you to clear the bloodcat lair east of Alma.
 3. The lair is in I16, about 19 bloodcats. Report back to her afterwards; Alma's loyalty rises, and the pelts and claws sell to Micky, who visits the bars (BR: also to Gabby).
+quest: bloodcats
+done: quest bloodcats
 sources: DE walkthrough/i14; P §6.2; JAS v1.12-ref/sectors; ND §6 Micky; BR §4 Items
 
 ## I14_B1 · Alma mine
@@ -138,6 +145,8 @@ sources: DE walkthrough/l12; P §5.8; ND §4 Weird items; BR §4 Items
 2. The chalice in the Balime museum is wanted by Yanni in Chitzena and by Kingpin in San Mona. Eldin Fiddes guards it from 7:00 to 22:00.
 3. Never kill Eldin: Balime's loyalty drops to zero and you can never train militia there. Ask him when he goes off duty. By day, block him in his room with several mercs, switch off the alarm in the side room behind the chalice and take it. At night, one sneaky merc can disable the red alarm switch and take it alone. Darts, drinks and talking do not get you past him.
 disputed: GameStar advises killing the guard first (GS tip 23); Patusco, jaggedalliance.de and jas-guide warn against it.
+quest: chitzena-chalice
+done: fact 184 (chalice stolen from the museum)
 sources: P §5.8.1; DE walkthrough/l12; DE quests; ND §6 Eldin
 
 ### balime-chalice-reward · subquest
@@ -145,6 +154,8 @@ sources: P §5.8.1; DE walkthrough/l12; DE quests; ND §6 Eldin
 2. Yanni in Chitzena raises loyalty; Kingpin pays $20,000, but loyalty falls across Arulco.
 3. Balime's militia can only be trained after the chalice has gone to Yanni. One trick: sell it to Kingpin, kill him, take it back and give it to Yanni.
 disputed: Patusco gives 100% loyalty in Chitzena and +10% elsewhere; jaggedalliance.de says loyalty rises across Arulco.
+quest: chitzena-chalice
+done: quest chitzena-chalice
 sources: P §5.8; P §5.8.1; DE quests
 
 ## L10 · Gas station
@@ -190,12 +201,16 @@ summary: The high-security cell block below Tixa.
 2. Dynamo, Matt's brother from Alma, sits badly wounded in a cell. Heal him and talk to him with a high-leadership merc.
 3. The silver key from the warden's office opens his cell. He is good with locks and repairs. Freeing him raises Alma's loyalty.
 disputed: Patusco and the GameFAQs guides place him in the basement, jaggedalliance.de on the surface; pay $50 a day (Patusco) or nothing (jas-guide), and ND says he asks $50 but works for free if you refuse, which may take a few tries; whether he must meet Matt in Alma for the loyalty gain (ND says no).
+quest: free-dynamo
+done: recruited Dynamo
 sources: P §5.9; P §5.9.1; DE walkthrough/j9; DE quests; ND §6 Hirable NPCs; BR §6 Hirable NPCs
 
 ### tixa-shank · recruit
 1. Another prisoner here can be useful, though not in a fight.
 2. Shank, from Balime, can be hired cheaply ($20 a day). He learns fast; good for training militia, repairs or minding a shop.
 3. Take him to Jake in Estoni (I6): afterwards Jake sells gas, and the helicopter base can move to Estoni.
+quest: free-shank
+done: recruited Shank
 sources: DE walkthrough/j9-1; P §5.9.2; P §1.9.1; ND §6 Hirable NPCs
 
 ### tixa-basement-assault · recommended
@@ -223,6 +238,7 @@ summary: Orta, a research station in the swamp. It appears on the map only once 
 1. The defenders here carry heavy weapons.
 2. About 20 soldiers with grenade launchers, LAWs and rocket rifles. The march in takes over three hours, so start rested.
 3. Attack at night from the north-east and keep the squad together for interrupts. By day, long-range rifles help. Like Tixa, the surface is retaken after about a week; the basement stays yours.
+done: cleared K4
 sources: DE walkthrough/k4; JAS v1.12-ref/sectors
 
 ### orta-basement-door · essential
@@ -262,6 +278,7 @@ summary: Meduna's airport, part of the capital. Meduna has six sectors (N3, N4, 
 1. Take this airport before the final push.
 2. Once it is yours, Bobby Ray's delivers here and you can fly new mercs in next to the front.
 3. About 12 soldiers, three tanks, a mortar team and a minefield. Bring LAWs and mortars. Tanks also destroy crates full of loot.
+done: cleared N3
 sources: DE walkthrough/n3; JAS v1.12-ref/sectors; P §5.13; GS tip 30
 
 ### meduna-tanks · mechanic
@@ -278,6 +295,7 @@ summary: The last SAM site, part of Meduna. Taking it makes the whole sky safe f
 1. Heavy resistance; bring long-range weapons.
 2. About 15 soldiers and two tanks at the entrance; a sniper on a roof; specialists on the east roofs with many interrupts.
 3. Destroy the tanks from the crossroads with a mortar, then crawl past the guard huts.
+done: cleared N4
 sources: DE walkthrough/n4; JAS v1.12-ref/sectors; GS tip 31
 
 ### n4-crates · loot
@@ -294,6 +312,7 @@ summary: Meduna's gladiator arena.
 1. Soldiers are not the only danger here.
 2. About 30 soldiers and about 10 bloodcats. The cats attack only your mercs, and the sector is not liberated until they are all dead.
 3. Reach a corner without being seen, draw the soldiers by shooting a window, and cut down the cats as they come. Burst fire helps.
+done: cleared N5
 sources: JAS v1.12-ref/sectors; DE walkthrough/n5; GS tip 32
 
 ### arena-box · loot
@@ -335,6 +354,7 @@ summary: Meduna's city quarter.
 1. Sandbag positions and a tank defend this quarter.
 2. About 20 soldiers, one tank and three specialists in one house.
 3. Mortars, tear gas and sniper rifles work against the sandbags; a LAW against the tank.
+done: cleared O4
 sources: JAS v1.12-ref/sectors; DE walkthrough/o4; GS tip 36
 
 ### o4-loot · loot
@@ -369,6 +389,8 @@ summary: The queen's bunker below the palace.
 2. Joe, the queen's bodyguard, waits at the entrance. A lever near the entrance disables the door alarm; a switch in another room controls the minefield in front of her quarters.
 3. Kill Joe at once and take cover. A key off a dead guard opens the guard room door. A cabinet in the living area holds a prototype auto rocket rifle. The queen is heavily armoured: gas her room, put on gas masks, then go in. Killing her ends the game.
 disputed: Patusco and the GameFAQs guides say Joe can be paid to leave (P §5.13); jaggedalliance.de says to kill him quickly.
+quest: kill-deidranna
+done: quest kill-deidranna
 sources: DE walkthrough/p3-1; GS tip 41; GS tip 42; P §5.13
 
 ## N7 · Barracks
@@ -379,6 +401,7 @@ summary: An army barracks with a prison on the coastal road.
 1. Captured mercs may end up here.
 2. Mercs who surrender or are captured later in the game are taken here. Their gear lies in a crate.
 3. A captured I.M.P. merc is interrogated by the queen; whether they tell the truth or lie makes little difference, and someone leaves the door open.
+quest: interrogation
 sources: DE walkthrough/n7; P §3.10
 
 ### n7-laws · loot
@@ -392,6 +415,7 @@ sources: DE walkthrough/n7; JAS v1.12-ref/sectors; P §2.8.1
 2. ND describes wearing a Deidranna or Arulco T-shirt, entering an enemy sector and surrendering: you are taken to N7 and questioned by the queen.
 3. From there you can break out, and ND says you can even kill her. It seems to need Tixa and Alma taken first. Save before you try.
 disputed: Only ND reports this, and asks to test it with a save.
+quest: interrogation
 sources: ND §4 Weird items
 
 ## topic:scientist · The missing scientist
@@ -403,6 +427,8 @@ summary: A side quest that starts with a scene between the queen and Elliot abou
 2. The scientist hides in a farmhouse with a lab in the barn, in one of the sectors H7, H16, I11 or E4.
 3. A switch in a cabinet in the house opens the barn. He builds you a robot if you bring a video camera (Franz in Balime) and a rifle. Choose a good rifle in good condition (ND likes the C-7): the robot keeps it for good. It shoots well, takes little damage and has high health, but it is slow, cannot reload and is repaired by a mechanic. One merc must wear the remote headset.
 disputed: The sources name different sectors; the engine picks one of H7, H16, I11, E4 at random.
+quest: find-scientist
+done: recruited Robot
 sources: P §6.4; DE quests; SRC; ND §6 Madlab
 
 ## topic:creatures · Creatures
@@ -413,6 +439,8 @@ summary: Only in sci-fi mode.
 1. In sci-fi mode, keep an eye on your mines.
 2. Some time into the game a mine stops producing and the miners report creatures. Gabby (I4 or H11) sells an elixir that hides your mercs' smell.
 3. Go down through the mine levels and kill the queen creature on the lowest one. If you ignore them, the creatures come up and kill militia and townspeople.
+quest: creatures
+done: quest creatures
 sources: P §6.1; DE bugs; JAS walkthrough/bugs
 
 ## topic:endgame · Meduna, the final assault
@@ -423,4 +451,6 @@ summary: The capital is the end of the game.
 1. Meduna is far stronger than anything before it.
 2. About 20 soldiers per sector, mostly elite, and around nine tanks. Bring mortars, LAWs, gas masks and a second squad to carry supplies.
 3. Take the airport N3 and the SAM site N4 first. A suggested order: N3, N4, N5, O3, O4, P3, then the bunker. With the garden remote (O3) you can skip straight to the bunker.
+quest: kill-deidranna
+done: quest kill-deidranna
 sources: P §5.13; JAS v1.12-ref/sectors; DE walkthrough/n3; GS tip 34
