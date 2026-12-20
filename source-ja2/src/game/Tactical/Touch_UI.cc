@@ -56,13 +56,22 @@ class TacticalTouchUI {
 		SGPPoint getTarget() const { return target; }
 		SGPRect getRect() const;
 		void markDirty();
+		bool shown() const { return !buttons.empty(); }
+		GridNo getGridNo() const { return gridNo; }
+		void setGridNo(GridNo g) { gridNo = g; }
 	private:
 		TacticalTouchUIMode mode;
 		SGPPoint target;
 		std::vector<GUIButtonRef> buttons;
+		GridNo gridNo = NOWHERE; // the tile of the tap that brought it up: a second tap there is Do / Aim
 
 		void rebuiltButtons();
 };
+
+// The menu's buttons (Do, Run, Item, X; Aim and Mode for a shot) are no longer shown: the gestures took
+// over (decisions/2026-12-20-no-touch-menu.md). The object stays: it keeps the tap's target and tile,
+// pins the cursor there, and says what a second tap there means.
+static bool const kTouchMenuButtons = false;
 
 TacticalTouchUI::TacticalTouchUI(TacticalTouchUIMode mode) {
 	this->mode = mode;
@@ -130,6 +139,7 @@ void TacticalTouchUI::rebuiltButtons() {
 		RemoveButton(button);
 	}
 	buttons.clear();
+	if (!kTouchMenuButtons) return;
 	// A column beside the target: right of it, or left where the viewport ends; centred on it
 	// across, kept inside the viewport. Do at the bottom, X at the top, as before.
 	INT32 const size = TACTICAL_TOUCH_UI_BUTTON_SIZE;
@@ -179,11 +189,13 @@ void ShowTacticalTouchUI(TacticalTouchUIMode mode) {
 	if (!gfIsUsingTouch) return;
 
 	if (gTacticalTouchUI) {
+		gTacticalTouchUI->setGridNo(guiCurrentCursorGridNo);
 		gTacticalTouchUI->changeMode(mode);
 		gTacticalTouchUI->moveTo(gLastViewPortCursorPosition);
 		gTacticalTouchUI->changeCursor(gUICursors[guiCurrentUICursor].usFreeCursorName);
 	} else {
 		gTacticalTouchUI.reset(new TacticalTouchUI(mode));
+		gTacticalTouchUI->setGridNo(guiCurrentCursorGridNo);
 		gTacticalTouchUI->changeCursor(gUICursors[guiCurrentUICursor].usFreeCursorName);
 	}
 	SetManualCursorPos(gLastViewPortCursorPosition);
@@ -197,7 +209,7 @@ void HideTacticalTouchUI() {
 }
 
 bool GetTacticalTouchUIRect(SGPRect& rect, TacticalTouchUIMode& mode) {
-	if (!gTacticalTouchUI) {
+	if (!gTacticalTouchUI || !gTacticalTouchUI->shown()) {
 		return false;
 	}
 	rect = gTacticalTouchUI->getRect();
@@ -216,6 +228,12 @@ bool IsPointerOnTacticalTouchUI() {
 	return gTacticalTouchUI->isPointerOver();
 }
 
+bool GetTacticalTouchUITarget(TacticalTouchUIMode& mode) {
+	if (!gTacticalTouchUI) return false;
+	mode = gTacticalTouchUI->getMode();
+	return true;
+}
+
 void RegisterViewPortPointerPosition(INT16 x, INT16 y) {
 	gLastViewPortCursorPosition.iX = x;
 	gLastViewPortCursorPosition.iY = y;
@@ -228,16 +246,42 @@ void RegisterViewPortPointerPosition(INT16 x, INT16 y) {
 //    button held opens elsewhere;
 //  • on another merc of ours: with a first aid kit in hand he is bandaged at once; otherwise his
 //    assignment menu opens, as with the right button held on him;
-//  • anywhere else the up is a plain tap, and once its touch menu has stood for a moment, Do is
-//    pressed; but not in the shoot mode: a shot is always confirmed by hand.
-enum class LongPress { None, Armed, Do };
+//  • anywhere else the up is a plain tap (its touch menu comes up).
+// A second tap on the tile of the first one (the touch UI stands there): Do, or in the shot mode Aim; a
+// long press there fires. The first finger's down is read in HandleTouchSecondTapDown, which keeps the
+// engine's own down handling from changing the mode (it would hide the menu's target), and the up acts.
+static bool gSecondTap = false;
+static GridNo gSecondTapGrid = NOWHERE;                      // the tile and mode at the down: the frames in between
+static TacticalTouchUIMode gSecondTapMode = TacticalTouchUIMode::ConfirmMove;   // may move the touch UI's own
+
+bool HandleTouchSecondTapDown() {
+	gSecondTap = gUIFingersDown == 0 && gTacticalTouchUI && guiCurrentCursorGridNo != NOWHERE &&
+		gTacticalTouchUI->getGridNo() == guiCurrentCursorGridNo && GetSelectedMan() != NULL;
+	if (gSecondTap) {
+		gSecondTapGrid = guiCurrentCursorGridNo;
+		gSecondTapMode = gTacticalTouchUI->getMode();
+	}
+	return gSecondTap;
+}
+
+bool HandleTouchSecondTapUp() {
+	if (!gSecondTap) return false;
+	gSecondTap = false;
+	if (!gTacticalTouchUI || gSecondTapGrid != guiCurrentCursorGridNo) return false;
+	SOLDIERTYPE* const sel = GetSelectedMan();
+	if (sel == NULL) return false;
+	if (gSecondTapMode == TacticalTouchUIMode::ConfirmShoot) {
+		HandleRightClickAdjustCursor(sel, guiCurrentCursorGridNo);          // Aim
+	} else {
+		TacticalTouchUIConfirmCallback(NULL, MSYS_CALLBACK_REASON_TFINGER_UP);   // Do
+	}
+	return true;
+}
+
+enum class LongPress { None, Armed };
 static LongPress gLongPress      = LongPress::None;
-static UINT32    gLongPressTime  = 0;              // when it was armed, when its tap went up, or when its menu stood
-static SGPPoint  gLongPressAt    = SGPPoint{};     // where its tap went up
-static bool      gLongPressShown = false;          // its touch menu stands
-#define LONG_PRESS_TIMEOUT 1000                    // ms from the arming to the up, and from the up to the menu
-#define LONG_PRESS_SETTLE  200                     // ms the menu stands before Do: its mode works out the path
-                                                   // and the action points in the frames after it shows
+static UINT32    gLongPressTime  = 0;              // when it was armed
+#define LONG_PRESS_TIMEOUT 1000                    // ms from the arming to the up
 
 void ArmTouchLongPress() {
 	gLongPress     = LongPress::Armed;
@@ -248,6 +292,12 @@ bool HandleTouchLongPressUp() {
 	if (gLongPress != LongPress::Armed) return false;
 	gLongPress = LongPress::None;
 	if (GetJA2Clock() - gLongPressTime > LONG_PRESS_TIMEOUT) return false;
+	if (gSecondTap && gTacticalTouchUI && gSecondTapMode == TacticalTouchUIMode::ConfirmShoot &&
+			gSecondTapGrid == guiCurrentCursorGridNo) {
+		gSecondTap = false;                                   // a long press on the shot's tile fires
+		TacticalTouchUIConfirmCallback(NULL, MSYS_CALLBACK_REASON_TFINGER_UP);
+		return true;
+	}
 	switch (gCurrentUIMode) {
 		case IDLE_MODE: case MOVE_MODE: case CONFIRM_MOVE_MODE: case ACTION_MODE: case CONFIRM_ACTION_MODE:
 		case HANDCURSOR_MODE: case LOOKCURSOR_MODE: case TALKCURSOR_MODE:
@@ -288,34 +338,7 @@ bool HandleTouchLongPressUp() {
 			return true;
 		}
 	}
-	gLongPress      = LongPress::Do;
-	gLongPressTime  = GetJA2Clock();
-	gLongPressAt    = gLastViewPortCursorPosition;
-	gLongPressShown = false;
-	return false;
-}
-
-void HandleTouchLongPressDo() {
-	if (gLongPress != LongPress::Do) return;
-	SGPPoint const at = gTacticalTouchUI ? gTacticalTouchUI->getTarget() : SGPPoint{};
-	bool const stands = gTacticalTouchUI && at.iX == gLongPressAt.iX && at.iY == gLongPressAt.iY;
-	if (!gLongPressShown) {
-		if (stands) {
-			gLongPressShown = true;
-			gLongPressTime  = GetJA2Clock();
-		} else if (GetJA2Clock() - gLongPressTime > LONG_PRESS_TIMEOUT) {
-			gLongPress = LongPress::None;        // the tap brought no menu up (it selected a merc, say)
-		}
-		return;
-	}
-	if (!stands) {
-		gLongPress = LongPress::None;          // closed or moved meanwhile
-		return;
-	}
-	if (GetJA2Clock() - gLongPressTime < LONG_PRESS_SETTLE) return;
-	gLongPress = LongPress::None;
-	if (gTacticalTouchUI->getMode() == TacticalTouchUIMode::ConfirmShoot) return;
-	TacticalTouchUIConfirmCallback(NULL, MSYS_CALLBACK_REASON_TFINGER_UP);
+	return false;                                // anywhere else the up stays a plain tap
 }
 
 void TacticalTouchUIConfirmCallback(GUI_BUTTON*, UINT32 reason) {

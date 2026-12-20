@@ -663,8 +663,15 @@ void TacticalViewPortTouchCallback(MOUSE_REGION* region, UINT32 reason) {
 	}
 	UpdateCurrentCursorTarget();
 
+	// A second tap on the first one's tile is Do / Aim, done at its up (Touch_UI.cc)
+	if ((reason & MSYS_CALLBACK_REASON_TFINGER_DWN) && HandleTouchSecondTapDown()) return;
+
 	// The page's long press (Touch_UI.cc): at its up a menu opens or the action runs, instead of the tap.
 	if ((reason & MSYS_CALLBACK_REASON_TFINGER_UP) && HandleTouchLongPressUp()) {
+		gUIFingersDown = 0;
+		return;
+	}
+	if ((reason & MSYS_CALLBACK_REASON_TFINGER_UP) && HandleTouchSecondTapUp()) {
 		gUIFingersDown = 0;
 		return;
 	}

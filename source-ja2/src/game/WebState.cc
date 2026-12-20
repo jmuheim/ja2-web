@@ -163,6 +163,8 @@ std::string buildState()
 		j += '}';
 	}
 	else j += "null";
+	j += ",\"touchTarget\":";
+	if (guiCurrentScreen == GAME_SCREEN && GetTacticalTouchUITarget(mode)) str(j, touchMode(mode)); else j += "null";
 	j += ",\"assignMenu\":";
 	j += guiCurrentScreen == GAME_SCREEN && fShowAssignmentMenu ? "true" : "false";
 
@@ -510,7 +512,6 @@ extern "C" EMSCRIPTEN_KEEPALIVE int ja2_long_press()
 void ReportWebGameState()
 {
 	if (gPending != Pending::None) runPending();
-	HandleTouchLongPressDo();
 	static std::string last;
 	std::string state = buildState();
 	if (state == last) return;

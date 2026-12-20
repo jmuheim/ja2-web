@@ -26,8 +26,14 @@ void MarkTacticalTouchUIDirty();
 
 // The long press of the page (ja2_long_press in WebState.cc): arm it, so the next finger up on the
 // viewport is a long press. HandleTouchLongPressUp() runs at that up and returns true when the long
-// press took it instead of the tap; HandleTouchLongPressDo() runs at the end of every frame and presses
-// Do on the touch menu that a long press's tap brought up.
+// press took it instead of the tap.
 void ArmTouchLongPress();
 bool HandleTouchLongPressUp();
-void HandleTouchLongPressDo();
+
+// A second tap on the tile of the first one: Do (in the shot mode Aim). The down is asked first; if it is
+// a second tap the engine's own down handling is skipped, and the up does it.
+bool HandleTouchSecondTapDown();
+bool HandleTouchSecondTapUp();
+
+// The mode of the tap's target (move, action, shoot) while the touch UI stands, with or without buttons.
+bool GetTacticalTouchUITarget(TacticalTouchUIMode& mode);
