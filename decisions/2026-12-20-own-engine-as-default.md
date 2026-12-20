@@ -19,7 +19,7 @@
 
 ## Later builds
 
-- 2026-12-20: `0e09913446df` (patches 0001–0011, at most 1 GB of memory) was the default until the long press, then `9fd7fc055a95` (patches 0001–0012, [long press](2026-12-20-long-press-on-the-battlefield.md)), then `6518ba232765` (patch 0013, no touch menu), then `177d31afbc2e` (patch 0014, [music volume starts at 0](2026-12-20-music-volume-starts-at-zero.md)), then `a2f5c94c0632` (patch 0015, shot menu back); see [engine/README.md](../engine/README.md).
+- 2026-12-20: `0e09913446df` (patches 0001–0011, at most 1 GB of memory) was the default until the long press, then `9fd7fc055a95` (patches 0001–0012, [long press](2026-12-20-long-press-on-the-battlefield.md)), then `6518ba232765` (patch 0013, no touch menu), then `177d31afbc2e` (patch 0014, [music volume starts at 0](2026-12-20-music-volume-starts-at-zero.md)), then `aaf9554457b7` (patch 0015, shot menu back, no X); see [engine/README.md](../engine/README.md).
 
 ## Going back
 

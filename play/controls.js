@@ -102,6 +102,16 @@
     '#ja2-quick button svg{width:20px;height:20px;display:block}',
     '#ja2-quick button.arm{flex-direction:row;gap:6px;padding:0 12px;font-size:13px;color:#1b140c;border-color:#f3e2bd;',
     ' background:linear-gradient(#dcb56c,#b98a42)}',
+    // The zoom slider, in the window's bottom right corner (zoomCtl): a track with a round handle, 1x at the
+    // bottom, the most at the top.
+    '#ja2-zoom{position:fixed;z-index:45;right:calc(env(safe-area-inset-right) + 8px);bottom:calc(env(safe-area-inset-bottom) + 8px);',
+    ' width:44px;height:170px;border-radius:22px;background:rgba(12,10,8,.55);border:1px solid rgba(198,154,82,.45);',
+    ' touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}',
+    '#ja2-zoom[hidden]{display:none}',
+    '#ja2-zoom .rail{position:absolute;left:50%;top:18px;bottom:18px;width:4px;margin-left:-2px;border-radius:2px;background:rgba(243,226,189,.35)}',
+    '#ja2-zoom .fill{position:absolute;left:0;right:0;bottom:0;border-radius:2px;background:#c69a52}',
+    '#ja2-zoom .knob{position:absolute;left:50%;width:28px;height:28px;margin:0 0 -14px -14px;border-radius:50%;',
+    ' background:linear-gradient(#f3e2bd,#c69a52);box-shadow:0 2px 6px rgba(0,0,0,.6)}',
     // Focusable for iOS (no display:none, not fully transparent), unseen, 16 px so focusing doesn't
     // zoom the page.
     '#ja2-kbd-input{position:fixed;top:0;left:0;width:2px;height:2px;padding:0;border:0;opacity:.01;font-size:16px;',
@@ -333,15 +343,15 @@
   //  • double tap  → mouse double click: sets fUIMovementFast, so standing mercs run, crouched or
   //                  prone ones keep their stance (the Run button / R key would stand them up), and a
   //                  multi-selection runs together. Also in turn-based combat, where like a mouse
-  //                  double click it moves at once - and on an enemy it fires.
+  //                  double click it moves at once. Not on a shot's target: there it stays a plain tap.
   //  • long press  → (0.2 s, a ring shows it is taken; it acts at once, the lift does nothing more) the engine does what a long press
   //                  means on that spot (ja2_long_press, Touch_UI.cc): on the selected merc the
   //                  movement menu (stances, look, action, talk, hand); on another merc of ours his
   //                  bandage with a first aid kit in hand, else his assignment menu; anywhere else it stays a
   //                  plain tap. Without that engine hook it is a tap.
   //  • two fingers → the map follows their midpoint, once one of them has moved (zoomed: first what
-  //                  is shown, then the map at the frame's edge); pinching zooms the battlefield
-  //                  (window.__ja2Zoom, index.html).
+  //                  is shown, then the map at the frame's edge). The zoom has + and - buttons
+  //                  (index.html, window.__ja2Zoom.step); no pinch.
   //  • two-finger tap → Escape (GetKeyboardInput): changes to move mode, which drops the tap's target and
   //                  lets go of the cursor - and, as on a desktop, stops the selected merc.
   // Everything on the bottom panel passes through untouched.
@@ -439,20 +449,15 @@
     }
 
     // from: where each finger was when it joined; moved: one went past MOVE_SLOP - until then it may
-    // still be a two-finger tap, and the map stays put. dist: how far apart two fingers are; once that
-    // changes by more than PINCH (8 %) the gesture zooms (window.__ja2Zoom, index.html) around their
-    // midpoint, starting from that distance (so the zoom does not jump by the 8 %), and the midpoint
-    // moves what is shown. Without a pinch, two fingers move what is shown while zoomed, and scroll the
-    // map with what is left at the frame's edge (or at 1x).
-    var PINCH = 0.08;
-    function spread(list){
-      return list.length === 2 ? Math.hypot(list[0].clientX - list[1].clientX, list[0].clientY - list[1].clientY) : 0;
-    }
+    // still be a two-finger tap, and the map stays put. Two fingers move what is shown while zoomed, and
+    // scroll the map with what is left at the frame's edge (or at 1x). (No pinch: it took over a long two-
+    // finger drag once the fingers' distance had drifted by 8 %, and the map stopped scrolling. The zoom
+    // has its + and - buttons now, index.html.)
     function startPan(e){
+      if (zoomCtl) zoomCtl.stop();
       var t0 = g && g.mode === 'hold' ? g.t0 : e.timeStamp;
       var m = midpoint(e.touches);
-      g = { mode:'pan', mx:m.x, my:m.y, ids:m.ids, t0:t0, x0:m.x, y0:m.y, from:{}, fingers:e.touches.length, moved:false,
-            dist:spread(e.touches), pinch:false };
+      g = { mode:'pan', mx:m.x, my:m.y, ids:m.ids, t0:t0, x0:m.x, y0:m.y, from:{}, fingers:e.touches.length, moved:false };
       for (var i = 0; i < e.touches.length; i++) g.from[e.touches[i].identifier] = [e.touches[i].clientX, e.touches[i].clientY];
       last = null;
     }
@@ -469,22 +474,12 @@
         if (e.type === 'touchend' && !h.moved && h.fingers === 2 && e.timeStamp - h.t0 <= TAP2_MS) escape(h.x0, h.y0);
         return;
       }
-      var m = midpoint(e.touches), d = spread(e.touches), Z = window.__ja2Zoom;
-      if (e.type === 'touchmove' && m.ids === g.ids){
-        if (Z && d && g.dist && !g.pinch && Math.abs(d / g.dist - 1) > PINCH){
-          g.pinch = true; g.moved = true;
-          g.dist = d;                                // the zoom starts here, from where it is: no jump
-        }
-        if (g.pinch){
-          if (d && g.dist) Z.by(d / g.dist, m.x, m.y);
-          Z.pan(m.x - g.mx, m.y - g.my);             // pinching does not scroll the map
-        } else if (g.moved){
-          var rest = Z ? Z.pan(m.x - g.mx, m.y - g.my) : [m.x - g.mx, m.y - g.my];
-          scroller.add(-rest[0], -rest[1]);
-        } else return;                               // the first move past the slop catches up from here
-        if (g.pinch && d) g.dist = d;
-      } else if (d) g.dist = d;                      // a finger came or went: measure again
-      g.mx = m.x; g.my = m.y; g.ids = m.ids;        // ... and no jump, just a new midpoint
+      var m = midpoint(e.touches), Z = window.__ja2Zoom;
+      if (e.type === 'touchmove' && m.ids === g.ids && g.moved){
+        var rest = Z ? Z.pan(m.x - g.mx, m.y - g.my) : [m.x - g.mx, m.y - g.my];
+        scroller.add(-rest[0], -rest[1]);
+      } else if (e.type === 'touchmove' && m.ids === g.ids) return;   // the first move past the slop catches up from here
+      g.mx = m.x; g.my = m.y; g.ids = m.ids;        // a finger came or went: no jump, just a new midpoint
     }
 
     function onTouch(e){
@@ -537,7 +532,9 @@
       }
       var h = g; g = null;
       if (e.type === 'touchcancel') return;          // the engine never saw it - nothing to undo
-      if (h.second){ doubleClick(h.x0, h.y0); return; }
+      var gs = window.__ja2GameState;
+      // On a shot's target a second tap is a plain tap: the shot is fired with the menu's Do, never by a double click.
+      if (h.second && !(gs && gs.touchTarget === 'shoot')){ doubleClick(h.x0, h.y0); return; }
       replay(h.start);                               // plain tap
       later(function(){ replay(e); }, TAP_UP_MS);
       last = { t:h.t0, x:h.x0, y:h.y0 };
@@ -612,8 +609,79 @@
     return { update: update };
   })();
 
+  // Zoom slider for the battlefield (decisions/2026-12-20-zoom-buttons.md): a vertical track, 1x at the
+  // bottom and ZOOM_MAX at the top, around the middle of what is shown. A touch on the track glides to that
+  // level, then the handle follows the finger; the bottom end snaps to 1x. It only drives
+  // window.__ja2Zoom (index.html: by(), level()), so ?dev reloads it with this file.
+  var zoomCtl = (function(){
+    var ZOOM_MAX = 2.5, ZOOM_MS = 200, SNAP = 1.06, PAD = 18;
+    var old = document.getElementById('ja2-zoom');                 // the buttons of an older index.html
+    if (old) old.remove();
+    var box = add(document.createElement('div'));
+    box.id = 'ja2-zoom'; box.hidden = true; box.title = 'Zoom';
+    box.innerHTML = '<div class="rail"><div class="fill"></div></div><div class="knob"></div>';
+    var fill = box.querySelector('.fill'), knob = box.querySelector('.knob'), glide = 0, drag = null;
+    function Z(){ return window.__ja2Zoom; }
+    function stop(){ if (glide){ cancelAnimationFrame(glide); glide = 0; } }
+    cleanups.push(stop);
+    // Zoom to z around the middle of the battlefield as shown.
+    function setLevel(z){
+      var zm = Z(), v = window.__ja2View;
+      if (!zm || !v) return;
+      z = Math.max(1, Math.min(ZOOM_MAX, z));
+      if (z < SNAP) z = 1;
+      zm.by(z / zm.level(), v.left + v.width / 2, v.top + v.height / 2);
+    }
+    function glideTo(zt){
+      var zm = Z();
+      if (!zm) return;
+      stop();
+      var z0 = zm.level(), t0 = performance.now();
+      (function frame(now){
+        if (dead) return;
+        var k = Math.min(1, ((now || performance.now()) - t0) / ZOOM_MS);
+        setLevel(z0 + (zt - z0) * (1 - Math.pow(1 - k, 3)));
+        glide = k < 1 ? requestAnimationFrame(frame) : 0;
+      })(t0);
+    }
+    function levelAt(clientY){
+      var r = box.getBoundingClientRect(), f = 1 - (clientY - r.top - PAD) / Math.max(1, r.height - 2 * PAD);
+      return 1 + (ZOOM_MAX - 1) * Math.max(0, Math.min(1, f));
+    }
+    function update(){
+      var zm = Z(), v = window.__ja2View;
+      var show = !!canvas && window.__ja2Booted && window.__ja2Screen === GAME_SCREEN && !!zm && !!v;
+      box.hidden = !show;
+      if (!show) return;
+      var f = (zm.level() - 1) / (ZOOM_MAX - 1), h = box.clientHeight - 2 * PAD;
+      knob.style.bottom = (PAD + f * h) + 'px';
+      fill.style.height = (f * 100) + '%';
+    }
+    function down(e){
+      e.preventDefault(); e.stopPropagation();
+      drag = e.pointerId;
+      try { box.setPointerCapture(e.pointerId); } catch(err){}
+      glideTo(levelAt(e.clientY));
+    }
+    function move(e){
+      if (drag !== e.pointerId) return;
+      e.preventDefault();
+      stop();
+      setLevel(levelAt(e.clientY));
+    }
+    function up(e){ if (drag === e.pointerId) drag = null; }
+    on(box, 'pointerdown', down);
+    on(box, 'pointermove', move);
+    on(box, 'pointerup', up);
+    on(box, 'pointercancel', up);
+    ['mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(function(t){ on(box, t, function(e){ e.stopPropagation(); }); });   // SDL listens on document
+    on(window, 'ja2view', update);
+    on(window, 'ja2state', update);
+    return { update: update, stop: stop };
+  })();
+
   window.__ja2Controls = {
-    update: function(){ keyboard.update(); quick.update(); },
+    update: function(){ keyboard.update(); quick.update(); zoomCtl.update(); },
     destroy: function(){
       dead = true;
       timers.forEach(clearTimeout); timers.clear();

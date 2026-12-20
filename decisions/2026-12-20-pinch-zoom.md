@@ -1,6 +1,6 @@
 # Pinch zoom of the battlefield
 
-- **Status:** implemented, tested in desktop Chrome, iPad and iPhone test pending
+- **Status:** the zoom is implemented; the pinch gesture was replaced by a slider on 2026-12-20 ([Zoom slider](2026-12-20-zoom-buttons.md))
 - **Date:** 2026-12-20
 - **Builds on:** [Pinch to zoom the battlefield (idea)](2026-12-15-pinch-zoom-idea.md)
 

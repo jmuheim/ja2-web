@@ -66,11 +66,12 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-13 | [Drag draws the selection rubber band](2026-12-13-drag-draws-rubber-band.md) | implemented; band left open fixed 2026-12-20, iPad test pending |
 | 2026-12-13 | [Double tap makes mercs run](2026-12-13-double-tap-runs.md) | implemented |
 | 2026-12-13 | [Long press centers the map on that spot](2026-12-13-long-press-centers-map.md) | removed 2026-12-20 |
-| 2026-12-20 | [Pinch zoom of the battlefield](2026-12-20-pinch-zoom.md) | implemented, iPad test pending |
+| 2026-12-20 | [Pinch zoom of the battlefield](2026-12-20-pinch-zoom.md) | implemented; the pinch gesture replaced by a slider the same day |
+| 2026-12-20 | [Zoom with a slider, not a pinch](2026-12-20-zoom-buttons.md) | implemented, tests not run yet, iPad test pending |
 | 2026-12-20 | [No arrow pad, no long press to center the map](2026-12-20-no-arrow-pad-no-long-press.md) | implemented, iPad test pending; the long press's new use: next row |
 | 2026-12-20 | [Long press on the battlefield: movement menu, bandage or assignment menu; after 0.2 s, at once](2026-12-20-long-press-on-the-battlefield.md) | implemented, iPad test pending |
 | 2026-12-20 | [Touch menu drawn after 300 ms (no flash at a double tap)](2026-12-20-touch-menu-delay.md) | superseded by the next row |
-| 2026-12-20 | [No touch menu: a second tap on the same tile is Do or Aim](2026-12-20-no-touch-menu.md) | implemented, tests not run yet, iPad test pending |
+| 2026-12-20 | [No touch menu for moves: a second tap on the same tile is Do; the shot keeps its menu](2026-12-20-no-touch-menu.md) | implemented, tests not run yet, iPad test pending |
 | 2026-12-20 | [The bottom panel over the map, with a × to hide it](2026-12-20-panel-over-the-map.md) | implemented, browser and iPad test pending |
 | 2026-12-14 | [Two-finger tap closes the touch menu](2026-12-14-two-finger-tap-closes-touch-menu.md) | implemented, iPad test pending |
 | 2026-12-13 | [Scroll the map through simulated arrow keys](2026-12-13-map-scrolling-through-arrow-keys.md) | implemented; arrow pad removed 2026-12-20 |

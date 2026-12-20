@@ -242,22 +242,20 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     t.ok(!s.types(/keydown/).includes('keydown:Escape'), 'not taken for a two-finger tap');
   });
 
-  // The zoom starts from the distance at which the pinch is recognised: no jump by the threshold.
-  stubTest(test, 'pinching zooms from where it is recognised, without a jump', async (t, s) => {
+  // No pinch: fingers whose distance drifts (15 % over a long drag) keep scrolling the map and never zoom.
+  stubTest(test, 'two fingers whose distance drifts keep scrolling and do not zoom', async (t, s) => {
     const by = [];
     s.win.__ja2Zoom = { by: (f) => by.push(f), pan: (dx, dy) => [dx, dy], level: () => 1 };
-    const at = (d) => [{ id: 1, x: 500 - d / 2, y: 300 }, { id: 2, x: 500 + d / 2, y: 300 }];
-    s.touch('touchstart', [at(100)[0]]);
-    s.touch('touchstart', at(100), [at(100)[1]]);
-    for (const d of [104, 112, 130, 160]) { await sleep(30); s.touch('touchmove', at(d)); }
-    s.touch('touchend', at(160), [at(160)[1]]);
-    s.touch('touchend', [at(160)[0]]);
-    await sleep(100);
+    const at = (i, d) => [{ id: 1, x: 500 - 30 * i - d / 2, y: 300 }, { id: 2, x: 500 - 30 * i + d / 2, y: 300 }];
+    s.touch('touchstart', [at(0, 100)[0]]);
+    s.touch('touchstart', at(0, 100), [at(0, 100)[1]]);
+    for (let i = 1; i <= 8; i++) { await sleep(30); s.touch('touchmove', at(i, 100 + 2 * i)); }
+    s.touch('touchend', at(8, 116), [at(8, 116)[1]]);
+    s.touch('touchend', [at(8, 116)[0]]);
+    await sleep(600);
     delete s.win.__ja2Zoom;
-    t.ok(by.length >= 2 && Math.abs(by[0] - 1) < 1e-9, 'the first step zooms by nothing (' + by.map((f) => f.toFixed(3)).join(', ') + ')');
-    const total = by.reduce((a, f) => a * f, 1);
-    t.ok(Math.abs(total - 160 / 112) < 1e-6, 'in all by 160/112, from the distance where it was recognised (' + total.toFixed(3) + ')');
-    t.eq(s.types(/touch|mouse/), [], 'nothing reaches SDL');
+    t.eq(by, [], 'no zoom');
+    t.ok(s.types(/keydown/).includes('keydown:ArrowRight'), 'the map scrolled (' + s.types(/keydown/).join(', ') + ')');
   });
 
   stubTest(test, 'keyboard button on the laptop and the save screen types into SDL', async (t, s) => {

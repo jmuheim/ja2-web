@@ -660,9 +660,9 @@ session('phone 734x393, touch, side panel', { w: 734, h: 393, query: 'side=1', t
   });
 });
 
-// An iPad in landscape, touch, the bottom panel in the frame (no side panel): pinch zoom
-// (decisions/2026-12-20-pinch-zoom.md).
-session('tablet 1180x706, touch, pinch zoom', { w: 1180, h: 706, query: 'side=0&overlay=0', touch: true }, (test) => {
+// An iPad in landscape, touch, the bottom panel in the frame (no side panel): zoom
+// (decisions/2026-12-20-pinch-zoom.md): the slider.
+session('tablet 1180x706, touch, zoom slider', { w: 1180, h: 706, query: 'side=0&overlay=0', touch: true }, (test) => {
   // Two fingers on the battlefield, level with (cx, cy): from d0 to d1 px apart, the midpoint moving by (mx, my).
   async function twoFingers(g, cx, cy, d0, d1, mx, my) {
     const at = (k) => { const d = d0 + (d1 - d0) * k, x = cx + (mx || 0) * k, y = cy + (my || 0) * k;
@@ -690,12 +690,20 @@ session('tablet 1180x706, touch, pinch zoom', { w: 1180, h: 706, query: 'side=0&
     t.ok(!strip(g) || strip(g).hidden, 'no strip at 1x');
   }, { timeout: 150000 });
 
-  test('pinching out zooms the battlefield; the panel stays in a strip', async (t) => {
+  // The zoom slider (controls.js): a touch at fraction f of its track (0 bottom = 1x, 1 top = the most).
+  const slider = (g) => g.doc.getElementById('ja2-zoom');
+  const press = async (g, f) => {
+    const el = slider(g), r = el.getBoundingClientRect(), y = r.top + 18 + (1 - f) * (r.height - 36);
+    const ev = (type) => new g.win.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 41, clientX: r.left + r.width / 2, clientY: y });
+    el.dispatchEvent(ev('pointerdown')); await sleep(400); el.dispatchEvent(ev('pointerup'));
+  };
+
+  test('the slider zooms the battlefield; the panel stays in a strip', async (t) => {
     const g = t.game, v = g.win.__ja2View, c = g.canvas;
     if (!t.ok(v, 'the page reports the battlefield (__ja2View)')) return;
-    const cx = v.left + v.width / 2, cy = v.top + v.height / 2;
-    await twoFingers(g, cx, cy, 120, 300);
-    t.ok(level(g) > 2, 'zoomed to ' + level(g).toFixed(2) + 'x');
+    t.ok(slider(g) && !slider(g).hidden, 'the slider is shown');
+    await press(g, 1);
+    t.ok(level(g) > 2.4, 'zoomed to ' + level(g).toFixed(2) + 'x with a touch at the top');
     const r = c.getBoundingClientRect();
     t.ok(r.width > v.width * 2, 'the canvas is shown larger (' + Math.round(r.width) + ' px wide)');
     t.ok(/inset/.test(c.style.clipPath), 'and cut to the battlefield (' + c.style.clipPath + ')');
@@ -729,11 +737,11 @@ session('tablet 1180x706, touch, pinch zoom', { w: 1180, h: 706, query: 'side=0&
     const g = t.game, v = g.win.__ja2View, c = g.canvas;
     const st = gameState(t, g);
     if (!st) return;
-    // Zoom in around a merc who is not selected; he stays under the fingers' midpoint.
-    const m = st.mercs.find((x) => x.pos && !x.sel && x.pos.y < v.bfH - 40 && x.pos.y > 40);
-    if (!t.ok(m, 'a merc on screen who is not selected')) return;
-    const p = g.toClient(m.pos.x, m.pos.y);
-    await twoFingers(g, p.x, p.y, 120, 240);
+    // Zoom in with + (around the middle of the battlefield) on a merc who is not selected and near the middle.
+    const cxf = c.width / 2, cyf = v.bfH / 2;
+    const m = st.mercs.find((x) => x.pos && !x.sel && Math.abs(x.pos.x - cxf) < c.width * 0.2 && Math.abs(x.pos.y - cyf) < v.bfH * 0.2);
+    if (!t.ok(m, 'a merc near the middle who is not selected')) return;
+    await press(g, 0.6);
     t.ok(level(g) > 1.5, 'zoomed to ' + level(g).toFixed(2) + 'x');
     // Move the view: a pan right by 60 px moves the canvas with the fingers (unless at the frame's edge).
     const before = c.getBoundingClientRect().left;
@@ -749,10 +757,12 @@ session('tablet 1180x706, touch, pinch zoom', { w: 1180, h: 706, query: 'side=0&
     t.ok(g.win.__ja2GameState.mercs.find((x) => x.id === m.id).sel, 'a tap on the zoomed ' + m.name + ' selects him');
   });
 
-  test('pinching in goes back to 1x', async (t) => {
-    const g = t.game, v = g.win.__ja2View;
-    await twoFingers(g, v.left + v.width / 2, v.top + v.height / 2, 400, 60);
-    t.eq(level(g), 1, 'back at 1x');
+  test('the slider goes back to 1x', async (t) => {
+    const g = t.game;
+    await press(g, 0.4);
+    t.ok(level(g) > 1.4 && level(g) < 1.7, 'a touch at 40 % glides to ' + level(g).toFixed(2) + 'x');
+    await press(g, 0);
+    t.eq(level(g), 1, 'the bottom end snaps back to 1x');
     t.ok(strip(g).hidden, 'the strip is gone');
     t.eq(g.canvas.style.clipPath, 'none', 'the canvas is not cut');
   });

@@ -13,7 +13,7 @@ Chosen by the user on 2026-12-20, the "combination": a finger that rests for 0.2
 | the selected merc | the movement menu: stand/walk, crouch, run, prone, look, action (by the item in hand), talk, hand. The one menu the desktop opens with the right button held on a spot without a merc of ours. |
 | another merc of ours, first aid kit in hand | bandages him at once (the checks of a click in action mode: medical skill, a wound, action points) |
 | another merc of ours, anything else in hand | his assignment menu (squad, doctor, patient, vehicle, repair, train), as the right button held on him opens it |
-| anywhere else | a plain tap (the tap's target comes up). In the shot mode, on the tile of the shot: fires ([No touch menu](2026-12-20-no-touch-menu.md)). (First version: tap and Do in one go, with the shoot-mode exception. The user did not need it; patch 0013.) |
+| anywhere else | a plain tap (the tap's target comes up). A shot keeps its menu ([No touch menu](2026-12-20-no-touch-menu.md)). (First version: tap and Do in one go, with the shoot-mode exception. The user did not need it; patch 0013.) |
 
 Alternatives put to the user: always "Do in the current mode" (no assignment menu; bandaging takes two steps), or always "the item in hand" (a gun in the hand then makes nearly every long press a shot menu, and walking and doors would need a tap). The mix gives bandaging in one step and keeps a gun out of the way.
 
