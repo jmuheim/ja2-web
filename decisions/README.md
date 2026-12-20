@@ -56,6 +56,8 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 |---|---|---|
 | 2026-12-13 | [Enlarge the game with `?scale`](2026-12-13-scale-parameter.md) | implemented |
 | 2026-12-14 | [Set the scale on the options screen](2026-12-14-scale-setting-on-options-screen.md) | implemented |
+| 2026-12-20 | [Resume the audio after an app switch, on touches too](2026-12-20-resume-audio-after-app-switch.md) | implemented, iPad test pending |
+| 2026-12-20 | [The canvas's clip box takes the window's size, not 100vw](2026-12-20-clip-box-from-window-size.md) | implemented, iPad test pending |
 | 2026-12-13 | [Keep the controls in `controls.js` with live reload](2026-12-13-controls-js-live-reload.md) | implemented |
 | 2026-12-13 | [Extend Stracciatella's touch mode with synthetic mouse events](2026-12-13-touch-input-through-synthetic-mouse.md) | implemented |
 | 2026-12-13 | [Drag draws the selection rubber band](2026-12-13-drag-draws-rubber-band.md) | implemented |

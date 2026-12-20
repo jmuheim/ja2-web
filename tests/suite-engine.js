@@ -96,6 +96,24 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0' }, (test) => {
     }
   });
 
+  // Quotes end only when their sound has played, and the enemy encounter window waits for one: with
+  // the audio stopped the game hangs (decisions/2026-12-20-resume-audio-after-app-switch.md).
+  test('a touch resumes stopped audio, also "interrupted" (iOS after an app switch)', async (t) => {
+    const w = t.game.win, real = w.__ja2AudioCtx;
+    let calls = 0;
+    w.__ja2AudioCtx = { state: 'interrupted', resume() { calls++; return Promise.resolve(); } };
+    try {
+      w.dispatchEvent(new w.Event('touchend'));
+      t.eq(calls, 1, 'a touchend resumes an interrupted context');
+      w.__ja2AudioCtx.state = 'suspended';
+      w.dispatchEvent(new w.Event('pointerup'));
+      t.eq(calls, 2, 'a pointerup resumes a suspended one');
+      w.__ja2AudioCtx.state = 'running';
+      w.dispatchEvent(new w.Event('touchend'));
+      t.eq(calls, 2, 'a running one is left alone');
+    } finally { w.__ja2AudioCtx = real; }
+  });
+
   test('main menu frame', async (t) => {
     const g = t.game;
     const f = await g.frame();

@@ -28,8 +28,10 @@
 <style>
   html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden;font-family:system-ui,sans-serif}
   /* #wrap is a full-viewport clip box; layoutCanvas() absolutely-positions and
-     sizes the canvas inside it per screen (native tactical vs. zoomed-to-fill UI). */
-  #wrap{position:relative;width:100vw;height:100vh;overflow:hidden}
+     sizes the canvas inside it per screen (native tactical vs. zoomed-to-fill UI).
+     Not 100vw/100vh: after an app switch the iPad kept 100vw at about half the window, and the box
+     cut the canvas off in the middle. layoutCanvas() also sets its size from innerWidth/innerHeight. */
+  #wrap{position:fixed;inset:0;overflow:hidden}
   canvas{outline:none;display:block;position:absolute;left:0;top:0;image-rendering:auto}
   /* The bottom panel in a column beside the battlefield, on wide screens (sidePanel). */
   #ja2-side{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -649,6 +651,12 @@ function layoutCanvas(){
   var fbW = c.width || 640, fbH = c.height || 480;  // framebuffer SDL set
   var vw = window.innerWidth, vh = window.innerHeight;
   if (!vw || !vh) return;                           // 0x0 (headless) → skip
+  // The clip box at the window's size in px (see #wrap in the CSS): runs every 500 ms, so a size
+  // the browser got wrong while the app was in the background is mended within half a second.
+  var wrap = c.parentNode;
+  if (wrap && wrap.id === 'wrap' && (wrap.style.width !== vw + 'px' || wrap.style.height !== vh + 'px')){
+    wrap.style.width = vw + 'px'; wrap.style.height = vh + 'px';
+  }
   var left, top, cssW, cssH, clip = 'none';
   if (sidePanel.active()){
     // Battlefield and the side panel's column right of it, as large as both fit; the canvas is
@@ -2114,17 +2122,25 @@ addEventListener('pagehide', function(){ window.__ja2Sync(); try { localStorage.
 // Web Audio needs a user gesture to start. Audio here is owned by SDL2's
 // emscripten driver (miniaudio is used only as a codec, with MA_NO_DEVICE_IO),
 // so the SDL2 AudioContext is the only one to resume.
+// Stopped audio stops the game too: a merc's quote ends only when its sound has played, and the
+// enemy encounter window waits for that quote (Strategic_Movement.cc, Dialogue_Control.cc). After an
+// app switch the iPad left the context "interrupted", and taps never resumed it: controls.js takes
+// the touches, so no click came, and only "suspended" was resumed. The squad arrived, the clock
+// stopped, and the window never came. So: every state but running and closed, on touches and
+// pointers too (capture: before controls.js), and when the page is shown again.
+// decisions/2026-12-20-resume-audio-after-app-switch.md.
 function resumeAudio(){
+  function wake(ctx){ if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(function(){}); }
   try {
     var ctx = Module.SDL2 && Module.SDL2.audioContext;
-    if (ctx){ clampDestChannels(ctx); if (ctx.state === 'suspended') ctx.resume(); }
+    if (ctx){ clampDestChannels(ctx); wake(ctx); }
     // AudioWorklet backend (default): the engine exposes its context here.
-    var wctx = window.__ja2AudioCtx;
-    if (wctx && wctx.state === 'suspended') wctx.resume();
+    wake(window.__ja2AudioCtx);
   } catch(e){}
 }
-addEventListener('click', resumeAudio);
-addEventListener('keydown', resumeAudio);
+['click', 'keydown', 'touchend', 'pointerup', 'mousedown'].forEach(function(t){ addEventListener(t, resumeAudio, true); });
+document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') resumeAudio(); });
+addEventListener('pageshow', resumeAudio);
 
 // ---- Main-loop pump (CS-Web pattern) ----
 // MessageChannel messages are not throttled in hidden tabs; RAF paces us to
@@ -2219,6 +2235,48 @@ Module.onGameReady = function(){
   if (window.__ja2Guide) window.__ja2Guide.update();
   try { localStorage.setItem('ja2_alive', String(Date.now())); } catch(e){}
 };
+
+// ?diag: sizes of the window, the canvas and its WebGL drawing buffer, and the events around them, in a
+// box at the top left, for finding display faults on the device (after an app switch the iPad showed
+// only the left half of the canvas). Two buttons try a repair: "Re-layer" takes the canvas out of the
+// page for a frame, "Buffer" reallocates its drawing buffer at the same size.
+if (/[?&]diag\b/.test(location.search)) (function(){
+  var box = document.createElement('div'), events = [];
+  box.style.cssText = 'position:fixed;top:4px;left:4px;z-index:100;max-width:46vw;padding:6px 8px;background:rgba(0,0,0,.75);' +
+    'color:#9f9;font:11px/1.35 ui-monospace,monospace;white-space:pre-wrap;pointer-events:auto';
+  var text = document.createElement('div'), bar = document.createElement('div');
+  bar.innerHTML = '<button type="button" data-act="layer">Re-layer</button> <button type="button" data-act="buffer">Buffer</button>';
+  box.appendChild(text); box.appendChild(bar);
+  function t(){ return new Date().toTimeString().slice(0, 8); }
+  function size(){ return innerWidth + 'x' + innerHeight; }
+  function ev(m){ events.push(t() + ' ' + m); if (events.length > 8) events.shift(); show(); }
+  function show(){
+    var c = Module.canvas, gl = Module.ctx, vp = null;
+    try { vp = gl && gl.getParameter(gl.VIEWPORT); } catch(e){}
+    text.textContent = [
+      'window ' + size() + ' dpr ' + devicePixelRatio + ' ' + document.visibilityState,
+      'canvas ' + c.width + 'x' + c.height + ' css ' + c.style.width + ' x ' + c.style.height + ' at ' + c.style.left + ',' + c.style.top,
+      'buffer ' + (gl ? gl.drawingBufferWidth + 'x' + gl.drawingBufferHeight + (gl.isContextLost() ? ' LOST' : '') : '-') +
+        ' viewport ' + (vp ? Array.prototype.join.call(vp, ',') : '-'),
+      'screen ' + window.__ja2Screen
+    ].concat(events).join('\n');
+  }
+  bar.addEventListener('click', function(e){
+    var act = e.target.getAttribute('data-act'), c = Module.canvas;
+    if (act === 'layer'){ c.style.display = 'none'; requestAnimationFrame(function(){ c.style.display = ''; ev('re-layered'); }); }
+    if (act === 'buffer'){ var w = c.width; c.width = w; ev('buffer reallocated'); }
+  });
+  var c = Module.canvas;
+  c.addEventListener('webglcontextlost', function(){ ev('webglcontextlost'); });
+  c.addEventListener('webglcontextrestored', function(){ ev('webglcontextrestored'); });
+  addEventListener('resize', function(){ ev('resize ' + size()); });
+  document.addEventListener('visibilitychange', function(){ ev(document.visibilityState); });
+  addEventListener('pageshow', function(e){ ev('pageshow' + (e.persisted ? ' persisted' : '')); });
+  addEventListener('blur', function(){ ev('blur'); });
+  addEventListener('focus', function(){ ev('focus'); });
+  document.body.appendChild(box);
+  setInterval(show, 1000);
+})();
 </script>
 <script>
 // Data source depends on how the chooser (launcher.html) sent us here:

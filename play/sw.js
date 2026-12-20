@@ -236,41 +236,71 @@ async function dataPackage(req, event) {
   const stop = new AbortController();
   event.waitUntil(new Promise((r) => { finish = r; }));   // keep the worker alive while streaming
   // Drop the first `skip` bytes (the page has them already) and anything after the page gave up.
+  // Says whether it passed anything on.
   const emit = (ctl, c) => {
-    if (stop.signal.aborted) return;
-    if (skip >= c.byteLength) { skip -= c.byteLength; return; }
+    if (stop.signal.aborted) return false;
+    if (skip >= c.byteLength) { skip -= c.byteLength; return false; }
     ctl.enqueue(skip ? c.subarray(skip) : c);
     skip = 0;
+    return true;
   };
+  // A cached part is passed on chunk by chunk as the page reads, never read whole: on the iPad,
+  // after a reload, reading a 32 MB part into one buffer failed with "Out of memory" and the start
+  // stopped there for good. Only a part of the wrong size is dropped, to be downloaded again.
+  let cur = null;                                    // the cached part being streamed: {reader, n}
+  async function partDone(ctl) {
+    if (++i < parts) return false;
+    // A stream that started late may not have cached the parts before it.
+    if (await allParts(cache, ver, parts)) {
+      await cache.put(DATA_VER, new Response(ver));
+      await deleteParts(cache, ver);
+      await cache.delete(DATA_BIN);                  // single-entry layout of older versions
+    } else tellPages('not every part is in the cache yet');
+    ctl.close();
+    finish();
+    return true;
+  }
+  // One step; true once it passed bytes on or closed the stream.
+  async function step(ctl) {
+    const key = partKey(ver, i), size = Math.min(total, (i + 1) * PART) - i * PART;
+    if (!cur) {
+      const hit = await cache.match(key);
+      if (!hit) {
+        let sent = false;
+        const chunks = await fetchPart(ver, total, i, (c) => { sent = emit(ctl, c) || sent; }, stop.signal);
+        await cache.put(key, new Response(new Blob(chunks)));
+        return await partDone(ctl) || sent;
+      }
+      cur = { reader: hit.body.getReader(), n: 0 };
+    }
+    const { done, value } = await cur.reader.read();
+    if (!done) { cur.n += value.byteLength; return emit(ctl, value); }
+    const n = cur.n;
+    cur = null;
+    if (n !== size) {
+      await cache.delete(key);
+      throw new Error('cached part ' + i + ' had ' + n + ' bytes instead of ' + size + ', dropped');
+    }
+    return partDone(ctl);
+  }
 
   const body = new ReadableStream({
     async pull(ctl) {
       try {
-        const key = partKey(ver, i);
-        const hit = await cache.match(key);
-        if (hit) emit(ctl, new Uint8Array(await hit.arrayBuffer()));
-        else {
-          const chunks = await fetchPart(ver, total, i, (c) => emit(ctl, c), stop.signal);
-          await cache.put(key, new Response(new Blob(chunks)));
-        }
-        if (++i === parts) {
-          // A stream that started late may not have cached the parts before it.
-          if (await allParts(cache, ver, parts)) {
-            await cache.put(DATA_VER, new Response(ver));
-            await deleteParts(cache, ver);
-            await cache.delete(DATA_BIN);              // single-entry layout of older versions
-          } else tellPages('not every part is in the cache yet');
-          ctl.close();
-          finish();
-        }
+        while (!(await step(ctl)));
       } catch (e) {
         console.warn('[sw] ja2-gamedata.data:', e);
         if (!stop.signal.aborted) tellPages('part ' + i + ': ' + (e && e.name ? e.name + ' ' : '') + (e && e.message || e));
+        if (cur) { cur.reader.cancel().catch(() => {}); cur = null; }
         ctl.error(e);
         finish();
       }
     },
-    cancel() { stop.abort(); finish(); },
+    cancel() {
+      stop.abort();
+      if (cur) { cur.reader.cancel().catch(() => {}); cur = null; }
+      finish();
+    },
   }, { highWaterMark: 0 });
 
   const headers = new Headers({

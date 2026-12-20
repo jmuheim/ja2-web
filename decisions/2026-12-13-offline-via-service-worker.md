@@ -28,6 +28,14 @@ Offline on a device without the cached package, the game page looped forever: `i
 - `index.html` goes to the chooser only when the Mac answers that it has no package. When it cannot reach the Mac and has no cached package, it says "The game data is not on this device yet" and stays.
 - The worker falls back to `index.html` only for the site root and `launcher.html`. Other uncached pages fail offline as usual.
 
+## Update 2026-12-20: cached parts are streamed, not read whole
+
+On the iPad, after a reload that followed other apps, every start stopped at the same byte (384 MB, another time 320 MB) with "[data] download stopped at … TypeError: Load failed" and retried every 10 s, forever. The server log showed no request: the part was in the cache.
+
+- First guess: the part was damaged. The worker was changed to drop a part it could not read and download it again. The iPad's console then said why the read failed: "Out of memory". The worker read each cached part into one 32 MB buffer (`arrayBuffer()`), and after the reload the process had no room for it; the worker shares the page's process, see [The page makes the engine's memory](2026-12-20-engine-memory-maximum.md).
+- Now the worker passes a cached part on chunk by chunk, as the page reads it, and never holds a whole part. It drops a part only when its size is wrong; a failed read goes back to the page, which asks again from its byte (`?from=`).
+- Tested in desktop Chrome: the bytes from the worker match the server's at four offsets, also across part boundaries; a part replaced by a 6-byte entry fails the first read, is downloaded again on the second and is 32 MB again; regression tests pass.
+
 ## Alternatives
 
 - **`file_packager --use-preload-cache`:** rejected. It stores the package in 64 MB chunks in IndexedDB, but `packageData.slice()` copies each chunk, so the package is briefly in memory twice (about 1.2 GB extra on the iPad).

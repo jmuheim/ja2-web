@@ -25,7 +25,12 @@ The engine is built with 512 MB of WebAssembly memory that may grow to 4 GB (`ma
 - Desktop Chrome: the engine runs on the page's memory (`Module.wasmMemory === wasmMemory`) and reaches the main menu; regression tests pass.
 - The fallbacks with a stand-in for `WebAssembly.Memory` that fails as the iPad does: 1 GB when it fits, 768 MB when only that fits, a start after two waits when the old memory goes late, the message after 7.5 s when nothing fits.
 
+## On the iPad (2026-12-20)
+
+- After a reload the console said "[boot] engine memory: maximum 768 MB after 1 rounds · RangeError: Out of memory": 1 GB no longer fitted, 768 MB did, and the engine started instead of hanging.
+- In the same start, the service worker could not read a 32 MB part of the cached data package ("Out of memory"). So after a reload in the same tab, memory is short for the whole process: probably the old page's memory is not given back yet, and the service worker runs in the page's process. Fixed for the service worker by streaming the parts ([offline via service worker](2026-12-13-offline-via-service-worker.md)). Whether a new tab starts with room to spare is still to be tested.
+
 ## Next
 
-- On the iPad: reload after other apps have run, several times.
+- On the iPad: reload after other apps have run, several times; compare with closing the tab and opening a new one.
 - When the engine is built again, `-sMAXIMUM_MEMORY=1GB` in `engine/build.sh` makes the same limit the engine's own.
