@@ -27,6 +27,14 @@ To tell which case it is, the log is needed. `settings.html` (the launcher's Log
 - **Copy** (added 2026-12-15, asked for by the user after the first test on the iPad) puts the whole log on the clipboard as plain text, for a bug report or a chat. The button shows "Copied" for 1.5 s. The Clipboard API needs a secure context (https through Tailscale, or localhost). Over plain http, e.g. on the LAN, it falls back to a hidden read-only textarea and `execCommand('copy')`.
 - The log covers the current run only: the engine starts a new `ja2.log` at every start. To read it after a hang, open the options screen and tap Log; do not close the app first.
 
+## Change on 2026-12-20: read `ja2.log` from the engine's memory
+
+On the iPad, after a 15 s hang in the middle of a game, the log in the frame held only the start-up lines (time stamps one second after the start, no savegame, no combat), twice in a row from the same run. Either the log was not synced to IndexedDB or the engine had not written more. To tell which, and to have the log current in any case, the Log button now reads `/userdata/.ja2/ja2.log` with `FS.readFile` and shows it in a plain `<pre>` over the game. No IndexedDB sync, no `settings.html` frame. The header shows lines, characters and the time of reading, so a log that really stops at the start is visible as such. **Refresh** reads it again, **Copy** is unchanged, and the log still covers the current run only.
+
+If the in-memory file shows the hang's lines, the sync was the fault. If it too ends after the start, the engine's logger does not write them and the cause lies in the engine, not in the page.
+
+The bullets above on the frame, `FS.syncfs` and the Logs-tab styles describe the first version and no longer apply.
+
 ## Alternatives
 
 - **Read `ja2.log` straight from the in-memory filesystem into an own view:** always current without a sync and independent of `settings.html`'s markup. The user asked for the settings page in a frame; this remains an option if the frame proves awkward on the iPad.

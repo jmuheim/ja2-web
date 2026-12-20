@@ -64,13 +64,14 @@
    color:#f3e2bd;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   #ja2-saves button:active,#ja2-scale button:active,#ja2-scale button.on,#ja2-log button:active{background:rgba(198,154,82,.35);border-color:#c69a52}
   #ja2-saves button:disabled{opacity:.5;cursor:default}
-  /* The engine log over the game: settings.html (Logs tab) in a frame, opened from the options screen (logView). */
+  /* The engine log over the game: ja2.log read from the engine's memory, opened from the options screen (logView). */
   #ja2-log{position:fixed;z-index:9000;inset:0;display:flex;flex-direction:column;background:#0c0a08;
    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
    color:#c9bda0;font:600 14px/1 system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none}
   #ja2-log .head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px}
   #ja2-log .head div{display:flex;gap:8px}
-  #ja2-log iframe{flex:1;width:100%;border:0;background:#fff}
+  #ja2-log pre{flex:1;margin:0;padding:8px 12px;overflow:auto;-webkit-overflow-scrolling:touch;white-space:pre-wrap;word-break:break-all;
+   font:12px/1.35 ui-monospace,Menlo,monospace;color:#c9bda0;background:#0c0a08;-webkit-user-select:text;user-select:text}
   /* Scale for the next start and the log button, on the options screen only (scaleSetting). */
   #ja2-scale{position:fixed;z-index:50;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 12px);
    display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 12px;border-radius:10px;background:rgba(12,10,8,.78);
@@ -2096,16 +2097,137 @@ var scaleSetting = (function(){
   };
 })();
 
-// --- Engine log (options screen) --------------------------------------------------------------------
-// The home-screen app has its own storage, so settings.html opened in Safari never sees its ja2.log.
-// Here the page opens in a frame over the game instead, on its Logs tab. It reads IndexedDB, so the
-// log the engine writes in memory is synced there first. Only the Logs tab is shown: Play and the map
-// editor would start a second engine in the frame, and the running game writes its own ja2.json over
-// settings changed there.
-var logView = (function(){
-  var box = null, frame = null, timer = 0;
+// --- Flight recorder ----------------------------------------------------------------------------------
+// Writes down what happens around a hang, to read afterwards in the log view (options screen → Log):
+// changes of the game state the engine reports, a snapshot every 5 s (frames per second, audio state,
+// time since the last tap), main-thread stalls, engine frames that took long or stopped coming, the
+// periodic save sync and its mirrors, taps, errors, the engine's stderr, the page hidden and shown.
+// The last MAX events are kept in memory and in localStorage (every 5 s and when the page is hidden), so
+// the run before a reload or a killed app can still be read. decisions/2026-12-20-flight-recorder.md.
+var flight = (function(){
+  var KEY = 'ja2_flight', PREV = 'ja2_flight_prev', MAX = 700;
+  var ev = [], open = {}, dirty = false, last = null, started = Date.now();
+  var lastBeat = performance.now(), lastPump = 0, lastTap = 0, visAt = lastBeat, frames = 0, worst = 0;
+  var noPump = false, audio = '', prev = null;
+  try {
+    var old = localStorage.getItem(KEY);
+    if (old && old.length > 400) localStorage.setItem(PREV, old);      // keep the run before this one
+    prev = JSON.parse(localStorage.getItem(PREV) || 'null');
+  } catch(e){}
 
-  function close(){ if (box){ box.remove(); box = null; frame = null; } }
+  function add(kind, text){
+    ev.push([Date.now(), kind, String(text)]);
+    if (ev.length > MAX) ev.splice(0, ev.length - MAX);
+    dirty = true;
+  }
+  function save(){
+    if (!dirty) return;
+    try { localStorage.setItem(KEY, JSON.stringify({ start: started, ev: ev })); dirty = false; } catch(e){}
+  }
+  function pad(n, w){ return ('000' + n).slice(-w); }
+  function fmt(e){
+    var d = new Date(e[0]);
+    return pad(d.getHours(), 2) + ':' + pad(d.getMinutes(), 2) + ':' + pad(d.getSeconds(), 2) + '.' + pad(d.getMilliseconds(), 3) +
+      ' ' + (e[1] + '        ').slice(0, 7) + ' ' + e[2];
+  }
+  function block(title, run){
+    if (!run || !run.ev || !run.ev.length) return title + '\n(nothing recorded)\n';
+    return title + ' - started ' + new Date(run.start).toLocaleString() + ', ' + run.ev.length + ' events\n' + run.ev.map(fmt).join('\n') + '\n';
+  }
+
+  var FIELDS = ['screen', 'sector', 'level', 'battle', 'ourTurn', 'enemies', 'uiMode', 'laptop', 'mapSel', 'canSave', 'canLoad'];
+  function selOf(s){ return (s && s.mercs || []).filter(function(m){ return m.sel; }).map(function(m){ return m.name; }).join('+'); }
+  function menuOf(s){ return s && s.touchMenu ? s.touchMenu.mode : null; }
+  function onState(s){
+    var d = [];
+    FIELDS.forEach(function(f){ if (!last || JSON.stringify(last[f]) !== JSON.stringify(s[f])) d.push(f + '=' + JSON.stringify(s[f])); });
+    if (!last || menuOf(last) !== menuOf(s)) d.push('menu=' + menuOf(s));
+    if (!last || selOf(last) !== selOf(s)) d.push('sel=' + selOf(s));
+    last = s;
+    if (d.length) add('state', d.join(' '));
+  }
+  function audioState(){
+    try {
+      var c = Module.SDL2 && Module.SDL2.audioContext || window.__ja2AudioCtx;
+      return c ? c.state : 'none';
+    } catch(e){ return '?'; }
+  }
+  function snapshot(){
+    var s = last || {}, n = performance.now();
+    add('tick', 'fps=' + Math.round(frames / 5) + ' worst=' + Math.round(worst) + 'ms screen=' + s.screen + ' battle=' + s.battle +
+      ' ourTurn=' + s.ourTurn + ' enemies=' + s.enemies + ' uiMode=' + s.uiMode + ' min=' + s.minute + ' audio=' + audioState() +
+      ' lastTap=' + (lastTap ? Math.round((n - lastTap) / 1000) + 's ago' : 'none') +
+      (Object.keys(open).length ? ' running=' + Object.keys(open).join(',') : ''));
+    frames = 0; worst = 0;
+    save();
+  }
+  function running(){ var k = Object.keys(open); return k.length ? ' (running: ' + k.join(', ') + ')' : ''; }
+
+  setInterval(function(){
+    var n = performance.now(), gap = n - lastBeat;
+    lastBeat = n;
+    if (document.hidden || n - visAt < 1500){ if (lastPump) lastPump = n; return; }   // timers sleep while hidden
+    if (gap > 1000) add('stall', 'main thread blocked for ' + Math.round(gap) + ' ms' + running());
+    if (lastPump){
+      var quiet = n - lastPump;
+      if (quiet > 1500 && !noPump){ noPump = true; add('nopump', 'no engine frame for ' + Math.round(quiet) + ' ms' + running()); }
+    }
+    var a = audioState();
+    if (a !== audio){ add('audio', audio + ' -> ' + a); audio = a; }
+  }, 250);
+  setInterval(snapshot, 5000);
+
+  document.addEventListener('visibilitychange', function(){
+    visAt = performance.now();
+    add('page', document.hidden ? 'hidden' : 'visible');
+    if (document.hidden) save();
+  });
+  addEventListener('pagehide', function(){ add('page', 'pagehide'); save(); });
+  addEventListener('error', function(e){ add('error', (e.message || 'error') + ' ' + (e.filename || '') + ':' + (e.lineno || '')); });
+  addEventListener('unhandledrejection', function(e){ add('error', 'unhandled rejection: ' + (e.reason && (e.reason.message || e.reason))); });
+  ['touchstart', 'mousedown'].forEach(function(t){
+    addEventListener(t, function(e){
+      lastTap = performance.now();
+      var p = e.touches && e.touches[0] || e;
+      add('tap', t + ' ' + Math.round(p.clientX) + ',' + Math.round(p.clientY));
+    }, true);
+  });
+  window.addEventListener('ja2state', function(e){ onState(e.detail); });
+  add('start', 'page started, ' + (navigator.userAgent.match(/\(([^)]*)\)/) || [])[1]);
+
+  return {
+    add: add,
+    // One engine frame (_ja2_pump_frame) took dt ms.
+    frame: function(dt){
+      lastPump = performance.now(); frames++;
+      if (dt > worst) worst = dt;
+      if (noPump){ noPump = false; add('pump', 'engine frames again'); }
+      if (dt > 150) add('slow', 'engine frame took ' + Math.round(dt) + ' ms');
+    },
+    // A piece of work that may block or take long: begin() returns its start, end() notes it when slow.
+    begin: function(name){ open[name] = (open[name] || 0) + 1; return performance.now(); },
+    end: function(name, t0){
+      if (!--open[name]) delete open[name];
+      var dt = performance.now() - t0;
+      if (dt > 300) add('slow', name + ' took ' + Math.round(dt) + ' ms');
+    },
+    save: save,
+    text: function(){
+      save();
+      return block('=== Recorder, this run', { start: started, ev: ev }) + '\n' + block('=== Recorder, the run before', prev);
+    }
+  };
+})();
+
+// --- Engine log (options screen) --------------------------------------------------------------------
+// ja2.log is read straight from the engine's in-memory filesystem, so it is current to the last line.
+// (The first version synced it to IndexedDB and showed settings.html in a frame; during a hang the log
+// shown that way held the start-up lines only. decisions/2026-12-14-engine-log-on-options-screen.md.)
+var logView = (function(){
+  var LOG_PATH = '/userdata/.ja2/ja2.log';
+  var box = null, pre = null, title = null, timer = 0;
+
+  function close(){ if (box){ box.remove(); box = null; pre = null; title = null; } }
   // The Clipboard API needs a secure context (https through Tailscale, or localhost);
   // plain http on the LAN falls back to a hidden textarea and execCommand.
   function copyText(text){
@@ -2121,45 +2243,39 @@ var logView = (function(){
       done ? ok() : fail();
     });
   }
-  function copy(btn){
-    var logs = frame && frame.contentDocument && frame.contentDocument.getElementById('logs');
-    if (!logs) return;                                 // frame not loaded yet
-    var say = function(t){
-      btn.textContent = t;
-      clearTimeout(timer);
-      timer = setTimeout(function(){ btn.textContent = 'Copy'; }, 1500);
-    };
-    copyText(logs.textContent).then(function(){ say('Copied'); }, function(){ say('Copy failed'); });
+  function say(btn, t, back){
+    btn.textContent = t;
+    clearTimeout(timer);
+    timer = setTimeout(function(){ btn.textContent = back; }, 1500);
   }
-  function onLoad(frame){
-    var d = frame.contentDocument, tab = d && d.querySelector('#tabs [data-tab="logs"]');
-    if (!tab) return;
-    tab.click();
-    var st = d.createElement('style');
-    st.textContent = '#titlebar,#tabs,#footer{display:none}' +
-      '#win{width:auto;height:100%;min-height:0;margin:0;border:0;box-shadow:none}' +
-      '#tab-logs.active{display:flex;flex-direction:column;min-height:0}' +
-      '#logs{flex:1;width:auto;height:auto;margin-top:8px;font-size:13px;white-space:pre-wrap;word-break:break-all}';
-    d.head.appendChild(st);
-    var logs = d.getElementById('logs'), end = function(){ logs.scrollTop = logs.scrollHeight; };
-    end();                                             // newest lines first in view
-    new frame.contentWindow.MutationObserver(end).observe(logs, { childList:true });
+  function copy(btn){
+    if (!pre) return;
+    copyText(pre.textContent).then(function(){ say(btn, 'Copied', 'Copy'); }, function(){ say(btn, 'Copy failed', 'Copy'); });
+  }
+  function load(){
+    var text;
+    try { text = new TextDecoder().decode(FS.readFile(LOG_PATH)); }
+    catch(e){ text = '(cannot read ' + LOG_PATH + ': ' + (e && e.message || e) + ')'; }
+    var lines = text ? text.split('\n').length - 1 : 0;
+    title.textContent = 'Log: ' + lines + ' lines, ' + text.length + ' characters, read ' + new Date().toLocaleTimeString();
+    pre.textContent = text + '\n' + flight.text();
+    pre.scrollTop = pre.scrollHeight;                  // newest lines first in view
   }
   function open(){
     if (box) return;
     box = document.createElement('div');
     box.id = 'ja2-log';
-    box.innerHTML = '<div class="head"><span>Log</span><div><button type="button" data-act="copy">Copy</button>' +
-      '<button type="button" data-act="close">Close</button></div></div><iframe title="Log"></iframe>';
+    box.innerHTML = '<div class="head"><span></span><div><button type="button" data-act="refresh">Refresh</button>' +
+      '<button type="button" data-act="copy">Copy</button><button type="button" data-act="close">Close</button></div></div><pre></pre>';
     // SDL listens for mouseup on the whole document: a click here is not one for the game.
     box.addEventListener('mouseup', function(e){ e.stopPropagation(); });
+    box.querySelector('[data-act="refresh"]').addEventListener('click', load);
     box.querySelector('[data-act="copy"]').addEventListener('click', function(){ copy(this); });
     box.querySelector('[data-act="close"]').addEventListener('click', close);
-    frame = box.querySelector('iframe');
-    frame.addEventListener('load', function(){ try { onLoad(frame); } catch(e){ console.warn('[log]', e); } });
+    title = box.querySelector('.head span');
+    pre = box.querySelector('pre');
     document.body.appendChild(box);
-    var show = function(){ if (box) frame.src = 'settings.html'; };
-    try { syncSaves(show); } catch(e){ show(); }
+    load();
   }
   return { open: open };
 })();
@@ -2170,7 +2286,7 @@ var logView = (function(){
 // pair calls unlinked function pointers → "null function" at boot). Unstamped (local/git) → flat paths.
 // The default is our own build (engine/README.md); ?engine=<hash> starts another one from e/<hash>/,
 // e.g. to test it before switching. Not remembered.
-var __ENGINE_VER = (location.search.match(/[?&]engine=([0-9a-f]{12})\b/) || [])[1] || "bce0c05f4ff2";
+var __ENGINE_VER = (location.search.match(/[?&]engine=([0-9a-f]{12})\b/) || [])[1] || "5d6a135c7274";
 var __ENGINE_DIR = (__ENGINE_VER.charAt(0) === "_") ? "" : ("e/" + __ENGINE_VER + "/");
 // The engine's memory, made here instead of in ja2.js. The build asks for 512 MB that may grow to 4 GB,
 // and shared memory cannot move, so WebKit reserves the whole maximum up front. On the iPad that
@@ -2206,7 +2322,7 @@ var Module = {
   canvas: document.getElementById('canvas'),
   arguments: /[?&]editor\b/.test(location.search) ? ['-editor'] : [],
   print: function(t){ console.log(t); },
-  printErr: function(t){ console.warn(t); if (/error|fail|abort/i.test(t)) boot.error(t); },
+  printErr: function(t){ console.warn(t); flight.add('stderr', String(t).slice(0, 200)); if (/error|fail|abort/i.test(t)) boot.error(t); },
   setStatus: function(t){ setLoading(t); },
   monitorRunDependencies: function(n){ boot.deps(n); },
   preRun: [presetAudioContext, function(){
@@ -2364,7 +2480,18 @@ function onSyncDone(err){
 }
 // Ask the browser not to evict IndexedDB (saves) under storage pressure. Chrome grants silently.
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}
-window.__ja2Sync = function(){ try { syncSaves(onSyncDone); } catch(e){} try { mirrorSavesToFolder(); } catch(e){} try { mirrorSavesToCloud(); } catch(e){} try { mirrorSavesToMac(); } catch(e){} };
+// Each piece is timed for the flight recorder: a sync that blocks the page for seconds would look like a hang.
+function timedSync(name, run){
+  var t0 = flight.begin(name), done = function(){ flight.end(name, t0); };
+  try { Promise.resolve(run()).then(done, done); } catch(e){ done(); }
+}
+window.__ja2Sync = function(){
+  var t0 = flight.begin('sync'), done = function(err){ flight.end('sync', t0); onSyncDone(err); };
+  try { syncSaves(done); } catch(e){ flight.end('sync', t0); }
+  timedSync('mirror-folder', mirrorSavesToFolder);
+  timedSync('mirror-cloud', mirrorSavesToCloud);
+  timedSync('mirror-mac', mirrorSavesToMac);
+};
 setInterval(window.__ja2Sync, 15000);
 document.addEventListener('visibilitychange', function(){
   if (document.visibilityState === 'hidden') window.__ja2Sync();
@@ -2436,13 +2563,11 @@ function startPump(){
   mc.port1.onmessage = function(){
     scheduled = false;
     try {
-      if (perfOn){
-        var t0 = performance.now();
-        Module._ja2_pump_frame();
-        perfRecord(performance.now() - t0);
-      } else {
-        Module._ja2_pump_frame();
-      }
+      var t0 = performance.now();
+      Module._ja2_pump_frame();
+      var dt = performance.now() - t0;
+      flight.frame(dt);
+      if (perfOn) perfRecord(dt);
     }
     catch(e){
       // The game called exit() (Quit menu / SDL_QUIT). Emscripten unwinds the

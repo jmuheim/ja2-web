@@ -258,6 +258,19 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     t.ok(s.types(/keydown/).includes('keydown:ArrowRight'), 'the map scrolled (' + s.types(/keydown/).join(', ') + ')');
   });
 
+  stubTest(test, 'stance and stealth buttons press the engine\'s keys on the tactical screen', async (t, s) => {
+    const box = s.doc.getElementById('ja2-stance');
+    t.ok(box && box.hidden, 'hidden off the tactical screen');
+    s.screen(5);
+    t.ok(!box.hidden, 'shown on the tactical screen');
+    for (const k of ['s', 'c', 'p', 'z']) {
+      s.clear();
+      box.querySelector('[data-key="' + k + '"]').click();
+      await sleep(200);
+      t.eq(s.types(/key/), ['keydown:' + k, 'keyup:' + k], 'the ' + k + ' key, down and up');
+    }
+  });
+
   stubTest(test, 'keyboard button on the laptop and the save screen types into SDL', async (t, s) => {
     const btn = s.doc.getElementById('ja2-kbd'), input = s.doc.getElementById('ja2-kbd-input'), w = s.win;
     t.ok(btn.hidden, 'hidden on the tactical screen');

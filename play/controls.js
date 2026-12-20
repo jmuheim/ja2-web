@@ -112,6 +112,14 @@
     '#ja2-zoom .fill{position:absolute;left:0;right:0;bottom:0;border-radius:2px;background:#c69a52}',
     '#ja2-zoom .knob{position:absolute;left:50%;width:28px;height:28px;margin:0 0 -14px -14px;border-radius:50%;',
     ' background:linear-gradient(#f3e2bd,#c69a52);box-shadow:0 2px 6px rgba(0,0,0,.6)}',
+    // Stance and stealth for the selected mercs, in the window's bottom left corner (stanceCtl).
+    '#ja2-stance{position:fixed;z-index:45;left:calc(env(safe-area-inset-left) + 8px);bottom:calc(env(safe-area-inset-bottom) + 8px);',
+    ' display:flex;flex-direction:column;gap:6px}',
+    '#ja2-stance[hidden]{display:none}',
+    '#ja2-stance button{width:58px;height:36px;padding:0;border-radius:10px;border:1px solid rgba(198,154,82,.55);',
+    ' background:rgba(12,10,8,.7);color:#f3e2bd;font:600 12px/1 system-ui,-apple-system,sans-serif;cursor:pointer;',
+    ' touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
+    '#ja2-stance button:active{background:rgba(198,154,82,.35);border-color:#c69a52}',
     // Focusable for iOS (no display:none, not fully transparent), unseen, 16 px so focusing doesn't
     // zoom the page.
     '#ja2-kbd-input{position:fixed;top:0;left:0;width:2px;height:2px;padding:0;border:0;opacity:.01;font-size:16px;',
@@ -712,8 +720,42 @@
     return { update: update, stop: stop };
   })();
 
+  // Stance and stealth for the mercs selected, as the engine's keys do (Turn_Based_Input.cc): S stands, C
+  // crouches, P lies down, Z toggles stealth - for every merc of a rubber band selection, else for the
+  // one selected. The page presses the key, so a change in the engine's keys needs no change here.
+  var stanceCtl = (function(){
+    var LETTERS = { s:[83, 'KeyS'], c:[67, 'KeyC'], p:[80, 'KeyP'], z:[90, 'KeyZ'] };
+    var box = add(document.createElement('div'));
+    box.id = 'ja2-stance'; box.hidden = true;
+    box.innerHTML =
+      '<button type="button" data-key="s" title="Stand up (S)">Stand</button>' +
+      '<button type="button" data-key="c" title="Crouch (C)">Crouch</button>' +
+      '<button type="button" data-key="p" title="Lie down (P)">Prone</button>' +
+      '<button type="button" data-key="z" title="Toggle stealth (Z)">Sneak</button>';
+    function press(k){
+      var d = LETTERS[k];
+      function ev(type){
+        canvas.dispatchEvent(new KeyboardEvent(type, { key:k, code:d[1], keyCode:d[0], which:d[0], bubbles:true, cancelable:true }));
+      }
+      ev('keydown');
+      later(function(){ ev('keyup'); }, STEP_MS);
+    }
+    function update(){
+      var show = touch && !!canvas && window.__ja2Booted && window.__ja2Screen === GAME_SCREEN;
+      box.hidden = !show;
+    }
+    on(box, 'click', function(e){
+      e.stopPropagation();
+      var b = e.target.closest('button');
+      if (b) press(b.getAttribute('data-key'));
+    });
+    ['mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(function(t){ on(box, t, function(e){ e.stopPropagation(); }); });   // SDL listens on document
+    on(window, 'ja2state', update);
+    return { update: update };
+  })();
+
   window.__ja2Controls = {
-    update: function(){ keyboard.update(); quick.update(); zoomCtl.update(); },
+    update: function(){ keyboard.update(); quick.update(); zoomCtl.update(); stanceCtl.update(); },
     destroy: function(){
       dead = true;
       timers.forEach(clearTimeout); timers.clear();
