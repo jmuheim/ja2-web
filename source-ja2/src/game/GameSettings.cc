@@ -138,7 +138,7 @@ static void InitGameSettings(void)
 {
 	SetSoundEffectsVolume(63);
 	SetSpeechVolume(63);
-	MusicSetVolume(63);
+	MusicSetVolume(0);
 
 	GAME_SETTINGS& g = gGameSettings;
 	g.bLastSavedGameSlot                          = -1;
