@@ -16,6 +16,18 @@ let ctl, area, tmp, dir, handles = [];
 async function getDir() {
   return dir || (dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(DIR, { create: true }));
 }
+// A page that reloads (Quit, or a reload) starts before the old page's worker has let go of the
+// files, so a handle that is still taken is asked for again for up to 4 s.
+async function syncHandle(d, name, create) {
+  const file = await d.getFileHandle(name, { create: !!create });
+  for (let t0 = Date.now(); ; ) {
+    try { return await file.createSyncAccessHandle(); }
+    catch (e) {
+      if (e.name !== 'NoModificationAllowedError' || Date.now() - t0 > 4000) throw e;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+  }
+}
 function closeAll() {
   for (const h of handles) try { h.close(); } catch (e) {}
   handles = [];
@@ -35,14 +47,14 @@ async function open(m) {
   if (have !== m.version) return { supported: true, ready: false };
   try {
     for (const f of m.files) {
-      const h = await (await d.getFileHandle(f.name)).createSyncAccessHandle();
+      const h = await syncHandle(d, f.name);
       handles.push(h);
       if (h.getSize() !== f.size) { closeAll(); return { supported: true, ready: false }; }
     }
   } catch (e) {
     closeAll();
     if (e.name === 'NotFoundError') return { supported: true, ready: false };
-    // NoModificationAllowedError: another tab of the game holds the files.
+    // NoModificationAllowedError after the retries: another tab of the game holds the files.
     return { supported: false, error: e.name + ': ' + e.message };
   }
   return { supported: true, ready: true };
@@ -54,7 +66,7 @@ async function fillStart(m) {
   try { await d.removeEntry('version'); } catch (e) {}
   closeAll();
   for (const f of m.files) {
-    const h = await (await d.getFileHandle(f.name, { create: true })).createSyncAccessHandle();
+    const h = await syncHandle(d, f.name, true);
     h.truncate(0);
     handles.push(h);
   }

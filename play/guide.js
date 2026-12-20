@@ -6,11 +6,11 @@
 //  • watchMaps() - in preRun, before the engine opens its archives
 //  • update()    - on every screen change and once the game is ready
 //
-// The sector comes from the map file the engine reads: Maps.slf lies in MEMFS, and its table of
-// contents tells which map starts at which offset. The laptop page comes the same way from the
-// graphics read out of Laptop.slf. With an engine that has the world report (patch 0006), the switch
-// "Live game data (spoilers)" adds where everyone is, the quests, the secret places, the enemies in
-// every sector and the items in the loaded one.
+// The sector comes from the map file the engine reads: the table of contents of Maps.slf (in MEMFS,
+// or read on demand from storage) tells which map starts at which offset. The laptop page comes the
+// same way from the graphics read out of Laptop.slf. With an engine that has the world report (patch
+// 0006), the switch "Live game data (spoilers)" adds where everyone is, the quests, the secret places,
+// the enemies in every sector and the items in the loaded one.
 (function(){
   'use strict';
   // Reloaded live (?dev, see guideHost in index.html): the new copy takes over from the one running.
@@ -54,16 +54,24 @@
     if (box && st.tab === 'map'){ st.sel = key; render.fresh = false; render(); }   // inside the engine's file read: no calls into it
   }
   // SLF: the entry count at byte 512 of the header, the entries (280 bytes: name[256], offset, length,
-  // ...) at the end of the file. Returns offset → name, or null if the file is not readable here.
-  function slfIndex(node){
-    var c = node.contents, size = node.usedBytes;
-    if (!c || !c.buffer || !(size > 532)) return null;
-    var dv = new DataView(c.buffer, c.byteOffset, size), n = dv.getInt32(512, true);
+  // ...) at the end of the file. Returns offset → name, or null if the file is not readable here. Read
+  // through the stream's own read, not node.contents: an archive read on demand (lazyArchives in
+  // index.html) has no contents in memory.
+  function slfIndex(stream){
+    var size = stream.node.usedBytes, base = stream.stream_ops;
+    if (!(size > 532) || !base.read) return null;
+    function bytes(pos, len){
+      var b = new Uint8Array(len);
+      return base.read(stream, b, 0, len, pos) === len ? b : null;
+    }
+    var head = bytes(512, 4), n = head && new DataView(head.buffer).getInt32(0, true);
     if (!(n > 0 && n < 10000 && size - n * 280 > 532)) return null;
-    var dec = new TextDecoder('latin1'), map = new Map();
+    var toc = bytes(size - n * 280, n * 280);
+    if (!toc) return null;
+    var dv = new DataView(toc.buffer), dec = new TextDecoder('latin1'), map = new Map();
     for (var i = 0; i < n; i++){
-      var o = size - n * 280 + i * 280, name = dec.decode(c.subarray(o, o + 256));
-      map.set(dv.getUint32(o + 256, true), name.slice(0, name.indexOf('\0')));
+      var name = dec.decode(toc.subarray(i * 280, i * 280 + 256));
+      map.set(dv.getUint32(i * 280 + 256, true), name.slice(0, name.indexOf('\0')));
     }
     return map;
   }
@@ -90,7 +98,7 @@
     if (m){
       var ops = wrapped.get(stream.node);
       if (!ops){
-        var index = slfIndex(stream.node), base = stream.stream_ops, kind = /^maps$/i.test(m[1]) ? 'maps' : 'laptop';
+        var index = slfIndex(stream), base = stream.stream_ops, kind = /^maps$/i.test(m[1]) ? 'maps' : 'laptop';
         ops = !index ? base : Object.assign({}, base, {
           read: function(s, buffer, offset, length, position){
             var name = index.get(position);

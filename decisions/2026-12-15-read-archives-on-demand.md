@@ -1,6 +1,6 @@
 # Read archives on demand instead of keeping them in memory
 
-- **Status:** implemented for the speech archives, works on the iPad (2026-12-15)
+- **Status:** implemented for the speech archives, works on the iPad (2026-12-15). Extended to all big archives in [Read all big archives on demand](2026-12-20-read-all-big-archives-on-demand.md).
 - **Date:** 2026-12-15
 
 ## Context
@@ -82,7 +82,7 @@ The page caches itself and its worker on the online run. In airplane mode it the
 ## Next
 
 - Works on the iPad, confirmed by the user on 2026-12-15. Still open: whether loading savegames with other apps open now holds, and the iPhone.
-- If it holds: `Maps`, `Tilesets`, `Anims` and `Loadscreens` (237 MB) the same way. Together with speech that is 414 of the 485 MB.
+- `Maps`, `Tilesets`, `Anims` and `Loadscreens` (237 MB) the same way: done on 2026-12-20, see [Read all big archives on demand](2026-12-20-read-all-big-archives-on-demand.md).
 - Possible later: in *lazy* mode, skip reading the archive bytes from the cache at all, which would shorten the start.
 
 ## Alternatives

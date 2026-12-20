@@ -10,7 +10,7 @@ The guide in [walkthrough/guide/](../walkthrough/guide/) holds tips per sector, 
 ## What was tested
 
 - **The log line does not come.** Loading a savegame in desktop Chrome prints no `Loading map:` line at the default log level. The text sits in the wasm next to the map editor's summary strings.
-- **The map reads do.** The engine reads maps from `Maps.slf`, which lies in MEMFS. Its table of contents (261 entries, 280 bytes each at the end of the file) gives each map's name, offset and length. A hook on the file's `read` saw only `A9.DAT`, from offset 0, when a savegame in Omerta was loaded, also while the game then showed the strategic map.
+- **The map reads do.** The engine reads maps from `Maps.slf`, which lies in MEMFS (since 2026-12-20 it is read on demand from OPFS, and the guide reads its table of contents through the file's `read`). Its table of contents (261 entries, 280 bytes each at the end of the file) gives each map's name, offset and length. A hook on the file's `read` saw only `A9.DAT`, from offset 0, when a savegame in Omerta was loaded, also while the game then showed the strategic map.
 
 ## Decision
 

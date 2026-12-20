@@ -2306,13 +2306,14 @@ Module.onGameReady = function(){
   }
 
   // --- Archives read on demand (data-worker.js, decisions/2026-12-15-read-archives-on-demand.md) ---
-  // The speech archives (177 MB) stay out of memory. They live in OPFS, and data-worker.js reads them
-  // with synchronous access handles while the page spins on a SharedArrayBuffer until the bytes are
-  // there: the engine reads synchronously, and the main thread may not block in Atomics.wait. The
-  // first start after a new package keeps them in memory as before and copies them to OPFS once the
-  // game runs; later starts read them from there. ?nolazy keeps everything in memory.
+  // The big archives (speech, maps, tilesets, animations, load screens: 414 of the 485 MB) stay out of
+  // memory. They live in OPFS, and data-worker.js reads them with synchronous access handles while
+  // the page spins on a SharedArrayBuffer until the bytes are there: the engine reads synchronously,
+  // and the main thread may not block in Atomics.wait. The first start after a new package, or after
+  // this list grew, keeps them in memory as before and copies them to OPFS once the game runs; later
+  // starts read them from there. ?nolazy keeps everything in memory.
   var lazyArchives = (function(){
-    var NAMES = /\/(speech|npc_speech)\.slf$/i, AREA = 1 << 20, CHUNK = 4 << 20, EIO = 29;
+    var NAMES = /\/(speech|npc_speech|maps|tilesets|anims|loadscreens)\.slf$/i, AREA = 1 << 20, CHUNK = 4 << 20, EIO = 29;
     var mode = 'off', list = [], worker = null, ctl, area, seq = 0, calls = {}, broken = false;
     function base(f){ return f.filename.slice(f.filename.lastIndexOf('/') + 1); }
     function mb(){ return Math.round(list.reduce(function(n, f){ return n + f.end - f.start; }, 0) / 1048576); }
@@ -2327,7 +2328,7 @@ Module.onGameReady = function(){
     function stop(why){
       if (worker) worker.terminate();
       worker = null;
-      if (why) note('Speech in memory (' + why + ')');
+      if (why) note('Archives in memory (' + why + ')');
     }
     // Resolves to 'lazy' (the copies belong to package `ver` and are open), 'fill' (keep everything in
     // memory, copy after the start) or 'off' (keep everything in memory).
@@ -2355,7 +2356,7 @@ Module.onGameReady = function(){
         new Promise(function(_, reject){ setTimeout(function(){ reject(new Error('no answer')); }, 10000); }),
       ]).then(function(r){
         mode = r.ready && ver ? 'lazy' : r.supported ? 'fill' : 'off';
-        if (mode === 'lazy') note('Speech read from this device (' + mb() + ' MB less memory)');
+        if (mode === 'lazy') note('Archives read from this device (' + mb() + ' MB less memory)');
         if (mode === 'off') stop(r.error || 'no storage for it');
         return mode;
       }, function(e){
@@ -2406,7 +2407,7 @@ Module.onGameReady = function(){
     // OPFS in small pieces, with a pause between them, so the next start can leave them out.
     function fillLater(buf, version){
       if (mode !== 'fill') return;
-      note('Speech in memory · copying it to this device once the game runs');
+      note('Archives in memory · copying them to this device once the game runs');
       (function wait(){
         if (!window.__ja2Booted) return setTimeout(wait, 1000);
         setTimeout(function(){
@@ -2423,7 +2424,7 @@ Module.onGameReady = function(){
             });
             return p.then(function(){ return call({ fillEnd: { version: ver } }); });
           }).then(function(){
-            note('Speech copied to this device: the next start needs ' + mb() + ' MB less memory');
+            note('Archives copied to this device: the next start needs ' + mb() + ' MB less memory');
             stop();
           }, function(e){
             console.warn('[lazy] copy failed', e);

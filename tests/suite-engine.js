@@ -115,21 +115,23 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0' }, (test) => {
     t.ok(FS.readdir('/userdata/.ja2').some((n) => n === 'ja2.log'), 'the engine writes ja2.log');
   });
 
-  test('speech archives read on demand', async (t) => {
+  test('big archives read on demand', async (t) => {
     const g = t.game, FS = g.FS, dir = '/game/gamedata/data';
-    const name = FS.readdir(dir).find((n) => /^speech\.slf$/i.test(n));
-    t.ok(name, 'speech.slf is in the data folder');
-    if (!name) return;
-    const size = FS.stat(dir + '/' + name).size;
-    t.ok(size > 50 * 1048576, name + ' has its full size (' + Math.round(size / 1048576) + ' MB)');
-    // A read from the middle: from the in-memory package or, in lazy mode, from the copy in storage.
-    const buf = new Uint8Array(65536), st = FS.open(dir + '/' + name, 'r');
-    const n = FS.read(st, buf, 0, buf.length, Math.floor(size / 2));
-    FS.close(st);
-    t.eq(n, buf.length, 'a 64 KB read from the middle returns 64 KB');
-    t.ok(buf.some((b) => b !== 0), 'with data in it');
+    for (const want of ['speech', 'npc_speech', 'maps', 'tilesets', 'anims', 'loadscreens']) {
+      const name = FS.readdir(dir).find((n) => n.toLowerCase() === want + '.slf');
+      t.ok(name, want + '.slf is in the data folder');
+      if (!name) continue;
+      const size = FS.stat(dir + '/' + name).size;
+      t.ok(size > 10 * 1048576, name + ' has its full size (' + Math.round(size / 1048576) + ' MB)');
+      // A read from the middle: from the in-memory package or, in lazy mode, from the copy in storage.
+      const buf = new Uint8Array(65536), st = FS.open(dir + '/' + name, 'r');
+      const n = FS.read(st, buf, 0, buf.length, Math.floor(size / 2));
+      FS.close(st);
+      t.eq(n, buf.length, name + ': a 64 KB read from the middle returns 64 KB');
+      t.ok(buf.some((b) => b !== 0), name + ': with data in it');
+    }
     const ver = g.doc.getElementById('ld-ver').textContent;
-    t.note(/speech/i.test(ver) ? ver.match(/[^•]*speech[^•]*/i)[0].trim() : 'version line says nothing about speech');
+    t.note(/archives/i.test(ver) ? ver.match(/[^·]*archives[^·]*/i)[0].trim() : 'version line says nothing about the archives');
   });
 
   test('savegame bar only on the main menu', async (t) => {
