@@ -3288,6 +3288,13 @@ static void ToggleStealthMode(SOLDIERTYPE& s)
 	gfPlotNewMovement    = TRUE;
 	fInterfacePanelDirty = DIRTYLEVEL2;
 	s.bStealthMode       = !s.bStealthMode;
+	// A merc set to run (the page's double tap keeps him running, Touch_UI.cc RunNextMove) walks once he
+	// sneaks: running is loud in stealth mode too (OppList.cc MovementNoise).
+	if (s.bStealthMode && s.usUIMovementMode == RUNNING)
+	{
+		s.usUIMovementMode = WALKING;
+		s.fUIMovementFast  = 0;
+	}
 
 	ST::string msg = s.bStealthMode ? pMessageStrings[MSG_MERC_ON_STEALTHMODE] :
 						pMessageStrings[MSG_MERC_OFF_STEALTHMODE];

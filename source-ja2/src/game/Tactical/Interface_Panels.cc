@@ -2090,6 +2090,12 @@ static void BtnStealthModeCallback(GUI_BUTTON* btn, UINT32 reason)
 	if (reason & MSYS_CALLBACK_REASON_POINTER_UP)
 	{
 		gpSMCurrentMerc->bStealthMode = !gpSMCurrentMerc->bStealthMode;
+		// As the Z key (Turn_Based_Input.cc ToggleStealthMode): a merc set to run walks once he sneaks.
+		if (gpSMCurrentMerc->bStealthMode && gpSMCurrentMerc->usUIMovementMode == RUNNING)
+		{
+			gpSMCurrentMerc->usUIMovementMode = WALKING;
+			gpSMCurrentMerc->fUIMovementFast  = 0;
+		}
 		gfUIStanceDifferent = TRUE;
 		gfPlotNewMovement = TRUE;
 		fInterfacePanelDirty = DIRTYLEVEL2;
