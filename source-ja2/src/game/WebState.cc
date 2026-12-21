@@ -11,6 +11,8 @@
 //   touchMenu the Do/Run/X menu: its mode ("move", "action", "shoot") and the rect of its buttons
 //             in framebuffer px, or null
 //   assignMenu a merc's assignment menu is open on the tactical screen (the long press, Touch_UI.cc)
+//   talking   on the tactical screen: "panel" while a talk panel is open, "quote" while someone speaks
+//             without one (DialogueActive), else false; subtitles: the subtitles option is on
 //   laptop    the laptop page (Laptop.h LaptopMode) on the laptop screen, else null
 //   mapSel    the sector selected on the strategic map, on that screen, else null
 //   minute    the game clock (GetWorldTotalMin)
@@ -168,7 +170,9 @@ std::string buildState()
 	j += ",\"touchTarget\":";
 	if (guiCurrentScreen == GAME_SCREEN && GetTacticalTouchUITarget(mode)) str(j, touchMode(mode)); else j += "null";
 	j += ",\"talking\":";
-	j += guiCurrentScreen == GAME_SCREEN && (DialogueActive() || gfInTalkPanel) ? "true" : "false";
+	j += guiCurrentScreen != GAME_SCREEN ? "false" : gfInTalkPanel ? "\"panel\"" : DialogueActive() ? "\"quote\"" : "false";
+	j += ",\"subtitles\":";
+	j += gGameSettings.fOptions[TOPTION_SUBTITLES] ? "true" : "false";
 	j += ",\"assignMenu\":";
 	j += guiCurrentScreen == GAME_SCREEN && fShowAssignmentMenu ? "true" : "false";
 
