@@ -63,3 +63,19 @@ Engine findings from the source that bear on the clock cursor:
 - The engine's autosave runs when our turn ends, before `EndTurn` (`Handle_UI.cc`), not at its start.
 
 Open: the engine does not report the lock flags, the cursor, the soldier the AI acts for or the dialogue queue. If the recording above shows touches that arrive and a clock that stays, that report is the next step (engine patch, build, tests).
+
+## If the hang happens again (for the next session)
+
+The user pastes the log (options screen → Log → Refresh → Copy) and says the clock time of the hang. Read the recorder part around that time:
+
+1. `stall` or `nopump` in the window: the page or the engine blocked. Look at the work in progress (sync, mirror) and `slow` lines. Cause is on the page side.
+2. Ticks with about 60 fps, `ours`, `ui=2`, and `tap` / `up` lines present but nothing happens: touches arrive and the engine ignores them. Next step is the engine report (lock flags, cursor, acting AI soldier, dialogue queue in `WebState.cc`), which needs an engine build and tests. Ask the user for a "ja" first.
+3. `ctl` lines (`touch ignored: ...`) in the window: `controls.js` swallowed the touches. Fix the state machine there (a gesture that never ends, a scroll that never stops).
+4. `tap` shows touches, but no `up` follows: a finger is counted as still down. Look at the `touchend` / `touchcancel` handling in `controls.js`.
+5. No `tap` at all while the user says they tapped: the touches do not reach the page (iPadOS gesture, overlay, Safari). Ask for the iPad's state at that moment (Stage Manager, a system overlay, Split View).
+6. `ui=16` for 10 s or more after a move command: the lock of `SetUIBusy` (safety release at 25 s). Check whether the soldier's action ended.
+7. The cursor stays a clock after the lock ended and `ui=2`: the touch branch of `UIHandleLAEndLockOurTurn` does not reset it; reset it in an engine patch.
+
+The user's account of the first hang (23:33, 10 s clock in our own turn, taps useless, ended by itself) does not match the first recording (no touches, `ui=2`). Ask for the clock time again and compare. Ask whether the log really covers that run: the log view shows "Recorder, the run before" for the run before a reload.
+
+State on 2026-12-21: recorder and `ctl` notes are committed, the iPad test is pending, no engine patch built, no regression tests run (the change would need the engine-frames, log-view and touch/controls tests).
