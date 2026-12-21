@@ -116,9 +116,13 @@
     '#ja2-stance{position:fixed;z-index:45;left:calc(env(safe-area-inset-left) + 8px);bottom:calc(env(safe-area-inset-bottom) + 8px);',
     ' display:flex;flex-direction:column;gap:6px}',
     '#ja2-stance[hidden]{display:none}',
-    '#ja2-stance button{width:58px;height:36px;padding:0;border-radius:10px;border:1px solid rgba(198,154,82,.55);',
-    ' background:rgba(12,10,8,.7);color:#f3e2bd;font:600 12px/1 system-ui,-apple-system,sans-serif;cursor:pointer;',
+    '#ja2-stance button{width:48px;height:44px;padding:0;border-radius:10px;border:1px solid rgba(198,154,82,.55);',
+    ' background:rgba(12,10,8,.7);color:#f3e2bd;font:600 11px/1 system-ui,-apple-system,sans-serif;cursor:pointer;',
+    ' display:flex;align-items:center;justify-content:center;',
     ' touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
+    // The icons are cut out of the movement menu (icons/menu-*.png), black on transparent, here in cream.
+    '#ja2-stance img{display:block;width:calc(var(--w) * 2px);height:calc(var(--h) * 2px);image-rendering:pixelated;',
+    ' filter:invert(.93) sepia(.3);pointer-events:none}',
     '#ja2-stance button:active{background:rgba(198,154,82,.35);border-color:#c69a52}',
     // Focusable for iOS (no display:none, not fully transparent), unseen, 16 px so focusing doesn't
     // zoom the page.
@@ -384,6 +388,7 @@
 
     function near(x, y, px, py, slop){ return Math.abs(x - px) <= slop && Math.abs(y - py) <= slop; }
     function swallow(e){ e.preventDefault(); e.stopImmediatePropagation(); }
+    function note(text){ if (window.__ja2Flight) window.__ja2Flight.add('ctl', text); }   // the flight recorder in index.html
     function replay(e){ replaying.add(e); canvas.dispatchEvent(e); }
     function midpoint(list){
       var x = 0, y = 0, ids = [];
@@ -430,8 +435,14 @@
       })(1);
     }
 
+    // The engine's mouse double click runs only in real time, and then only if the merc's movement mode
+    // says so: in turn-based combat it walked, and in real time the first one after a stop did. So the
+    // engine is told first to set the mercs about to move to run (ja2_run_next, Touch_UI.cc RunNextMove;
+    // crouched and prone ones keep their stance), and the mouse double click follows (its click a frame after the first mouse move).
     function doubleClick(x, y){
       var steps = [['mousemove', 0], ['mousedown', 1], ['mouseup', 0], ['mousedown', 1], ['mouseup', 0]];
+      var M = window.Module;
+      if (M && typeof M._ja2_run_next === 'function') M._ja2_run_next();
       (function next(i){
         mouseAt(steps[i][0], steps[i][1], x, y);
         if (i + 1 < steps.length) later(function(){ next(i + 1); }, STEP_MS);
@@ -499,6 +510,7 @@
       if (e.type === 'touchstart'){
         if (g){
           if (g.mode === 'hold'){ swallow(e); startPan(e); return; }   // second finger
+          note('touch ignored: gesture ' + g.mode + ' not finished');
           swallow(e); return;                             // mid-drag or waiting: extra fingers are ignored
         }
         t = e.changedTouches[0];
@@ -506,7 +518,7 @@
           last = null; passAll = true; return;
         }
         swallow(e);
-        if (scroller.active()){ g = { mode:'wait', id:t.identifier }; return; }   // map still scrolling: ignored
+        if (scroller.active()){ note('touch ignored: map still scrolling'); g = { mode:'wait', id:t.identifier }; return; }   // map still scrolling: ignored
         if (e.touches.length > 1){ startPan(e); return; }
         var second = !!last && e.timeStamp - last.t <= TAP_MS && near(t.clientX, t.clientY, last.x, last.y, TAP_SLOP);
         var held = g = { mode:'hold', id:t.identifier, start:e, t0:e.timeStamp, x0:t.clientX, y0:t.clientY, x:t.clientX, y:t.clientY,
@@ -727,11 +739,18 @@
     var LETTERS = { s:[83, 'KeyS'], c:[67, 'KeyC'], p:[80, 'KeyP'], z:[90, 'KeyZ'] };
     var box = add(document.createElement('div'));
     box.id = 'ja2-stance'; box.hidden = true;
+    // Cut out of the movement menu's screenshot (decisions/2026-12-20-stance-buttons.md), with their pixel sizes.
+    var ICON = {
+      stand:  ['data:,', 13, 18],
+      crouch: ['data:,', 14, 14],
+      prone:  ['data:,', 18, 9]
+    };
+    function icon(n){ var d = ICON[n]; return '<img src="' + d[0] + '" style="--w:' + d[1] + ';--h:' + d[2] + '" alt="">'; }
     box.innerHTML =
-      '<button type="button" data-key="s" title="Stand up (S)">Stand</button>' +
-      '<button type="button" data-key="c" title="Crouch (C)">Crouch</button>' +
-      '<button type="button" data-key="p" title="Lie down (P)">Prone</button>' +
-      '<button type="button" data-key="z" title="Toggle stealth (Z)">Sneak</button>';
+      '<button type="button" data-key="s" title="Stand up (S)" aria-label="Stand up">' + icon('stand') + '</button>' +
+      '<button type="button" data-key="c" title="Crouch (C)" aria-label="Crouch">' + icon('crouch') + '</button>' +
+      '<button type="button" data-key="p" title="Lie down (P)" aria-label="Lie down">' + icon('prone') + '</button>' +
+      '<button type="button" data-key="z" title="Toggle stealth (Z)" aria-label="Toggle stealth">Sneak</button>';
     function press(k){
       var d = LETTERS[k];
       function ev(type){
