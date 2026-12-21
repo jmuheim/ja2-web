@@ -20,6 +20,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-13 | [Keep game data and savegames out of git](2026-12-13-git-history-without-game-data.md) | implemented |
 | 2026-12-20 | [Rename the working branch to `touch-devices-and-walkthrough`](2026-12-20-branch-touch-devices-and-walkthrough.md) | implemented |
 | 2026-12-14 | [Knowledge lives in the repository](2026-12-14-knowledge-in-repository.md) | active |
+| 2026-12-21 | [A README.md that lists our changes](2026-12-21-readme-lists-our-changes.md) | implemented |
 | 2026-12-14 | [Turn the work into a public fork of ja2-web](2026-12-14-public-fork-of-ja2-web.md) | decided, on hold |
 | 2026-12-14 | [Test the current version thoroughly first](2026-12-14-test-current-version-first.md) | active |
 | 2026-12-14 | [Remove the unused video `ja2-mov.mp4`](2026-12-14-remove-unused-video.md) | implemented |

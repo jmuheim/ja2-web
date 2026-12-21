@@ -1,3 +1,112 @@
+# ja2-web for touch devices, with a walkthrough built in
+
+This is [ja2-web](https://github.com/Virtastic/ja2-web) v1.0.4 (JA2 Stracciatella as WebAssembly), extended into a web app for the iPad and the iPhone. It plays offline as a web app, has more sophisticated touch controls and an optional in-game guide with tips for every place: quests, secret places, etc.
+
+This file lists what we changed and added compared with the release. The reasons, the alternatives and the details are in [decisions/](decisions/README.md), one file per decision. The original release notes are in [README.txt](README.txt); branch `master` keeps the release unchanged.
+
+## Running it
+
+- `python3 server.py` serves http://localhost:8795 (see [CLAUDE.md](CLAUDE.md) for the iPad over Tailscale and the iPhone over HTTPS on the local network).
+- The game data (`ja2-gamedata.js`, `ja2-gamedata.data`) is built outside the repository from your own JA2 Gold, see [the data package](decisions/2026-12-13-game-data-as-hosted-package.md). No game data is in git.
+
+## Platform and hosting
+
+- **Web app for the iPad**, added to the home screen, built on the release ([decision](decisions/2026-12-13-web-app-on-ipad.md)).
+- **Served from the Mac**: to the iPad through Tailscale ([decision](decisions/2026-12-13-host-from-mac-via-tailscale.md)), to the iPhone over HTTPS on the local network, port 8796 ([decision](decisions/2026-12-15-iphone-over-lan-https.md)).
+- **Our own engine**, built from the ja2-web source with our changes as patches ([decision](decisions/2026-12-19-build-engine-from-source.md), [engine/README.md](engine/README.md)). This branch ships only our builds; the release's prebuilt engine (`e/657728f4e689`) was removed here and is still on `master` ([decision](decisions/2026-12-20-own-engine-as-default.md)).
+- **A JA2 icon** for the browser tab and the home screen ([decision](decisions/2026-12-14-ja2-icon.md)).
+- **English UI strings** throughout; the unused video `ja2-mov.mp4` removed ([decision](decisions/2026-12-14-remove-unused-video.md)).
+
+## Game data, offline play and memory
+
+- **The game data as a prebuilt package**, so the player does not pick a folder ([decision](decisions/2026-12-13-game-data-as-hosted-package.md)).
+- **German edition**: GOG data with the Compiware German patch; the package decides the language ([decision](decisions/2026-12-20-german-edition.md)).
+- **Smaller audio**: speech and music as MP3; sounds and ambient stay WAV so loops play without gaps ([decision](decisions/2026-12-14-audio-as-mp3.md)).
+- **No intro videos** ([decision](decisions/2026-12-13-drop-intro-videos.md)).
+- **Offline play** through a service worker ([decision](decisions/2026-12-13-offline-via-service-worker.md)).
+- **Download that survives**: the package loads in parts, a broken download resumes, the start is watched and retried ([decision](decisions/2026-12-15-resume-download-and-watch-start.md)); the package goes into one buffer instead of many copies ([decision](decisions/2026-12-15-load-data-package-into-one-buffer.md)).
+- **Less memory on the iPad**: the big archives are read on demand from storage instead of kept in memory, 395 MB less ([speech](decisions/2026-12-15-read-archives-on-demand.md), [all big archives](decisions/2026-12-20-read-all-big-archives-on-demand.md)); the page makes the engine's memory, with a 1 GB maximum instead of 4 GB ([decision](decisions/2026-12-20-engine-memory-maximum.md)).
+- **Version and status line** on the loading screen ([decision](decisions/2026-12-13-loading-screen-version-line.md)).
+
+## Savegames
+
+- **Backup to the Mac** after every save ([decision](decisions/2026-12-13-savegame-backup-to-mac.md)).
+- **Export and import** on the main menu ([decision](decisions/2026-12-13-savegame-export-import.md)).
+- **Quick save and quick load buttons** at the top right on the tactical screen and the strategic map; Load asks once before it throws the game away ([decision](decisions/2026-12-20-quick-save-buttons.md)).
+- **The savegame database is reopened** when a write fails, which iOS causes after an app switch ([decision](decisions/2026-12-20-reopen-savegame-database.md)).
+
+## Display and sound
+
+- **Bigger game**: `?scale`, and a scale setting on the options screen ([parameter](decisions/2026-12-13-scale-parameter.md), [setting](decisions/2026-12-14-scale-setting-on-options-screen.md)).
+- **The bottom panel over the map**, so the battlefield fills the window; a × hides it, and it comes up by itself when a merc is selected ([decision](decisions/2026-12-20-panel-over-the-map.md)).
+- **Side panel on wide screens** (the iPhone): the merc panel beside the battlefield ([decision](decisions/2026-12-15-side-panel-on-wide-screens.md)).
+- **Zoom slider** at the bottom right, stepless and animated, instead of a pinch ([decision](decisions/2026-12-20-zoom-buttons.md)). While someone speaks, the view zooms out so the speech is visible.
+- **The canvas's clip box** takes the window's size, so the picture fits after an app switch ([decision](decisions/2026-12-20-clip-box-from-window-size.md)).
+- **A Play button after loading** (iOS needs a touch before sound), and a closing screen instead of a restart when the game quits ([decision](decisions/2026-12-20-play-button-and-no-restart-on-quit.md)).
+- **Sound comes back** after an app switch, also on a touch ([decision](decisions/2026-12-20-resume-audio-after-app-switch.md)), and plays when the iPhone is set to silent ([decision](decisions/2026-12-15-sound-in-silent-mode.md)).
+- **The music volume starts at 0** in a new installation (engine patch 0014, [decision](decisions/2026-12-20-music-volume-starts-at-zero.md)).
+
+## Touch controls
+
+All in [controls.js](controls.js), on top of Stracciatella's touch mode, through synthetic mouse and keyboard events ([decision](decisions/2026-12-13-touch-input-through-synthetic-mouse.md), [live reload](decisions/2026-12-13-controls-js-live-reload.md)).
+
+| Gesture | Does |
+|---|---|
+| Tap | selects a merc, or shows the target of a move or an action |
+| Second tap on the same tile | does it: walk there, open the door, talk ([decision](decisions/2026-12-20-no-touch-menu.md)) |
+| Double tap | the mercs run there, in real time and in turn-based combat; crouched and prone mercs keep their stance ([decision](decisions/2026-12-13-double-tap-runs.md)) |
+| Tap on an enemy | the crosshair with a small menu: Do (shoot), Aim, Mode |
+| Long press (0.2 s) | on the selected merc: the movement menu, or he bandages himself when he bleeds and holds a first aid kit; on another merc of ours: bandage him with a first aid kit in hand, else his assignment menu ([decision](decisions/2026-12-20-long-press-on-the-battlefield.md)) |
+| Drag | draws the selection rubber band ([decision](decisions/2026-12-13-drag-draws-rubber-band.md)) |
+| Two fingers drag | scrolls the map |
+| Two-finger tap | Escape: closes a menu or stops the mercs ([decision](decisions/2026-12-14-two-finger-tap-closes-touch-menu.md)) |
+
+- **Stance and stealth buttons** at the bottom left for the selected mercs: stand, crouch, prone (icons from the game's movement menu) and sneak, like the keys S, C, P and Z ([decision](decisions/2026-12-20-stance-buttons.md)).
+- **The engine's touch menu beside the finger**, with bigger buttons, drawn on top (engine patches 0004 and 0010, [decision](decisions/2026-12-13-touch-menu-at-finger-needs-engine-build.md)).
+- **A keyboard button** on the screens with text fields (laptop, save names), since iOS shows no keyboard otherwise ([decision](decisions/2026-12-13-ios-keyboard-button.md)).
+- **On the desktop**, the map stops scrolling when the mouse leaves the page.
+
+## The in-game guide
+
+- **An overlay** over the game, opened with the book at the top right, at the place the player is in: the player's own strategic map with tips per sector, and pages for the laptop, the shop and topics ([decision](decisions/2026-12-19-guide-overlay.md)).
+- **Tips with spoiler levels**, grouped by category, "Open all" and "Always show full contents"; the tips are written from rated sources ([walkthrough/](walkthrough/), [decision](decisions/2026-12-15-walkthroughs-in-game-idea.md)).
+- **Live game data from the engine** ("god mode"): where everyone is, quests, secret places, enemies per sector, items of the sectors visited, unseen items marked on screen (engine patches 0006–0009, [decision](decisions/2026-12-19-live-game-data-in-the-guide.md)).
+
+## Engine patches
+
+In [engine/patches/](engine/patches/), on ja2-web v1.0.4:
+
+| Patch | Change |
+|---|---|
+| 0001 | Fix: a militia soldier who spotted a buried mine no longer stops in front of it until the AI's 15 s deadlock break; backported from Stracciatella ([decision](decisions/2026-12-19-small-engine-fixes.md)) |
+| 0002 | Fix: the multi-selection stays in pan mode |
+| 0003 | The game state goes to the page (screen, mercs, menus) ([decision](decisions/2026-12-19-game-state-to-javascript.md)) |
+| 0004 | The touch menu beside the finger, with bigger buttons |
+| 0005 | Quick save and quick load hooks for the page's buttons ([decision](decisions/2026-12-19-quick-save-and-load-hooks.md)) |
+| 0006–0009 | Live game data for the guide: people, quests, secret places, enemies, items, stored facts |
+| 0010 | The touch menu drawn on top every frame |
+| 0011 | Fix: a quote no longer waits for a sound when the audio is stopped |
+| 0012 | Long press on the battlefield |
+| 0013 | No touch menu for moves: a second tap on the same tile is Do |
+| 0014 | The music volume starts at 0 |
+| 0015 | The shot menu: Do, Aim, Mode |
+| 0016 | Game state `talking`, for the zoom-out while someone speaks |
+| 0017 | A bleeding medic with a first aid kit bandages himself on a long press |
+| 0018 | The double tap runs, also in turn-based combat |
+
+## Debugging and tests
+
+- **`?dev`** reloads `controls.js`, `guide.js` and `guide.json` live while the game runs ([decision](decisions/2026-12-13-controls-js-live-reload.md)); `?engine=<hash>` starts another engine build ([engine/README.md](engine/README.md)).
+- **The engine log** on the options screen, with a Copy button ([decision](decisions/2026-12-14-engine-log-on-options-screen.md)).
+- **A flight recorder** for the 15 s hangs in turn-based combat, shown after the engine log, also from the run before a reload ([decision](decisions/2026-12-20-flight-recorder.md)).
+- **Regression tests** in the browser and for the server, run before engine changes ([tests/README.md](tests/README.md), [decision](decisions/2026-12-19-regression-tests-before-engine-changes.md)).
+
+## Licence
+
+GPL-3.0-or-later, as ja2-web and JA2 Stracciatella. JA2 itself is not included; bring your own JA2 Gold data.
+
+---
+
 # ja2-web
 
 **Play Jagged Alliance 2 in your browser.** The JA2 Stracciatella engine, compiled to WebAssembly, by [Virtastic](https://virtastic.app).
