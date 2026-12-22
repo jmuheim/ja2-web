@@ -36,6 +36,14 @@ On the iPad, after a reload that followed other apps, every start stopped at the
 - Now the worker passes a cached part on chunk by chunk, as the page reads it, and never holds a whole part. It drops a part only when its size is wrong; a failed read goes back to the page, which asks again from its byte (`?from=`).
 - Tested in desktop Chrome: the bytes from the worker match the server's at four offsets, also across part boundaries; a part replaced by a 6-byte entry fails the first read, is downloaded again on the second and is 32 MB again; regression tests pass.
 
+## Update 2026-12-22: a server error counts as offline
+
+The game started on the iPad only while `server.py` ran. With the Mac awake but the server stopped, `tailscale serve` still answers, with "502 Bad Gateway". For the worker that was an answer, not a failure: it passed the 502 on for `index.html`, `controls.js` and the other pages instead of using the cached copies. Without network at all (flight mode, Mac asleep) the fetch fails, so that case already worked.
+
+- `networkFirst` now treats every 5xx answer like a failed request: the cached copy is used, and without one the request fails.
+- The data package and the engine already behaved: the HEAD check counts a 502 as "unreachable", and the engine and the cached parts never ask the network.
+- Before going offline, start the game once with the server running, so the iPad gets the new worker, the current engine and the package. The loading screen then says "ready offline".
+
 ## Alternatives
 
 - **`file_packager --use-preload-cache`:** rejected. It stores the package in 64 MB chunks in IndexedDB, but `packageData.slice()` copies each chunk, so the package is briefly in memory twice (about 1.2 GB extra on the iPad).

@@ -23,7 +23,7 @@ This file lists what we changed and added compared with the release. The reasons
 - **German edition**: GOG data with the Compiware German patch; the package decides the language ([decision](decisions/2026-12-20-german-edition.md)).
 - **Smaller audio**: speech and music as MP3; sounds and ambient stay WAV so loops play without gaps ([decision](decisions/2026-12-14-audio-as-mp3.md)).
 - **No intro videos** ([decision](decisions/2026-12-13-drop-intro-videos.md)).
-- **Offline play** through a service worker ([decision](decisions/2026-12-13-offline-via-service-worker.md)).
+- **Offline play** through a service worker ([decision](decisions/2026-12-13-offline-via-service-worker.md)); since 2026-12-22 also when the Mac is awake but `server.py` is not running.
 - **Download that survives**: the package loads in parts, a broken download resumes, the start is watched and retried ([decision](decisions/2026-12-15-resume-download-and-watch-start.md)); the package goes into one buffer instead of many copies ([decision](decisions/2026-12-15-load-data-package-into-one-buffer.md)).
 - **Less memory on the iPad**: the big archives are read on demand from storage instead of kept in memory, 395 MB less ([speech](decisions/2026-12-15-read-archives-on-demand.md), [all big archives](decisions/2026-12-20-read-all-big-archives-on-demand.md)); the page makes the engine's memory, with a 1 GB maximum instead of 4 GB ([decision](decisions/2026-12-20-engine-memory-maximum.md)).
 - **Version and status line** on the loading screen ([decision](decisions/2026-12-13-loading-screen-version-line.md)).

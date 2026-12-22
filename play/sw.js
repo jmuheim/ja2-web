@@ -106,6 +106,9 @@ async function networkFirst(req, key) {
   const cache = await caches.open(SHELL);
   try {
     const res = await fetchRetryFast(req.url, req.mode === 'navigate' ? NAV_TIMEOUT_MS : TIMEOUT_MS);
+    // A 5xx is a gateway without server.py behind it (tailscale serve answers 502 while the Mac is
+    // awake but the server is not running): as good as offline, so the cached copy wins.
+    if (res.status >= 500) throw new Error('HTTP ' + res.status);
     if (!res.ok) return res;
     const copy = await rewrap(res);
     await cache.put(key, copy.clone());
