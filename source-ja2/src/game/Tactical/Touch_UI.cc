@@ -21,6 +21,8 @@
 #include "Weapons.h"
 #include "Turn_Based_Input.h"
 #include "Interactive_Tiles.h"
+#include "Structure_Wrap.h"
+#include "Structure.h"
 #include "Message.h"
 #include "Text.h"
 
@@ -245,6 +247,8 @@ void RegisterViewPortPointerPosition(INT16 x, INT16 y) {
 //    button held opens elsewhere;
 //  • on another merc of ours: with a first aid kit in hand he is bandaged at once; otherwise his
 //    assignment menu opens, as with the right button held on him;
+//  • with a tool in hand on a spot that fits it (a fence for wire cutters ...): it is used at once
+//    (UseToolInHand);
 //  • anywhere else the up is a plain tap (its touch menu comes up).
 // A second tap on the tile of the first one (the touch UI stands there): Do. Not for a shot, which has its
 // menu. The first finger's down is read in HandleTouchSecondTapDown, which keeps the
@@ -267,6 +271,43 @@ bool HandleTouchSecondTapUp() {
 	SOLDIERTYPE* const sel = GetSelectedMan();
 	if (sel == NULL) return false;
 	TacticalTouchUIConfirmCallback(NULL, MSYS_CALLBACK_REASON_TFINGER_UP);   // Do
+	return true;
+}
+
+// A tool in the hand is used at once on a fitting spot (user, 2026-12-22): wire cutters on a fence,
+// a tool kit on a vehicle, a gas can on a vehicle, a jar on a corpse, a tin can on a door, a first aid
+// kit on someone not of ours (ours are handled above). As a click in action mode and then its
+// confirmation: the merc walks there and does it. Weapons and explosives are left out: a long press
+// must not fire or throw without the shot's menu. On a spot that does not fit, the up stays a tap.
+static bool UseToolInHand(SOLDIERTYPE* const sel, SOLDIERTYPE const* const tgt) {
+	bool fits;
+	switch (GetActionModeCursor(sel)) {
+		case WIRECUTCURS: case REPAIRCURS: case REFUELCURS:
+			fits = UIMouseOnValidAttackLocation(sel);
+			break;
+		case AIDCURS:
+			if (tgt == NULL) return false;
+			fits = UIMouseOnValidAttackLocation(sel);  // says why not (no skill, no wound)
+			if (!fits) return true;
+			break;
+		case JARCURS:
+			fits = sel->bLevel == 0 && IsCorpseAtGridNo(guiCurrentCursorGridNo, sel->bLevel);
+			break;
+		case TINCANCURS: {
+			STRUCTURE* structure;
+			INT16      grid_no;
+			fits = GetCurInteractiveTileGridNoAndStructure(&grid_no, &structure) != NULL &&
+				structure->fFlags & STRUCTURE_ANYDOOR;
+			break;
+		}
+		default:
+			return false;
+	}
+	if (!fits) return false;
+	if (SelectedMercCanAffordAttack()) {
+		sel->sStartGridNo       = guiCurrentCursorGridNo;
+		guiPendingOverrideEvent = CA_MERC_SHOOT;
+	}
 	return true;
 }
 
@@ -334,6 +375,7 @@ bool HandleTouchLongPressUp() {
 			return true;
 		}
 	}
+	if (gpItemPointer == NULL && UseToolInHand(sel, tgt)) return true;
 	return false;                                // anywhere else the up stays a plain tap
 }
 
