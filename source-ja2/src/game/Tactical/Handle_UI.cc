@@ -571,7 +571,11 @@ ScreenID HandleTacticalUI(void)
 		else
 		{
 			// ATE: Check first that some modes are met....
-			if ( gCurrentUIMode != HANDCURSOR_MODE && gCurrentUIMode != LOOKCURSOR_MODE && gCurrentUIMode != TALKCURSOR_MODE )
+			// Action mode too: the movement menu's action button (wire cutters, first aid kit, ...) changes to
+			// it while the menu's overlay has just gone and the pointer is not yet back in the viewport, and
+			// M_ON_TERRAIN took it straight back to move mode (the right button does it from the viewport).
+			if ( gCurrentUIMode != HANDCURSOR_MODE && gCurrentUIMode != LOOKCURSOR_MODE && gCurrentUIMode != TALKCURSOR_MODE &&
+				gCurrentUIMode != ACTION_MODE )
 			{
 				guiCurrentEvent = M_ON_TERRAIN;
 			}
