@@ -122,6 +122,16 @@ class H(http.server.SimpleHTTPRequestHandler):
                 os.replace(p + '.tmp', p)
             return names[m[1]]
 
+    # The whole body, or None: when the connection breaks (the iPad falls asleep in the middle of an upload),
+    # read() returns what had arrived so far, and a piece of a savegame must not replace the whole one.
+    def _body(self, length):
+        data = self.rfile.read(length)
+        if len(data) == length:
+            return data
+        self.log_message('upload broke off after %d of %d bytes, not stored: %s', len(data), length, self.path)
+        self.close_connection = True
+        return None
+
     def _saves(self):
         os.makedirs(os.path.join(SAVE_DIR, 'history'), exist_ok=True)
         name = urllib.parse.unquote(self.path.split('?', 1)[0][len('/ja2-saves/'):])
@@ -152,7 +162,9 @@ class H(http.server.SimpleHTTPRequestHandler):
         length = int(self.headers.get('Content-Length') or -1)
         if length < 0 or length > SAVE_MAX:
             return self.send_error(413)
-        data = self.rfile.read(length)
+        data = self._body(length)
+        if data is None:
+            return
         mtime = int(self.headers.get('X-Mtime') or 0) or int(time.time() * 1000)
         if os.path.isfile(p):
             st = os.stat(p)
@@ -194,10 +206,13 @@ class H(http.server.SimpleHTTPRequestHandler):
         length = int(self.headers.get('Content-Length') or -1)
         if length < 0 or length > TEST_MAX:
             return self.send_error(413)
+        data = self._body(length)
+        if data is None:
+            return
         p = os.path.join(TEST_OUT, name)
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p + '.tmp', 'wb') as f:
-            f.write(self.rfile.read(length))
+            f.write(data)
         os.replace(p + '.tmp', p)
         return self._send_json(200, {'stored': name})
 

@@ -43,7 +43,7 @@ function overlaps(g) {
   const w = g.win, d = g.doc, out = [], list = [], canvas = d.getElementById('canvas');
   const rect = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
   const add = (name, r, el) => list.push({ name, r, el });
-  d.querySelectorAll('#ja2-bar button,#ja2-right button,#ja2-zoom,#ja2-panel-x,#ja2-guide-btn,#ja2-guide-btn .badges i,#ja2-marks-off,#ja2-kbd,#ja2-msgs,#ja2-avatars')
+  d.querySelectorAll('#ja2-bar button,#ja2-right button,#ja2-zoom,#ja2-panel-x,#ja2-guide-btn,#ja2-guide-btn .badges i,#ja2-marks-off,#ja2-kbd,#ja2-msgs,#ja2-avatars,#ja2-muted,#ja2-field')
     .forEach((e) => { if (shown(e) && !e.closest('[hidden]')) add(e.id || e.textContent.trim() || e.tagName, rect(e), e); });
   const side = d.getElementById('ja2-side');
   if (shown(side)) {
@@ -63,8 +63,8 @@ function overlaps(g) {
     });
   });
   d.querySelectorAll('#ja2-avatars button canvas').forEach((c) => {
-    const p = rect(c.parentNode), q = rect(c);
-    if (q.l < p.l - 1 || q.r > p.r + 1 || q.t < p.t - 1 || q.b > p.b + 1) out.push('the portrait of ' + c.parentNode.title + ' is outside its chip');
+    const p = rect(c.parentNode), q = rect(c);             // 48 px wide in a chip of 44 to 48 px, which cuts it
+    if (q.l < p.l - 2.1 || q.r > p.r + 2.1 || q.t < p.t - 1 || q.b > p.b + 1) out.push('the portrait of ' + c.parentNode.title + ' is outside its chip');
   });
   return { n: list.length, out };
 }
@@ -381,10 +381,43 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
     const marks = await waitFor(() => g.win.__ja2GameState.itemMarks, 5000, 'the marks in the game state');
     t.ok(marks.length >= 1 && marks.every((m) => m.x >= 0 && m.x < g.canvas.width && m.y >= 0 && m.y < g.canvas.height - 120 && m.k), 'on the battlefield: ' + JSON.stringify(marks));
     await waitFor(() => g.doc.querySelectorAll('#ja2-marks i').length === marks.length, 3000, 'the guide to draw them');
+    t.ok(marks.every((m) => typeof m.name === 'string' && m.n > 0 && m.more >= 0), 'each with the name of what lies there');
+    const named = marks.find((m) => m.name && !m.money), label = (m) => m.name.slice(0, 18);
+    t.ok(named && Array.from(g.doc.querySelectorAll('#ja2-marks b')).some((b) => b.textContent.indexOf(label(named)) === 0), 'and the label on the battlefield: ' + (named && named.name));
     t.ok(shown(g.doc.getElementById('ja2-marks-off')), 'the button to turn them off');
     g.doc.getElementById('ja2-marks-off').click();
     await waitFor(() => g.win.__ja2GameState.itemMarks === null, 5000, 'the marks to go');
     t.ok(!shown(g.doc.getElementById('ja2-marks-off')), 'and the button');
+  });
+
+  // decisions/2026-12-29-jump-to-items.md: the list of what the marks are about; a tap brings the view there.
+  test('the list of the marked items goes to where one lies', async (t) => {
+    const g = t.game, d = g.doc, M = g.win.Module, st = () => g.win.__ja2GameState, q = (s) => d.querySelector('#ja2-field ' + s);
+    if (typeof M._ja2_look_at_tile !== 'function') return t.note('this engine cannot show a place');
+    M._ja2_mark_items(1);
+    await waitFor(() => shown(q('[data-field=items]')), 5000, 'the button with the number of items');
+    M._ja2_world_report();
+    const list = JSON.parse(g.win.__ja2World).items.list.filter((i) => i.trap || i.vis !== 1);
+    t.eq(st().itemsLeft, list.length, 'the state counts what the marks are about in the whole sector');
+    t.ok(q('[data-field=items]').textContent.indexOf(list.length + ' item') === 0, 'so does the button: ' + q('[data-field=items]').textContent);
+    if (!q('[data-spot]')) q('[data-field=items]').click();
+    const rows = Array.from(d.querySelectorAll('#ja2-field [data-spot]'));
+    t.ok(rows.length > 0 && !q('.row[data-tip]'), rows.length + ' rows, in place of the tips');
+    const key = rows[0].dataset.spot, name = key.split('|')[0], places = list.filter((i) => i.name === name).map((i) => i.grid);
+    rows[0].click();
+    await waitFor(() => st().look && st().look.grid !== undefined, 5000, 'the engine to show the place');
+    await sleep(700);
+    const l = st().look;
+    t.ok(places.indexOf(l.grid) >= 0, name + ' lies there: ' + l.grid);
+    t.ok(l.x > 60 && l.x < g.canvas.width - 60 && l.y > 60 && l.y < g.canvas.height - 200, 'well inside the battlefield: ' + l.x + ',' + l.y);
+    t.ok(st().itemMarks.some((m) => m.x === l.x && m.y === l.y), 'on the item\'s own mark');
+    t.ok(shown(d.getElementById('ja2-look')) && d.getElementById('ja2-look').textContent.indexOf(name) === 0, 'the ring with its name: ' + d.getElementById('ja2-look').textContent);
+    t.eq([M._ja2_look_at_tile(-1, 0, 0), M._ja2_look_at_tile(160 * 160, 0, 0)], [0, 0], 'no place outside the map');
+    await waitFor(() => !st().look, 3000, 'the ring to go');
+    d.getElementById('ja2-marks-off').click();
+    await waitFor(() => st().itemMarks === null && st().itemsLeft === null, 5000, 'the marks to go');
+    t.ok(!q('[data-field=items]') || !shown(q('[data-field=items]')), 'and their list');
+    if (q('.list')) q('.top').click();                       // folded, as the next tests find it
   });
 
   test('guide with live game data', async (t) => {
@@ -449,6 +482,62 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
     g.FS.unlink(p);
     t.eq(await flush(g), null, 'flush after cleanup');
   }, { timeout: 120000 });
+
+  // An upload or a copy that broke off leaves a file that ends too early. Engines before patch 0032 died of it
+  // while reading the list of savegames, so also at every start (decisions/2026-12-29-incomplete-savegames.md).
+  test('an incomplete savegame is refused, and the running game goes on', async (t) => {
+    const g = t.game, M = g.win.Module, p = SAVES + '/QuickSave.sav', all = g.FS.readFile(SAVES + '/' + SAVE.file);
+    g.FS.writeFile(p, all.slice(0, Math.floor(all.length / 4)));
+    try {
+      const before = g.win.__ja2GameState;
+      t.eq(M._ja2_quick_load(), 2, 'quick load refused, with the reason');
+      await sleep(1000);
+      const st = g.win.__ja2GameState;
+      t.eq([st.sector, st.mercs.map((m) => m.name).join()], [before.sector, before.mercs.map((m) => m.name).join()], 'the same game as before');
+      const f0 = g.frameCount;
+      await sleep(500);
+      t.ok(g.frameCount > f0 || !g.win.__pumpErrors, 'the engine runs on');
+    } finally { g.FS.unlink(p); }
+    t.eq(await flush(g), null, 'flush after cleanup');
+  }, { timeout: 60000 });
+
+  // The numbers of the sounds count from 0 in every session, and a savegame brought its old ones along: a merc
+  // whose number was now the music's answered to nothing (engine patch 0033).
+  test('after loading nobody is still speaking', async (t) => {
+    const g = t.game, M = g.win.Module;
+    M._ja2_diag();
+    t.eq(JSON.parse(g.win.__ja2Diag).sel.sound, -1, 'the selected merc has no sound of an earlier session');
+  });
+
+  // decisions/2026-12-29-tips-on-the-battlefield.md: in combat folded; a tip opens level by level; the button
+  // with the name brings the view to the person.
+  test('the tips on the battlefield show the person they name', async (t) => {
+    const g = t.game, d = g.doc, M = g.win.Module, q = (s) => d.querySelector('#ja2-field ' + s);
+    await waitFor(() => shown(q('.top')), 5000, 'the button with the number of tips');
+    t.ok(!q('.list'), 'folded in combat');
+    q('.top').click();
+    t.ok(q('[data-tip=drassen-waldo]'), 'unfolded, with the tip about the mechanic');
+    q('[data-tip=drassen-waldo]').click();
+    t.ok(!q('.look button'), 'no name in the first hint, no button');
+    q('[data-tip=drassen-waldo]').click();
+    const b = q('.look button');
+    t.eq(b && b.textContent, 'Waldo', 'the second hint names him: the button');
+    b.click();
+    const look = await waitFor(() => g.win.__ja2GameState.look, 5000, 'the engine to show him');
+    await sleep(700);
+    const l = g.win.__ja2GameState.look, bfH = g.canvas.height - 140;
+    t.eq(look.name, 'Waldo', 'it is him');
+    // His hangar is near the map's upper edge, which stops the view on its way to the middle.
+    t.ok(Math.abs(l.x - g.canvas.width / 2) < 80 && l.y > 100 && l.y < bfH - 100, 'well inside the battlefield: ' + l.x + ',' + l.y);
+    t.ok(shown(d.getElementById('ja2-look')) && /Waldo/.test(d.getElementById('ja2-look').textContent), 'the ring with his name');
+    M._ja2_look_at(-1, 0);
+    await waitFor(() => !g.win.__ja2GameState.look, 3000, 'the ring to go');
+    M._ja2_world_report();
+    const away = JSON.parse(g.win.__ja2World).people.find((p) => p.name === 'Miguel');
+    t.eq(M._ja2_look_at(away.id, 0), 0, 'Miguel is not here: nobody to show');
+    q('.close').click(); q('.top').click();
+    t.ok(!q('.list'), 'folded again');
+  });
 
   test('saves flush and mirror (__ja2Sync)', async (t) => {
     const g = t.game, FS = g.FS;
@@ -528,8 +617,8 @@ session('phone 734x393, touch, side panel', { w: 734, h: 393, query: 'side=1', t
     // A merc is selected, so the single-merc panel is up (140 px; the team panel is 120).
     t.eq(sp.panelHeight(), 140, 'the single-merc panel is up');
     // Its map screen button (Interface_Panels.cc SM_MAPSCREEN_X/Y: team slots 498 + 91, 4) lies in the
-    // third piece [385, 640) of the column; the pieces are stacked at its bottom, each centred.
-    const px = 498 + 91 + 12, py = 4 + 12, a = 385, wPiece = 640 - 385;
+    // third piece [389, 636) of the column; the pieces are stacked at its bottom, each centred.
+    const px = 498 + 91 + 12, py = 4 + 12, a = 389, wPiece = 636 - 389;
     const u = ((col.width - wPiece) >> 1) + (px - a), v = col.height - 3 * 140 + 2 * 140 + py;
     const r = col.getBoundingClientRect(), cx = r.left + (u + 0.5) * r.width / col.width, cy = r.top + (v + 0.5) * r.height / col.height;
     const mk = () => new w.Touch({ identifier: 7, target: col, clientX: cx, clientY: cy, pageX: cx, pageY: cy, screenX: cx, screenY: cy });
@@ -697,8 +786,10 @@ session('phone 734x393, touch, side panel', { w: 734, h: 393, query: 'side=1', t
     await waitFor(() => /saved/i.test(d.getElementById('toast').textContent), 5000, 'the toast').catch((e) => t.fail(e.message));
     await waitFor(() => g.screen() === SCREEN.GAME, 15000, 'back on the tactical screen');
     await waitFor(() => !load.disabled, 5000, 'Load to be enabled').catch((e) => t.fail(e.message));
-    const n = g.screens.length;
+    const n = g.screens.length, was = load.getBoundingClientRect();
     load.click();
+    const now = load.getBoundingClientRect(), under = d.elementFromPoint(was.left + was.width / 2, was.top + was.height / 2);
+    t.ok(Math.abs(now.left - was.left) < 1 && Math.abs(now.width - was.width) < 1 && load.contains(under), 'Load stays under the finger while it asks');
     t.ok(load.classList.contains('arm') && /load\?/i.test(load.textContent), 'the first tap asks ("Load?")');
     await sleep(800);
     t.eq(g.screens.length, n, 'and does not load');
@@ -980,6 +1071,26 @@ session('tablet 1180x706, touch, panel over the map', { w: 1180, h: 706, touch: 
       t.eq(names(g, 'sel').length, 1, 'one merc selected');
       t.ok(!shown($(g, '#ja2-avatars')), 'no avatars');
       checkOverlaps(t, g, 'one merc');
+      const rows = {}, bar = Array.from(g.doc.querySelectorAll('#ja2-bar button')).filter(shown).map((b) => b.getBoundingClientRect());
+      bar.forEach((r) => (rows[Math.round(r.top)] = rows[Math.round(r.top)] || []).push(r));
+      const lines = Object.keys(rows).map(Number).sort((a, b) => a - b), side = $(g, '#ja2-side').getBoundingClientRect();
+      t.ok(lines.every((y) => rows[y].sort((a, b) => a.left - b.left).every((r, i, all) => !i || Math.abs(r.left - all[i - 1].right) < 0.6)), 'the buttons touch, without gaps');
+      t.ok(lines.every((y, i) => !i || Math.abs(y - lines[i - 1] - 44) < 1.1), 'and so do the rows (' + lines.length + ')');
+      t.ok(bar.every((r) => r.width >= 43.9 && r.height >= 43.9), 'none is smaller than 44 px (' + bar[0].width.toFixed(1) + ')');
+      if (g.win.__ja2View.dock && g.win.__ja2View.dock.strip.width >= 616) {
+        const left = rows[lines[0]][0].left, right = Math.max(...bar.map((r) => r.right));
+        t.ok(lines.length === 1 && Math.abs(right - side.right) < 1 && (Math.abs(left - side.left) < 2 || left > side.left && bar[0].width > 47.9), 'one row at the panel, as wide as it or with buttons of 48 px');
+      }
+      if (g.win.__ja2SidePanel.active()) {
+        // The body, the middle piece of the column: 175 px of the panel and its left edge (3 px) mirrored at the right.
+        // The pockets below it: 247 px of the panel, as wide as the column.
+        const col = $(g, '#ja2-side'), W = 178, x0 = (col.width - W) >> 1, y0 = col.height - 280;
+        const d = col.getContext('2d').getImageData(x0, y0, W, 140).data, at = (x, y) => Array.from(d.slice((y * W + x) * 4, (y * W + x) * 4 + 3));
+        const ys = Array.from({ length: 140 }, (_, y) => y), sum = (p) => p[0] + p[1] + p[2];
+        t.ok(ys.every((y) => [0, 1, 2].every((x) => at(x, y).join() === at(W - 1 - x, y).join())), 'the body\'s piece ends at the right as it does at the left');
+        const pd = col.getContext('2d').getImageData(0, y0 + 140, 8, 140).data, pocket = (x, y) => Array.from(pd.slice((y * 8 + x) * 4, (y * 8 + x) * 4 + 3));
+        t.ok(ys.slice(121, 130).every((y) => [170, 171, 172, 173, 174].every((x) => sum(at(x, y)) < 250) && sum(pocket(0, y)) < 250) && col.width === 247, 'no label lies across the cut');
+      }
       await withMarks(t, g, () => checkOverlaps(t, g, 'one merc, item marks on'));
       // No pause: the game stutters now, and the band of the next test must start where the finger landed all the same.
     }, { timeout: 150000 });
@@ -1006,6 +1117,11 @@ session('tablet 1180x706, touch, panel over the map', { w: 1180, h: 706, touch: 
         const f = { w: img.width, h: img.height, data: img.getContext('2d').getImageData(0, 0, img.width, img.height).data };
         t.ok(frameStats(f).mean > 30, 'not a dark one (' + frameStats(f).mean.toFixed(0) + ')');
       });
+      const cr = chips.map((c) => c.getBoundingClientRect()), br = $(g, '#ja2-bar').getBoundingClientRect(), zr = $(g, '#ja2-zoom').getBoundingClientRect();
+      t.ok(cr.every((r, i) => Math.abs(r.top - cr[0].top) < 0.6 && (!i || Math.abs(r.left - cr[i - 1].right) < 0.6)), 'side by side without gaps, nobody raised');
+      t.ok(chips.filter((c) => c.classList.contains('on')).length === 1, 'the leader in gold');
+      t.ok(Math.abs(cr[0].bottom - br.top) < 0.6 && Math.abs(cr[2].right - br.right) < 0.6, 'right on the button bar');
+      t.ok(Math.abs(zr.bottom - cr[2].top) < 0.6 && Math.abs(zr.right - br.right) < 0.6 && Math.abs(zr.width - cr[2].width) < 0.6, 'the zoom slider right on them, as wide as one');
       t.eq(state(g).panel, 'sm', 'the leader\'s inventory stays up');
       checkOverlaps(t, g, 'three mercs');
       if (shown($(g, '#ja2-panel-x'))) {
@@ -1024,6 +1140,28 @@ session('tablet 1180x706, touch, panel over the map', { w: 1180, h: 706, touch: 
       t.eq([names(g, 'sel'), names(g, 'multi').length < 2], [[other.name], true], 'Solo keeps only the leader');
       t.ok(!shown($(g, '#ja2-avatars')), 'the avatars are gone');
     }, { timeout: 60000 });
+
+    test('a muted merc is named, and speaks again after a tap', async (t) => {
+      const g = t.game, d = g.doc, M = g.win.Module, sel = () => g.win.__ja2GameState.mercs.find((m) => m.sel), box = d.getElementById('ja2-muted');
+      t.ok(!shown(box), 'nobody is muted');
+      t.eq(M._ja2_mute(sel().id, 1), 1, 'muted, as with the button beside the portrait');
+      await waitFor(() => shown(box), 3000, 'the notice');
+      t.ok(box.textContent.indexOf(sel().name) === 0 && sel().mute, 'it names ' + sel().name);
+      checkOverlaps(t, g, 'with the notice');
+      box.click();
+      await waitFor(() => !shown(box) && !sel().mute, 3000, 'him to speak again');
+    });
+
+    test('the team panel: the page shows it whole, and the inventory again after it', async (t) => {
+      const g = t.game, sp = g.win.__ja2SidePanel;
+      t.eq([state(g).panel, sp.panelHeight()], ['sm', 140], 'the inventory is up');
+      g.win.Module._ja2_panel(0);                          // as a right click on the portrait
+      await waitFor(() => state(g).panel === 'team' && sp.panelHeight() === 120, 5000, 'the page to show the team panel');
+      await sleep(300);
+      checkOverlaps(t, g, 'the team panel');
+      g.win.Module._ja2_panel(1);
+      await waitFor(() => state(g).panel === 'sm' && sp.panelHeight() === 140, 5000, 'the inventory');
+    });
 
     test('the engine\'s messages stay readable: above the buttons and the panel, and while zoomed in', async (t) => {
       const g = t.game, v = g.win.__ja2View;
@@ -1424,6 +1562,148 @@ session('tablet 1180x706, touch, doors, vehicle, right click', { w: 1180, h: 706
     await waitFor(() => inTruck(g).length === 3, 10000, 'all three in the truck').catch(() => {});
     t.eq(inTruck(g), ['Cliff', 'Hamous', 'Mud66'], 'all three sit in it');
   }, { timeout: 90000 });
+
+  test('no serious errors in the session', async (t) => {
+    t.eq(seriousErrors(t.game), [], 'no serious errors');
+  });
+});
+
+// Situations built with the game's own test keys from the save beside the bar (tests/make-saves.mjs), all in
+// Drassen (C13) in real time with Cliff selected: Hitman bleeding beside him, Cliff's first aid kit in his hand;
+// Cliff on the roof of the bar; Cliff in front of Herve at the counter.
+const WOUNDED_SAVE = { file: 'c13-wounded.sav', sector: 'C13', screen: SCREEN.GAME };
+const ROOF_SAVE = { file: 'c13-on-the-roof.sav', sector: 'C13', screen: SCREEN.GAME };
+const COUNTER_SAVE = { file: 'c13-at-the-counter.sav', sector: 'C13', screen: SCREEN.GAME };
+// ShopKeeper_Interface.cc: its panel stands in the framebuffer's corner. The dealer's first item, "Transaction", "Done".
+const SHOP = { SCREEN: 19, ITEM: [198, 46], DEAL: [200, 243], DONE: [345, 243] };
+
+session('tablet 1180x706, touch, wounded, roof, talk and shop', { w: 1180, h: 706, query: 'side=0&overlay=0', touch: true }, (test) => {
+  const UI = { MOVE: 2, MENU: 4 };
+  const state = (g) => g.win.__ja2GameState;
+  const merc = (g, name) => state(g).mercs.find((m) => m.name === name);
+  const selected = (g) => state(g).mercs.filter((m) => m.sel).map((m) => m.name);
+  const anim = (g) => { g.win.Module._ja2_diag(); return JSON.parse(g.win.__ja2Diag).sel.anim; };
+  const BANDAGING = [93, 94, 95];                          // START_AID, GIVING_AID, END_AID (Animation_Control.h)
+  async function press(g, x, y, ms, after) {
+    const p = g.toClient(x, y), pt = { id: 71, x: p.x, y: p.y };
+    g.touch('touchstart', [pt]); await sleep(ms); g.touch('touchend', [pt]);
+    await sleep(after);
+  }
+  const files = {};
+  async function quickLoad(t, g, save) {
+    g.FS.writeFile(SAVES + '/QuickSave.sav', files[save.file]);
+    const before = state(g);
+    t.eq(g.win.Module._ja2_quick_load(), 1, 'quick load of ' + save.file);
+    await waitFor(() => state(g) !== before && state(g) && state(g).screen === SCREEN.GAME && state(g).sector === save.sector && merc(g, 'Cliff') && merc(g, 'Cliff').sel, 60000, save.file);
+    await sleep(2500);
+  }
+  // Somebody of the sector in the middle of the view; the middle of their tile in framebuffer px.
+  async function lookAt(g, name) {
+    g.win.Module._ja2_world_report();
+    const w = JSON.parse(g.win.__ja2World);
+    g.win.Module._ja2_look_at(w.people.find((p) => p.name === name).id, 0);
+    await sleep(1500);
+    return state(g).look;
+  }
+
+  test('boots and loads the save with the wounded merc', async (t) => {
+    const g = t.game;
+    await g.waitScreen(SCREEN.MAINMENU, 60000);
+    for (const s of [WOUNDED_SAVE, ROOF_SAVE, COUNTER_SAVE]) files[s.file] = g.FS.readFile(SAVES + '/' + s.file);
+    await loadTestSave(t, g, 'tap', WOUNDED_SAVE);
+    const st = gameState(t, g);
+    if (!st) return;
+    t.eq([st.sector, st.battle, selected(g)], ['C13', false, ['Cliff']], 'C13, real time, Cliff selected');
+    t.ok(merc(g, 'Hitman').pos && merc(g, 'Cliff').pos, 'both on the screen');
+  }, { timeout: 150000 });
+
+  // The engine's own rule for our mercs is the tile they stand on ("Smart cursor" off); a finger goes for the figure.
+  test('a tap on the figure selects a merc, at the feet, the chest and the head', async (t) => {
+    const g = t.game;
+    for (const up of [12, 25, 38]) {
+      for (const name of ['Hitman', 'Cliff']) {
+        const p = merc(g, name).pos;
+        await press(g, p.x, p.y - up, 80, 900);
+        t.eq(selected(g), [name], name + ', ' + up + ' px above the tile');
+      }
+    }
+    // The selected merc's own figure does not hide the tile behind him.
+    const c = merc(g, 'Cliff').pos;
+    await press(g, c.x, c.y - 25, 80, 900);
+    t.eq([selected(g), state(g).touchTarget], [['Cliff'], 'move'], 'a tap on the selected one is a tap on the tile behind him');
+    await g.press('Escape', 'Escape', 27);
+    await sleep(400);
+  }, { timeout: 60000 });
+
+  test('a long press on the figure of the selected merc: the movement menu', async (t) => {
+    const g = t.game, c = merc(g, 'Cliff').pos;
+    await press(g, c.x, c.y - 30, 450, 1000);
+    t.eq(state(g).uiMode, UI.MENU, 'on his chest');
+    await g.press('Escape', 'Escape', 27);
+    await sleep(600);
+    t.eq(state(g).uiMode, UI.MOVE, 'Escape closes it');
+  });
+
+  test('a long press on the wounded merc bandages him, on the chest too', async (t) => {
+    const g = t.game, h = merc(g, 'Hitman').pos;
+    await press(g, h.x, h.y - 30, 450, 300);
+    let seen = null;
+    await waitFor(() => (seen = anim(g), BANDAGING.includes(seen)), 8000, 'Cliff to bandage (animation ' + seen + ')').catch(() => {});
+    t.ok(BANDAGING.includes(seen), 'Cliff bandages him (animation ' + seen + ')');
+    t.eq(selected(g), ['Cliff'], 'and stays selected');
+    await sleep(2000);
+  }, { timeout: 30000 });
+
+  // With the roofs shown the engine draws everything one storey (50 px) lower: the places it reports go along.
+  test('on the roof: the reported places are right in both views, and a merc is found there', async (t) => {
+    const g = t.game;
+    await quickLoad(t, g, ROOF_SAVE);
+    const level = async () => { await g.press('Tab', 'Tab', 9); await sleep(900); };
+    const look = await lookAt(g, 'Cliff'), c0 = merc(g, 'Cliff').pos.y;
+    t.eq(look && look.y, c0, 'the ring stands where he is reported');
+    await level();
+    const dy = merc(g, 'Cliff').pos.y - c0;
+    t.eq(Math.abs(dy), 50, 'the other view: one storey off');
+    if (dy < 0) await level();                              // the save opened with the roofs shown
+    const c = merc(g, 'Cliff').pos;
+    await press(g, c.x, c.y - 20, 450, 1000);
+    t.eq(state(g).uiMode, UI.MENU, 'a long press on Cliff on the roof: his movement menu');
+    await g.press('Escape', 'Escape', 27);
+    await sleep(600);
+    // A double tap three tiles on; the middle of a tile lies 10 px above the reported place.
+    await press(g, c.x + 60, c.y + 20, 80, 110);
+    await press(g, c.x + 60, c.y + 20, 80, 4000);
+    const now = merc(g, 'Cliff').pos;
+    t.eq([now.x - c.x, now.y - c.y], [60, 30], 'a double tap on the roof: he walks to that tile');
+  }, { timeout: 90000 });
+
+  test('at the counter: a double tap talks to Herve, Buy opens his shop, Done leaves it', async (t) => {
+    const g = t.game;
+    await quickLoad(t, g, COUNTER_SAVE);
+    const h = await lookAt(g, 'Herve');
+    t.ok(h && h.seen, 'Herve is in sight');
+    await press(g, h.x, h.y - 25, 80, 110);
+    await press(g, h.x, h.y - 25, 80, 300);
+    await waitFor(() => state(g).talking === 'panel', 10000, 'the talk panel').catch(() => {});
+    if (!t.eq(state(g).talking, 'panel', 'the talk panel is open')) return;
+    await sleep(1500);
+    // The panel's fifth button, "Kaufen". The first tap may only cut the greeting short.
+    for (let i = 0; i < 6 && state(g).screen !== SHOP.SCREEN; i++) await press(g, h.x + 44, h.y + 9, 80, 2500);
+    if (!t.eq(state(g).screen, SHOP.SCREEN, 'the shop is open')) return;
+    await sleep(1500);
+    const BALANCE = [14, 262, 64, 14];                     // "Kontostand"; Herve's speech stays above it
+    const before = await g.frame();
+    // Herve's greeting covers the deal; a tap may only cut his speech short.
+    for (let i = 0; i < 4 && g.win.__ja2Screen === SHOP.SCREEN && frameDiff(before, await g.frame(), BALANCE, 24).ratio < 0.01; i++) {
+      await press(g, ...SHOP.ITEM, 80, 1200);
+      await press(g, ...SHOP.DEAL, 80, 1200);
+      await g.press('Enter', 'Enter', 13);                 // "Pay from your account?" Yes
+      await sleep(2000);
+    }
+    t.ok(frameDiff(before, await g.frame(), BALANCE, 24).ratio >= 0.01, 'an item and Transaction: paid from the account');
+    for (let i = 0; i < 6 && state(g).screen === SHOP.SCREEN; i++) await press(g, ...SHOP.DONE, 80, 2500);
+    t.eq(state(g).screen, SCREEN.GAME, 'Done: back on the battlefield');
+  }, { timeout: 120000 });
 
   test('no serious errors in the session', async (t) => {
     t.eq(seriousErrors(t.game), [], 'no serious errors');

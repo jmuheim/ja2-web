@@ -13,3 +13,5 @@ Source tags:
 - `[F page]` Jagged Alliance Wiki on Fandom, page name
 - `[ND §x]`, `[BR §x]` the GameFAQs strategy guides by ND (2002) and BRobinson (1999)
 - `[FAD page]` fadden.com, `[L part]` Lilura1, `[P hints]` / `[P sorted-Q]` Patusco's hints and question sections
+- `[SDA]` Speed Demos Archive, Jagged Alliance 2
+- `[BP number]` Bear's Pit forum, the message with that number

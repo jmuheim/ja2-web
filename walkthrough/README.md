@@ -5,7 +5,7 @@ Groundwork for an in-game guide of our own: tips per sector and per screen that 
 - [sources.md](sources.md): the rated sources, best first.
 - [coverage.md](coverage.md): which source covers which sector, screen and topic, and the gaps.
 - [notes/](notes/): facts collected per region, with sources and contradictions; the basis for the guide.
-- [guide/](guide/): the guide itself, in our own words: north, west, south, and screens and mechanics (first draft 2026-12-19: 91 places, 182 tips); since 2026-12-29 also [how-to.md](guide/how-to.md): money, repairs, traps, locks, healing.
+- [guide/](guide/): the guide itself, in our own words: north, west, south, and screens and mechanics (first draft 2026-12-19: 91 places, 182 tips); since 2026-12-29 also [how-to.md](guide/how-to.md): money, repairs, traps, locks, healing, and the obscure tips ([decision](../decisions/2026-12-29-obscure-tips.md)); 103 places, 278 tips.
 - `raw/`: saved copies of sources, for rating only. Ignored by git, never committed.
 
 **Game version:** the original JA2 (English data, Gold patch level) in JA2 Stracciatella. No 1.13, Unfinished Business or Wildfire. A statement that differs in 1.13 or a mod is marked.

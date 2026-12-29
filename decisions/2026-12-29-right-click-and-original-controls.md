@@ -44,7 +44,7 @@ In the headless Chrome: doors in real time and in combat (also without enough ac
 
 Patch 0031, the truck with three mercs and five games at once, both builds side by side: with `c8d8a7339d72` the selected merc stayed outside in 4 of 8 runs, with `ddf72b274a39` in none of 12.
 
-Not checked: bandaging by right click (the same path as the wire cutters), the shop, the iPad and the iPhone.
+Bandaging by right click and the shop: checked later that day in the headless Chrome, both work ([savegames for it](2026-12-29-savegames-from-test-keys.md)). Not checked: the iPad and the iPhone.
 
 ## Known limits
 

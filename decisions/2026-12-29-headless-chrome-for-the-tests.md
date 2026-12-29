@@ -30,4 +30,4 @@ It is Chrome, not Safari: memory limits, sound and app switches of the iPad need
 
 ## Next
 
-Collect more savegames for known situations. So far: a fence with wire cutters, a battle in our turn, an unlocked door, mercs beside a vehicle. Missing: a wounded merc and a medic, a roof, the shop, a conversation.
+Collect more savegames for known situations. So far: a fence with wire cutters, a battle in our turn, an unlocked door, mercs beside a vehicle. A wounded merc and a medic, a roof, the shop and a conversation: [done the same day](2026-12-29-savegames-from-test-keys.md).

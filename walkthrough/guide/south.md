@@ -67,9 +67,9 @@ sources: JAS v1.12-ref/sectors; DE walkthrough/i13; GS tip 11
 ### alma-prison-captured · warning
 1. If one of your mercs is captured before Alma falls, this is where to look.
 2. Captured mercs are held in the I13 cell block. Keys come from dead guards.
-3. Free them as soon as you can: a wounded prisoner left too long may die.
+3. They are free as soon as one of your mercs enters the sector and the way out of the cell is open. There is no hurry: they do not bleed.
 quest: held-in-alma
-sources: P §3.10; DE walkthrough/i13
+sources: SRC Queen_Command.cc; P §3.10; DE walkthrough/i13
 
 ## I14 · Alma
 kind: town
@@ -333,18 +333,19 @@ sources: GS tip 33; JAS v1.12-ref/sectors; DE walkthrough/o3; ND §6 Deidranna
 ### garden-statues · secret
 1. There may be a shorter way to the end.
 2. A remote control lies in a locked cabinet in the garden house. Use it at the statues.
-3. The middle statue's pedestal opens onto a tunnel that leads straight to the queen's bunker. You do not have to take the rest of Meduna.
+3. The middle statue's pedestal opens onto a tunnel that leads straight to the queen's bunker. You do not have to take the rest of Meduna. Without the remote, any explosion right beside the statue opens it as well; a hand grenade is enough.
 disputed: Patusco only says the remote is near the statues (P §5.13). ND says it lies lost in the maze, probably dropped by Elliot, and works on one of four statues; BR says a switch in the small house at the bottom left opens one of three statues, and that a second way down from the maze needs a keycard.
-sources: DE walkthrough/o3; GS tip 34; P §5.13; ND §6 Deidranna; BR §9
+sources: SRC End_Game.cc; DE walkthrough/o3; GS tip 34; P §5.13; ND §6 Deidranna; BR §9
 
 ## O3_B1 · Tunnel
 kind: underground
 summary: A tunnel below the garden.
 
 ### tunnel · secret
-1. Quiet down here.
-2. No enemies. The tunnel joins the garden to the bunker below the palace (P3_B1).
-sources: DE walkthrough/o3; GS tip 40
+1. Do not count on an empty tunnel.
+2. It joins the garden to the bunker below the palace (P3_B1). The engine puts 8 to 12 soldiers and 5 to 7 elites in it, more on higher difficulty.
+disputed: jaggedalliance.de and GameStar found no enemies here.
+sources: SRC strategic-map-underground-sectors.json; DE walkthrough/o3; GS tip 40
 
 ## O4 · Meduna
 kind: special
@@ -375,10 +376,17 @@ sources: DE walkthrough/p3; GS tip 37
 
 ### palace-chimney · secret
 1. The queen is not where you would expect her.
-2. She waits in a bunker below the palace. The chimney in her living room leads down.
-3. Elliot is in the palace too, wounded and harmless.
-disputed: Patusco and ND (GameFAQs) say she may also be found in the palace (P §5.13); jaggedalliance.de, jas-guide and GameStar place her only in the bunker.
-sources: DE walkthrough/p3; P §5.13; GS tip 38
+2. Once the alarm is raised she waits in a bunker below the palace. The chimney in her living room leads down.
+3. Before the alarm she is upstairs. Elliot is in the palace too, wounded and harmless.
+sources: SRC PanicButtons.cc; DE walkthrough/p3; P §5.13; GS tip 38
+
+### palace-alarm · secret
+1. In here, surprise is worth more than firepower.
+2. The queen is upstairs until the alarm is raised. Then she runs for the stairs to the bunker (P3_B1), and her guards there are waiting.
+3. Kill her upstairs in the first turn, or cut her off: if you have come through the tunnel first and left fewer than five defenders in the bunker, she does not run.
+quest: kill-deidranna
+done: quest kill-deidranna
+sources: SRC PanicButtons.cc; SDA
 
 ## P3_B1 · Bunker
 kind: underground
@@ -388,10 +396,16 @@ summary: The queen's bunker below the palace.
 1. This is the final fight.
 2. Joe, the queen's bodyguard, waits at the entrance. A lever near the entrance disables the door alarm; a switch in another room controls the minefield in front of her quarters.
 3. Kill Joe at once and take cover. A key off a dead guard opens the guard room door. A cabinet in the living area holds a prototype auto rocket rifle. The queen is heavily armoured: gas her room, put on gas masks, then go in. Killing her ends the game.
-disputed: Patusco and the GameFAQs guides say Joe can be paid to leave (P §5.13); jaggedalliance.de says to kill him quickly.
+disputed: Patusco and the GameFAQs guides say Joe can be paid to leave (P §5.13); jaggedalliance.de says to kill him quickly. The engine counts what you give Joe; from $10,000 in total he answers differently.
 quest: kill-deidranna
 done: quest kill-deidranna
 sources: DE walkthrough/p3-1; GS tip 41; GS tip 42; P §5.13
+
+### bunker-cabinet · loot · missable
+1. What you find here depends on who came first.
+2. The cabinet in the living area holds the queen's own gear. If she has fled down here, it is empty and she wears it.
+3. Come through the tunnel before the alarm: then the auto rocket rifle and the Spectra armour with Compound 18 are yours, and she has to do without them.
+sources: SRC World_Items.cc
 
 ## N7 · Barracks
 kind: special
@@ -400,9 +414,9 @@ summary: An army barracks with a prison on the coastal road.
 ### n7-captured · warning
 1. Captured mercs may end up here.
 2. Mercs who surrender or are captured later in the game are taken here. Their gear lies in a crate.
-3. A captured I.M.P. merc is interrogated by the queen; whether they tell the truth or lie makes little difference, and someone leaves the door open.
+3. The queen comes to question a captured merc; whether they tell the truth or lie makes little difference, and someone leaves the door open.
 quest: interrogation
-sources: DE walkthrough/n7; P §3.10
+sources: SRC Meanwhile.cc; DE walkthrough/n7; P §3.10
 
 ### n7-laws · loot
 1. A good place for heavy weapons.
@@ -412,11 +426,20 @@ sources: DE walkthrough/n7; JAS v1.12-ref/sectors; P §2.8.1
 
 ### n7-surrender · secret
 1. Being captured on purpose can get you somewhere.
-2. ND describes wearing a Deidranna or Arulco T-shirt, entering an enemy sector and surrendering: you are taken to N7 and questioned by the queen.
-3. From there you can break out, and ND says you can even kill her. It seems to need Tixa and Alma taken first. Save before you try.
-disputed: Only ND reports this, and asks to test it with a save.
+2. The second time mercs surrender, they are taken here and questioned by the queen, and from here it is not far to the palace.
+3. When the enemy offers surrender is under Capture in the topics, the whole way under Straight to the end.
+disputed: ND (GameFAQs) says you need a Deidranna or Arulco T-shirt for it, and that Tixa and Alma have to be taken first; the engine asks for neither.
 quest: interrogation
-sources: ND §4 Weird items
+sources: SRC Queen_Command.cc; ND §4 Weird items
+
+### n7-queen-mines · secret · missable
+1. The queen leaves her palace at least once.
+2. She comes to N7 herself to question captured mercs. Mines you buried there before are a danger to her, not to your team.
+3. Get into N7 once, bury several mines on the way to the cells and leave. If mercs are captured later and she steps on them during the scene, the game is won.
+disputed: Reported on the Bear's Pit forum; the players do not agree whether it happens when she comes or when she leaves. The engine's code allows it. Save first.
+quest: interrogation
+done: quest kill-deidranna
+sources: BP 150624; SRC Explosion_Control.cc
 
 ## topic:scientist · The missing scientist
 kind: topic
@@ -425,7 +448,7 @@ summary: A side quest that starts with a scene between the queen and Elliot abou
 ### scientist-robot · recruit
 1. Someone has fled the queen's service and is hiding on a farm.
 2. The scientist hides in a farmhouse with a lab in the barn, in one of the sectors H7, H16, I11 or E4.
-3. A switch in a cabinet in the house opens the barn. He builds you a robot if you bring a video camera (Franz in Balime) and a rifle. Choose a good rifle in good condition (ND likes the C-7): the robot keeps it for good. It shoots well, takes little damage and has high health, but it is slow, cannot reload and is repaired by a mechanic. One merc must wear the remote headset.
+3. A switch in a cabinet in the house opens the barn. He builds you a robot if you bring a video camera (Franz in Balime) and a rifle. Choose a good rifle in good condition (ND likes the C-7): the robot keeps it for good. It shoots well, takes little damage and has high health, but it is slow, cannot reload and is repaired by a mechanic. One merc must wear the remote headset. If the robot is destroyed, he can build a second one.
 disputed: The sources name different sectors; the engine picks one of H7, H16, I11, E4 at random.
 quest: find-scientist
 done: recruited Robot

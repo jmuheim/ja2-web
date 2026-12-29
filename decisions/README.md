@@ -17,6 +17,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-19 | [Build the engine from source, with our changes as patches](2026-12-19-build-engine-from-source.md) | implemented |
 | 2026-12-19 | [Regression tests before changing the engine](2026-12-19-regression-tests-before-engine-changes.md) | implemented |
 | 2026-12-29 | [A headless Chrome instead of the Claude extension](2026-12-29-headless-chrome-for-the-tests.md) | implemented, also for the regression tests |
+| 2026-12-29 | [Test savegames built with the game's own test keys](2026-12-29-savegames-from-test-keys.md) | implemented, tests pass |
 | 2026-12-29 | [Test on an Android emulator too, once a feature is accepted](2026-12-29-android-emulator-tests.md) | done twice; a real Android device not tried |
 | 2026-12-20 | [Our own engine build is the default; the prebuilt engine is removed](2026-12-20-own-engine-as-default.md) | works on the iPad |
 | 2026-12-13 | [Keep game data and savegames out of git](2026-12-13-git-history-without-game-data.md) | implemented |
@@ -45,7 +46,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-15 | [Read archives on demand instead of keeping them in memory](2026-12-15-read-archives-on-demand.md) | implemented for speech, works on the iPad |
 | 2026-12-20 | [Read all big archives on demand, not only speech](2026-12-20-read-all-big-archives-on-demand.md) | works on the iPad (395 MB less memory) |
 | 2026-12-20 | [The page makes the engine's memory, with a 1 GB maximum instead of 4 GB](2026-12-20-engine-memory-maximum.md) | implemented, iPad test pending |
-| 2026-12-16 | [Import the player's own game ZIP in the browser, without MP3 conversion](2026-12-16-import-own-game-zip-in-browser.md) | planned, on hold |
+| 2026-12-16 | [Import the player's own game ZIP in the browser, without MP3 conversion](2026-12-16-import-own-game-zip-in-browser.md) | planned as a long-term goal, on hold |
 | 2026-12-13 | [Show a version and status line on the loading screen](2026-12-13-loading-screen-version-line.md) | implemented |
 
 ## Savegames
@@ -56,6 +57,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-13 | [Savegame export and import on the main menu](2026-12-13-savegame-export-import.md) | implemented |
 | 2026-12-20 | [Reopen the savegame database when a flush fails](2026-12-20-reopen-savegame-database.md) | implemented, iPad test pending |
 | 2026-12-29 | [Savegames on several devices: quick saves per device, conflicts kept twice](2026-12-29-savegames-on-several-devices.md) | implemented (patch 0026), iPad and iPhone test pending |
+| 2026-12-29 | [Incomplete savegames are refused, and not stored in the backup](2026-12-29-incomplete-savegames.md) | implemented (patch 0032), tests pass |
 
 ## Display and controls
 
@@ -84,12 +86,15 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-20 | [The bottom panel over the map, with a × to hide it](2026-12-20-panel-over-the-map.md) | implemented; the × and the peek replaced by the next row |
 | 2026-12-29 | [Panel, avatars and buttons in one dock on the right; messages always readable](2026-12-29-dock-right-messages-lifted.md) | implemented (patch 0030), tests pass, also on an Android emulator; iPad and iPhone test pending |
 | 2026-12-20 | [Flight recorder for the 15 s hangs, shown in the log view](2026-12-20-flight-recorder.md) | implemented, iPad test pending |
+| 2026-12-29 | [The buttons touch, in one row where they fit](2026-12-29-buttons-without-gaps.md) | implemented, tests pass, iPad and iPhone test pending |
 | 2026-12-29 | [The clock cursor that stays: cause, fix, and a restart button](2026-12-29-clock-cursor-freeze.md) | implemented (patches 0023-0025), tests pass, iPad test pending |
 | 2026-12-22 | [The movement menu's action button keeps action mode (wire cutters on the iPad)](2026-12-22-movement-menu-action-keeps-action-mode.md) | implemented (patch 0021), tried in desktop Chrome, iPad test pending |
 | 2026-12-14 | [Two-finger tap closes the touch menu](2026-12-14-two-finger-tap-closes-touch-menu.md) | superseded by the next row |
 | 2026-12-29 | [Touches wait for the engine's frames, not for fixed times](2026-12-29-touches-wait-for-engine-frames.md) | implemented, tests pass, also on an Android emulator; iPad test pending |
 | 2026-12-29 | [Left and right click with a two-finger tap, an Esc button, and the original controls as an option](2026-12-29-right-click-and-original-controls.md) | implemented (patches 0027 and 0031), tests pass, iPad test pending |
 | 2026-12-29 | [Two old input bugs: volume sliders that jump, Escape that swallows the next release](2026-12-29-sliders-and-escape-fixes.md) | implemented (patches 0028 and 0029), tests pass, iPad test pending |
+| 2026-12-29 | [A finger finds our mercs by their figure, not by their tile](2026-12-29-finger-finds-the-figure.md) | implemented (patch 0036), tests pass, iPad test pending |
+| 2026-12-29 | [Mercs that say nothing when tapped](2026-12-29-silent-mercs.md) | implemented (patches 0033, 0034 and 0036), tests pass, iPad test pending |
 | 2026-12-13 | [Scroll the map through simulated arrow keys](2026-12-13-map-scrolling-through-arrow-keys.md) | implemented; arrow pad removed 2026-12-20 |
 | 2026-12-13 | [iOS keyboard button for text fields](2026-12-13-ios-keyboard-button.md) | implemented |
 | 2026-12-13 | [The touch menu next to the finger needs an engine change](2026-12-13-touch-menu-at-finger-needs-engine-build.md) | works on the iPad |
@@ -102,6 +107,9 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-15 | [Play the sound when the iPhone is set to silent](2026-12-15-sound-in-silent-mode.md) | implemented |
 | 2026-12-19 | [The in-game guide: an overlay over the player's strategic map, the place detected from file reads](2026-12-19-guide-overlay.md) | implemented, iPad test pending |
 | 2026-12-29 | [How-to topics in the guide: money, repairs, traps, locks, healing](2026-12-29-how-to-topics-in-the-guide.md) | implemented, iPad test pending |
+| 2026-12-29 | [Tips on the battlefield, people shown in place, and item marks with names](2026-12-29-tips-on-the-battlefield.md) | implemented (patches 0034 and 0035), tests pass, iPad and iPhone test pending |
+| 2026-12-29 | [A list of the marked items, and a jump to each](2026-12-29-jump-to-items.md) | implemented (patch 0037), tests pass, iPad and iPhone test pending |
+| 2026-12-29 | [Obscure tips and the fast way to the end](2026-12-29-obscure-tips.md) | implemented, iPad test pending |
 
 ## Debugging
 

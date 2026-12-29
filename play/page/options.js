@@ -255,7 +255,13 @@ function resumeQuickSave(){
     }
     menuAt = menuAt || performance.now();
     if (!quickSaveTime()){ window.__ja2Toast('There is no quick save to load'); return; }
-    if (Module._ja2_quick_load()){ flight.add('restart', 'quick load after ' + Math.round(performance.now() - menuAt) + ' ms in the main menu'); return; }
+    var r = Module._ja2_quick_load();
+    if (r === 2){
+      flight.add('restart', 'the quick save is incomplete');
+      window.__ja2Toast('The quick save is incomplete and cannot be loaded. Load another savegame', 'err');
+      return;
+    }
+    if (r){ flight.add('restart', 'quick load after ' + Math.round(performance.now() - menuAt) + ' ms in the main menu'); return; }
     if (performance.now() - menuAt < 5000){ setTimeout(next, 100); return; }
     flight.add('restart', 'quick load refused');
     window.__ja2Toast('The quick save could not be loaded', 'err');

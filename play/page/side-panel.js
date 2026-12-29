@@ -36,20 +36,25 @@ window.__ja2Screen = (typeof window.__ja2Screen === 'number') ? window.__ja2Scre
 // canvas at the same spot of the panel, so the engine takes them as touches on its own panel.
 // Switched on at boot together with the resolution (sideRes); see
 // decisions/2026-12-15-side-panel-on-wide-screens.md.
-var SIDE_COL_W = 255;   // framebuffer px: the column, as wide as the widest piece
+var SIDE_COL_W = 247;   // framebuffer px: the column, as wide as the widest piece
 var SIDE_COL_H = 420;   // framebuffer px: the three pieces of the single-merc panel
 var PANEL_ROWS = 140;   // framebuffer px: with the side panel or the overlay, the rows below what is shown of the
                         // battlefield - the taller panel's, so that the view is the same under both
 var sidePanel = (function(){
   // The engine's two bottom panels (640 px wide, centred), each cut between its groups. Team panel:
   // three mercs | three mercs | buttons and radar. Single-merc panel: portrait, stats and actions |
-  // body | pockets and radar.
+  // body | pockets and radar. The cuts leave out the rim of the whole panel at the right and,
+  // beside the first three mercs, at the left (4 px): the column is that much narrower and the battlefield
+  // wider. Between the body and the pockets the panel goes on without an edge, so the body
+  // gets the dark one of its left side once more, mirrored: the third number is how many columns (finish).
   var PANELS = {
-    team: { h:120, cuts:[[0, 251], [251, 500], [500, 640]] },
-    sm:   { h:140, cuts:[[0, 212], [212, 385], [385, 640]] }
+    team: { h:120, cuts:[[5, 252], [255, 502], [502, 636]] },
+    sm:   { h:140, cuts:[[0, 214], [214, 389, 3], [389, 636]] }
   };
-  // Which panel is up: the single-merc panel is 20 px taller, and its top border is the same for every
-  // merc - where the team panel is up, those pixels are battlefield. [x, B, G, R] in row SM_PROBE_Y of
+  // Which panel is up: the game state says so (panel, engine patch 0030). Its pixels do not: the engine ends
+  // its view above the taller panel under both (tellEngine), so the single-merc panel's top rows stay on the
+  // frame over the team panel. They are for an engine or a screen that reports no state: the single-merc
+  // panel's top border is the same for every merc. [x, B, G, R] in row SM_PROBE_Y of
   // that panel, as the engine uploads them; x clear of 214..534, where the item description box and
   // the stack popups cover the panel. The pieces switch once two frames in a row agree.
   var SM_PROBE_Y = 2, SM_PROBE_MIN = 12;
@@ -80,7 +85,7 @@ var sidePanel = (function(){
   try { dockTop = localStorage.getItem('ja2_dock') === 'top'; } catch(e){}
   var mode = 'team', seen = null, told = false;
   var images = {};               // mode → ImageData of that panel, reused every frame
-  var pieces = null;             // where they go: [{a, b, x, y, w, h}], for this mode and column height
+  var pieces = null;             // where they go: [{a, b, x, y, w, h, end}], for this mode and column height
   var touches = new Map();       // finger on the column → the touch replayed on the canvas
   var nextId = 1, lastMouse = null;
   // A release reaches the canvas at least this long after its press: the engine looks at the button
@@ -111,12 +116,21 @@ var sidePanel = (function(){
       return;
     }
     pieces = p.cuts.map(function(c, j){
-      return { a:c[0], b:c[1], x:(SIDE_COL_W - (c[1] - c[0])) >> 1, y:top + j * p.h, w:c[1] - c[0], h:p.h };
+      var w = c[1] - c[0], end = c[2] || 0;
+      return { a:c[0], b:c[1], x:(SIDE_COL_W - w - end) >> 1, y:top + j * p.h, w:w, h:p.h, end:end };
     });
     ctx.clearRect(0, 0, el.width, el.height);
   }
+  // The right edge of a piece that has none of its own (PANELS): its left one, column by column.
+  function finish(img, r){
+    for (var i = 0; i < r.end; i++){
+      var from = r.a + r.end - 1 - i;
+      ctx.putImageData(img, r.x + r.w + i - from, r.y, from, 0, 1, r.h);
+    }
+  }
   function paint(px, w, h){
-    var want = isSM(px, w, h) ? 'sm' : 'team';
+    var st = window.__ja2GameState, up = st && st.panel;
+    var want = PANELS[up] ? up : isSM(px, w, h) ? 'sm' : 'team';
     if (want === mode) seen = null;
     else if (want !== seen) seen = want;
     else { mode = want; seen = null; pieces = null; layoutCanvas(); }   // new clip
@@ -129,7 +143,10 @@ var sidePanel = (function(){
         dst[i] = (v & 0xff00ff00) | ((v >>> 16) & 0xff) | ((v & 0xff) << 16);   // BGRA → RGBA
       }
     }
-    pieces.forEach(function(r){ ctx.putImageData(img, r.x - r.a, r.y, r.a, 0, r.w, r.h); });
+    pieces.forEach(function(r){
+      ctx.putImageData(img, r.x - r.a, r.y, r.a, 0, r.w, r.h);
+      finish(img, r);
+    });
   }
   // The engine uploads each frame it draws in one texSubImage2D call; paint from it while it's there.
   function hook(){
@@ -276,9 +293,12 @@ var sidePanel = (function(){
       el.style.left = left + 'px'; el.style.top = top + 'px';
       el.style.width = SIDE_COL_W * k + 'px'; el.style.height = (fbH - PANEL_ROWS) * k + 'px';
       el.hidden = false;
-      // For the guide's book (guide.js, 48 px down from the top): is the column free there, above its pieces?
-      // On a long, low phone they fill it; then the book goes left of the column.
-      el.parentNode.classList.toggle('full', top + (fbH - PANEL_ROWS - SIDE_COL_H) * k < 47);
+      // For the guide's book (guide.js, 40 px): does it fit into the column above its pieces? 8 px from the top
+      // edge, less where it is tight (--ja2-book). On a long, low phone the pieces fill the column; then the
+      // book goes left of it.
+      var free = top + (fbH - PANEL_ROWS - SIDE_COL_H) * k;
+      el.parentNode.classList.toggle('full', free < 42);
+      document.documentElement.style.setProperty('--ja2-book', Math.max(0, Math.min(8, (free - 40) / 2)) + 'px');
       document.documentElement.style.setProperty('--ja2-col', window.innerWidth - left + 'px');
     },
     // The strip (zoom): on or off, and placed at (left, top) CSS px, k CSS px per framebuffer px.

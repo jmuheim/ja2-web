@@ -135,6 +135,12 @@ GameFAQs guides belong to their authors; facts in our own words only.
 
 - **URL:** https://1dot13.github.io/documentation/ — 1.13 only. Useful to recognise and mark statements in other sources that may hold only in 1.13.
 
+## 11. Speed Demos Archive, "Jagged Alliance 2"
+
+- **URL:** https://speeddemosarchive.com/JaggedAlliance2.html (Janis Lukss, 2008; tag `SDA`).
+- **Coverage:** the notes on one run on Expert: which merc, the route, what to save before.
+- **Use:** the fast way to the end; nothing else. See [notes/obscure.md](notes/obscure.md).
+
 ## Not usable
 
 - discmaster.textfiles.com `jagged.txt`: a Jagged Alliance 1 guide.

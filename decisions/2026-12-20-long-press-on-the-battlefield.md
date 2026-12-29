@@ -1,6 +1,6 @@
 # Long press on the battlefield
 
-- **Status:** implemented in engine patches 0012 and 0013 and `controls.js`; since 2026-12-22 a tool in hand is used at once (patch 0022, below), since 2026-12-29 also doors, containers and vehicles (patch 0027, below); the tests of 0013 not run yet (the user saves credits), iPad test pending
+- **Status:** implemented in engine patches 0012 and 0013 and `controls.js`; since 2026-12-22 a tool in hand is used at once (patch 0022, below), since 2026-12-29 also doors, containers and vehicles (patch 0027, below), and mercs are hit [by their whole figure](2026-12-29-finger-finds-the-figure.md) (patch 0036); the tests of 0013 not run yet (the user saves credits), iPad test pending
 - **Date:** 2026-12-20
 - **Changes:** the open question of [No arrow pad, no long press to center the map](2026-12-20-no-arrow-pad-no-long-press.md)
 
@@ -29,7 +29,7 @@ Alternatives put to the user: always "Do in the current mode" (no assignment men
 
 - `suite-controls.js`: ring after 0.2 s and not before, down - hook - up while the finger rests and nothing at the lift, a press under 0.2 s stays a tap, no hook means a tap, move before 0.2 s draws the band and after it nothing.
 - `suite-engine.js` (phone): the movement menu on the selected merc (`uiMode` 4) and a tap beside it closes it; the assignment menu on another merc; on open ground and with a gun in the action mode a long press is a plain tap (the touch menu comes up, no shot, the merc stays); there is no touch menu any more (patch 0013). The tests are rewritten but have not run yet.
-- Not tested yet: bandaging with a first aid kit (the test save has none in a hand), on the iPad.
+- Bandaging with a first aid kit: tested since 2026-12-29 with a savegame made for it. It only worked with the finger at the merc's feet; since engine patch 0036 [the whole figure counts](2026-12-29-finger-finds-the-figure.md). Not tested on the iPad.
 
 ## 2026-12-22: a tool in hand is used at once
 

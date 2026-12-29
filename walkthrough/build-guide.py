@@ -91,6 +91,8 @@ SOURCES = {
     'ND':  ('ND, GameFAQs', lambda p: 'https://gamefaqs.gamespot.com/pc/197667-jagged-alliance-2/faqs/2543'),
     'BR':  ('BRobinson, GameFAQs', lambda p: 'https://gamefaqs.gamespot.com/pc/197667-jagged-alliance-2/faqs'),
     'FAD': ('fadden.com', lambda p: 'https://fadden.com/gaming/ja2/'),
+    'SDA': ('Speed Demos Archive', lambda p: 'https://speeddemosarchive.com/JaggedAlliance2.html'),
+    'BP':  ("Bear's Pit forum", lambda p: 'https://thepit.ja-galaxy-forum.com/index.php?t=msg&goto=' + p if p else None),
     'L':   ('Lilura1', lambda p: 'https://lilura1.blogspot.com/2017/04/Jagged-Alliance-2-Retrospective-Walkthrough-Part-I.html'),
 }
 

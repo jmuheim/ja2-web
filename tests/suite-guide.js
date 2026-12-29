@@ -291,6 +291,100 @@ session('guide overlay (no engine)', { game: false }, (test) => {
     t.ok(s.doc.getElementById('ja2-marks').hidden && off.hidden, 'marks and button gone');
   });
 
+  // The battlefield without an engine: the canvas in Module, so the layers over it know where it is.
+  function battlefield(s, more) { s.win.Module = Object.assign({ canvas: s.doc.getElementById('canvas') }, more); }
+
+  guideTest(test, 'item marks carry names; no label covers a ring or another label', async (t, s) => {
+    battlefield(s, { _ja2_mark_items() {} });
+    const m = (x, y, k, name, n, more, money) => ({ x, y, k, name, n: n || 1, more: more || 0, money: !!money });
+    const itemMarks = [m(200, 200, 'box', 'Medikit', 2), m(200, 300, 'unseen', 'Geld', 500, 1, true), m(300, 300, 'trap', ''), m(600, 200, 'hidden', 'A name that is really much too long', 1, 3)];
+    for (let i = 0; i < 12; i++) itemMarks.push(m(500 + i % 4 * 26, 400 + (i >> 2) * 20, 'unseen', 'Item number ' + i));
+    s.win.__ja2GameState = { sector: 'A1', level: 0, itemMarks };
+    s.win.dispatchEvent(new s.win.CustomEvent('ja2state', { detail: s.win.__ja2GameState }));
+    const texts = Array.from(s.doc.querySelectorAll('#ja2-marks b')).map((b) => b.textContent);
+    ['Medikit ×2', '$500 +1', 'trap', 'A name that is reall… +3'].forEach((x) => t.ok(texts.includes(x), x));
+    const rect = (e) => e.getBoundingClientRect(), rings = Array.from(s.doc.querySelectorAll('#ja2-marks i')).map(rect), labels = Array.from(s.doc.querySelectorAll('#ja2-marks b')).map(rect);
+    const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+    t.eq(labels.filter((l, i) => labels.some((o, j) => j > i && over(l, o))).length, 0, 'no label over another');
+    // The rings swell in their animation, at most to 23 px; the labels keep 22 clear.
+    t.eq(labels.filter((l) => rings.some((r) => over(l, { left: r.left + 3, right: r.right - 3, top: r.top + 3, bottom: r.bottom - 3 }))).length, 0, 'none over a ring');
+    t.ok(labels.length < itemMarks.length && labels.length > 6, labels.length + ' of ' + itemMarks.length + ' have room for one');
+  });
+
+  guideTest(test, 'tips on the battlefield: level by level, the person named, the switch', async (t, s) => {
+    const calls = [], people = [{ id: 7, name: 'Martha', here: true, kind: 'npc' }, { id: 8, name: 'Joey', here: false, kind: 'npc' }, { id: 9, name: 'Marth', here: true, kind: 'npc' }];
+    battlefield(s, { _ja2_world_report() { s.win.__ja2World = JSON.stringify({ people }); return 1; }, _ja2_look_at(id, up) { calls.push([id, up]); return 1; } });
+    s.win.__ja2View = { left: 0, top: 0, width: 1024, height: 768, scale: 1, fbW: 1024, bfH: 768 };
+    const q = (x) => s.doc.querySelector('#ja2-field ' + x);
+    s.loadSector('G8');
+    t.ok(!q('.top') || s.doc.getElementById('ja2-field').hidden, 'nothing while the only tip is in a category that is off');
+    await s.show();
+    const cb = (c) => s.box.querySelector('.cats [data-cat="' + c + '"]');
+    cb('subquest').click();
+    s.guide.close();
+    t.ok(q('[data-tip=cambria-martha]') && /Side quest: tap for a hint/.test(q('[data-tip=cambria-martha]').textContent), 'switched on, the tip is there, still closed');
+    q('[data-tip=cambria-martha]').click();
+    t.ok(/worried mother/.test(q('.row.on').textContent) && !/Martha/.test(q('.row.on').textContent) && !q('.look'), 'the first hint, without a name');
+    q('[data-tip=cambria-martha]').click();
+    t.eq(Array.from(s.doc.querySelectorAll('#ja2-field .look button')).map((b) => b.textContent), ['Martha'], 'the second one names her: a button, for her alone');
+    q('.look button').click();
+    t.eq(calls, [[7, 0]], 'which asks the engine to show her');
+    s.win.setState({ sector: 'G8', level: 0, laptop: null, look: { id: 7, name: 'Martha', seen: false, x: 512, y: 400 } });
+    const ring = s.doc.getElementById('ja2-look');
+    t.ok(ring && !ring.hidden && ring.textContent === 'Martha (out of sight)', 'the ring with her name');
+    s.win.setState({ sector: 'G8', level: 0, laptop: null, look: null });
+    t.ok(ring.hidden, 'gone with the state');
+    q('.top').click();
+    t.ok(!q('.list') && !s.doc.getElementById('ja2-field').hidden, 'folded, the button stays');
+    s.win.setState({ sector: 'G8', level: 0, laptop: null, talking: 'quote' });
+    t.ok(s.doc.getElementById('ja2-field').hidden, 'gone while somebody talks');
+    s.win.setState({ sector: 'G8', level: 0, laptop: null });
+    await s.show();
+    t.ok(s.tip('cambria-martha').querySelector('.look button'), 'the same button in the guide');
+    cb('*field').click();
+    s.guide.close();
+    t.ok(s.doc.getElementById('ja2-field').hidden, 'the switch turns the tips on the battlefield off');
+  });
+
+  guideTest(test, 'the items: their list on the battlefield, a tap goes there, one place after the other', async (t, s) => {
+    const tiles = [], it = (name, n, vis, grid, more) => Object.assign({ name, n, vis, grid, money: false, trap: false, roof: false }, more);
+    let list = [it('Medikit', 2, -2, 500), it('Knife', 1, 1, 700), it('Medikit', 1, -2, 900), it('Rock', 1, 0, 800, { roof: true }), it('', 1, -1, 600, { trap: true }), it('Geld', 450, -2, 500, { money: true })];
+    battlefield(s, { _ja2_world_report() { s.win.__ja2World = JSON.stringify({ minute: 1500, people: [], quests: [], secrets: [], enemies: [], items: { sector: 'G9', level: 0, list } }); return 1; },
+      _ja2_mark_items() {}, _ja2_look_at() { return 1; }, _ja2_look_at_tile(grid, roof) { tiles.push([grid, roof]); return 1; } });
+    s.win.__ja2View = { left: 0, top: 0, width: 1024, height: 768, scale: 1, fbW: 1024, bfH: 768 };
+    const all = (x) => Array.from(s.doc.querySelectorAll('#ja2-field ' + x)), field = () => s.doc.getElementById('ja2-field');
+    const state = (more) => s.win.setState(Object.assign({ sector: 'G9', level: 0, laptop: null, itemMarks: [], itemsLeft: list.length - 1 }, more));
+    s.loadSector('G9');
+    await s.show();
+    const cb = s.box.querySelector('[data-cat="*live"]');
+    cb.click();
+    const rows = Array.from(s.box.querySelectorAll('.entry [data-spot]'));
+    t.eq(rows.length, 5, 'in the guide a button for every row, the seen ones too');
+    s.click('[data-act=marks]');
+    state();
+    t.ok(field() && !field().hidden && all('[data-field=items]').some((b) => /^5 items/.test(b.textContent)), 'marked: a button with the number of things not seen yet');
+    t.eq(all('[data-spot]').map((r) => r.querySelector('span').textContent), ['Trigger', '$450', 'Medikit ×3', 'Rock'], 'its list: traps first, the same thing in one row, nothing seen');
+    const tap = (name) => all('[data-spot]').find((r) => r.textContent.indexOf(name) === 0).click();
+    tap('Medikit'); tap('Medikit'); tap('Medikit'); tap('Rock');
+    t.eq(tiles, [[500, 0], [900, 0], [500, 0], [800, 1]], 'each tap goes to the next place, and to the roof');
+    state({ look: { grid: 800, roof: true, x: 512, y: 400 } });
+    const ring = s.doc.getElementById('ja2-look');
+    t.eq(ring.hidden ? null : ring.textContent, 'Rock · not seen yet', 'the ring with the name');
+    state({ look: { grid: 800, roof: true, x: 40, y: 400 } });
+    const lb = ring.querySelector('b').getBoundingClientRect();
+    t.ok(lb.left >= 0, 'its words stay inside the battlefield (' + lb.left + ')');
+    list = list.filter((i) => i.name !== 'Rock');            // somebody picked it up
+    tap('Rock');
+    t.eq(tiles.length, 4, 'what is gone is not shown');
+    t.ok(!all('[data-spot]').some((r) => /Rock/.test(r.textContent)), 'and leaves the list');
+    list = [];
+    state({ itemsLeft: 0 });
+    await sleep(700);
+    t.ok(/Nothing left/.test(field().textContent), 'found by the count in the state: nothing left');
+    s.doc.getElementById('ja2-marks-off').click();
+    t.ok(!all('[data-field=items]').length || field().hidden, 'gone with the marks');
+  });
+
   guideTest(test, 'on the laptop it opens on the Screens tab', async (t, s) => {
     await s.show();
     t.ok(s.box.querySelector('[data-tab=screens]').classList.contains('on'), 'the Screens tab is on');

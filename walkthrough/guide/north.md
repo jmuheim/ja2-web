@@ -164,10 +164,10 @@ summary: The deepest level of the Drassen mine. Only in sci-fi mode.
 ### lair-queen · warning
 1. Something large waits at the bottom.
 2. The creature queen with many young and adult creatures.
-3. Killing her ends the infestation in all mines. Her remains can be used on armour, but not on armour already treated with Compound 18.
+3. Killing her ends the infestation in all mines, and all other creatures in the sector die with her, so aim at her. Her remains can be used on armour, but not on armour already treated with Compound 18.
 quest: creatures
 done: quest creatures
-sources: JAS v1.12-ref/sectors; DE bugs
+sources: SRC End_Game.cc; JAS v1.12-ref/sectors; DE bugs
 
 ## D15 · SAM site
 kind: sam
@@ -224,8 +224,7 @@ summary: The south of Chitzena with the silver mine.
 
 ### chitzena-mine · essential
 1. Talk to the head miner once the sector is yours.
-2. Oswald, in the house next to the mine entrance, starts paying the mine's income.
-disputed: jaggedalliance.de and ND (GameFAQs) call him Calvin.
+2. He is in the house next to the mine entrance and starts paying the mine's income. His name is drawn anew in every game.
 done: fact 327 (spoke to the Chitzena head miner)
 sources: P §5.6; JAS v1.12-ref/sectors; GS p.150 tip 12; ND §6 Head miners
 

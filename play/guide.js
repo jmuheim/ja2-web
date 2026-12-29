@@ -27,7 +27,8 @@
   var SHORTCUT = 'Backquote', keyLabel = '`';
 
   // --- Settings: categories on, levels open, sectors seen. Per viewer; storage may be missing. -------
-  var st = { cats:null, lvl:{}, seen:[], grp:{}, full:false, hidden:false, live:false, showDone:false, tab:'map', sel:null, entry:{} };
+  var st = { cats:null, lvl:{}, seen:[], grp:{}, full:false, hidden:false, live:false, showDone:false, tab:'map', sel:null, entry:{},
+             field:true, fieldOpen:null, fieldItems:false }; // the tips on the battlefield: there at all, unfolded (null: by the window's size), the items instead
   try { var saved = JSON.parse(localStorage.getItem(STORE) || 'null'); if (saved) for (var k in saved) st[k] = saved[k]; } catch(e){}
   function save(){ try { localStorage.setItem(STORE, JSON.stringify(st)); } catch(e){} }
 
@@ -164,15 +165,124 @@
   // a call of the engine (the 'ja2state' event and the frame hook), where its data may be half loaded. Older engines have none.
   var live = null, liveTimer = 0;
   function liveSupported(){ return !!(window.Module && typeof Module._ja2_world_report === 'function'); }
+  // Who stands in the loaded sector (here) is read without the switch, too: a tip that names somebody shows
+  // where he is, on the player's tap (lookAt). Nothing else of the report is used then.
+  var here = [];
+  // The items of the loaded sector, while they are marked or the live data is on: the list to jump from.
+  var lying = null, lyingLeft = null;
   function readLive(){
-    live = null;
-    if (!st.live || !liveSupported()) return;
-    try { if (Module._ja2_world_report()) live = JSON.parse(window.__ja2World); } catch(e){ console.warn('[guide] live data', e); }
+    var world = null;
+    live = null; here = []; lying = null;
+    if (!liveSupported() || !(st.live || lookSupported())) return;
+    try { if (Module._ja2_world_report()) world = JSON.parse(window.__ja2World); } catch(e){ console.warn('[guide] live data', e); }
+    if (!world) return;
+    here = (world.people || []).filter(function(p){ return p.here && !p.team; });
+    if (marksOn || st.live) lying = world.items || null;
+    if (st.live) live = world;
   }
   function scheduleLive(){
-    if (!st.live || !liveSupported()) return;
+    if (!liveSupported() || !(st.live || lookSupported())) return;
     clearTimeout(liveTimer);
-    liveTimer = setTimeout(function(){ liveTimer = 0; readLive(); refreshBadge(); }, 500);
+    liveTimer = setTimeout(function(){ liveTimer = 0; readLive(); refreshBadge(); drawField(); }, 500);
+  }
+
+  // --- Show a person on the battlefield: Module._ja2_look_at (engine patch 0034) brings the view to him, and
+  // the game state has his place (look) for some seconds, for the ring with his name (drawLook).
+  function lookSupported(){ return !!(window.Module && typeof Module._ja2_look_at === 'function'); }
+  // The people a text names who stand in the loaded sector, by the game's own short names.
+  function namedHere(text){
+    if (!lookSupported() || window.__ja2Screen !== GAME) return [];
+    return here.filter(function(p){
+      var i = -1;
+      while ((i = text.indexOf(p.name, i + 1)) >= 0)
+        if (!/[A-Za-z\u00c0-\u024f-]/.test(text.charAt(i - 1)) && !/[A-Za-z\u00c0-\u024f-]/.test(text.charAt(i + p.name.length))) return true;
+      return false;
+    });
+  }
+  // The levels of a tip that are open, as one text.
+  function openText(t){ return t.levels.slice(0, st.full ? t.levels.length : st.lvl[t.id] || 0).join(' '); }
+  function lookButtons(people){
+    return people.length ? '<div class="look">' + people.map(function(p){
+      return '<button type="button" data-look="' + p.id + '" title="Show on the battlefield">' + TARGET + esc(p.name) + '</button>';
+    }).join('') + '</div>' : '';
+  }
+  // The panel and the buttons cover the bottom right corner, on a phone up to the middle: what is shown comes to
+  // stand in the middle of what is free above them, so many framebuffer px higher.
+  function lookUp(){
+    var v = window.__ja2View, d = v && v.dock, tools = document.getElementById('ja2-tools'), r;
+    if (!v || d && d.top || !tools || tools.hidden) return 0;
+    r = tools.getBoundingClientRect();
+    return r.height && r.left < v.left + v.width / 2 + 60 ? Math.max(0, Math.round((v.height / 2 - (r.top - v.top) / 2) / v.scale)) : 0;
+  }
+  // Near the map's edge the view cannot go on, and what is shown may lie under the list: then the list folds away.
+  function uncover(){
+    var gs = window.__ja2GameState, l = gs && gs.look, m = l && mapping(), list = fieldEl && !fieldEl.hidden && fieldEl.querySelector('.list'), r = list && list.getBoundingClientRect();
+    if (!m || !r) return;
+    var x = m.x(l.x), y = m.y(l.y);
+    if (x > r.right + 20 || y > r.bottom + 40 || y < r.top - 10) return;
+    if (fieldBattle) fieldInBattle = false; else st.fieldOpen = false;
+    drawField();
+  }
+  function looked(ok, name){
+    lookCentre = ok ? Date.now() + 900 : 0;
+    clearTimeout(coverTimer);
+    if (ok) coverTimer = setTimeout(uncover, 700);          // the view has arrived
+    if (!ok && window.__ja2Toast) window.__ja2Toast(name + ' is not here any more');
+    if (!ok) scheduleLive();
+  }
+  function lookAt(id){
+    var p = here.filter(function(x){ return x.id === id; })[0], ok = 0;
+    try { ok = Module._ja2_look_at(id, lookUp()); } catch(e){}
+    looked(ok, p ? p.name : 'This person');
+  }
+  // The same for an item of the lists (itemRows), by the place it lies at: Module._ja2_look_at_tile (engine patch
+  // 0037). Where the same thing lies at several places, each tap goes on to the next one.
+  var spot = null, spotTurn = {};                           // what the ring is about: key, grid, roof, words
+  function tileSupported(){ return !!(window.Module && typeof Module._ja2_look_at_tile === 'function'); }
+  function showItem(key){
+    readLive();
+    var r = itemRows(lying ? lying.list : []).filter(function(x){ return x.key === key; })[0], ok = 0;
+    if (r){
+      var i = spotTurn[key] = key in spotTurn ? (spotTurn[key] + 1) % r.spots.length : 0, s = r.spots[i];
+      spot = { key:key, grid:s, roof:!!r.roof, words:itemName(r) + ' · ' + KIND_TEXT[r.kind] + (r.spots.length > 1 ? ' (' + (i + 1) + ' of ' + r.spots.length + ')' : '') };
+      try { ok = Module._ja2_look_at_tile(s, r.roof ? 1 : 0, lookUp()); } catch(e){}
+    }
+    looked(ok, r ? itemName(r) : 'This item');
+  }
+  var lookEl = null, lookCentre = 0, coverTimer = 0, LOOK_TILE = 38;          // a tile's ring stays round the item's mark
+  function drawLook(){
+    var gs = window.__ja2GameState, l = !box && window.__ja2Screen === GAME && gs && gs.look, m = l && mapping(), zm = window.__ja2Zoom;
+    if (!m){ if (lookEl) lookEl.hidden = true; return; }
+    if (lookCentre > Date.now() && zm && zm.level() > 1){       // zoomed in: he is in the middle of the frame, which may be out of view
+      var z = zm.get(), v = window.__ja2View;
+      if (z && v && !drawLook.busy){ drawLook.busy = true; try { zm.set(z.z, l.x - v.fbW / z.z / 2, l.y - v.bfH / z.z / 2); } finally { drawLook.busy = false; } m = mapping(); }
+    }
+    if (!lookEl){ lookEl = document.createElement('div'); lookEl.id = 'ja2-look'; lookEl.innerHTML = '<i></i><b></b>'; document.body.appendChild(lookEl); }
+    lookEl.hidden = false;
+    lookEl.style.clipPath = m.clip;
+    var tile = l.grid !== undefined, size = tile ? Math.max(LOOK_TILE, 50 * m.k) : 76 * m.k;
+    var x = m.x(l.x), y = m.y(tile ? l.y : l.y - 28);          // his middle: a standing man is some 60 px tall
+    lookEl.firstChild.style.cssText = 'left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;width:' + size.toFixed(1) + 'px;height:' + size.toFixed(1) + 'px';
+    var words = tile ? (spot && spot.grid === l.grid ? spot.words : '') : l.name + (l.seen === false ? ' (out of sight)' : '');
+    lookEl.lastChild.hidden = !words;
+    var b = lookEl.lastChild, view = window.__ja2View, top = y - size / 2 - 6 * m.k;
+    if (b.textContent !== words) b.textContent = words;
+    // The words stand over the ring, but beside the list (drawField) and inside the battlefield.
+    var from = (view ? Math.max(0, view.left) : 0) + 8, to = (view ? Math.min(innerWidth, view.left + view.width) : innerWidth) - 8;
+    var list = fieldEl && !fieldEl.hidden && fieldEl.querySelector('.list'), r = list && list.getBoundingClientRect();
+    if (r && r.width && top > r.top && top - 30 < r.bottom && x > r.right) from = r.right + 8;
+    b.style.cssText = 'top:' + top.toFixed(1) + 'px;max-width:' + Math.max(80, to - from).toFixed(0) + 'px';
+    var half = b.offsetWidth / 2;
+    b.style.left = Math.max(from + half, Math.min(to - half, x)).toFixed(1) + 'px';
+  }
+  // Framebuffer px → window px on the battlefield as shown (page/layout.js: window.__ja2View; zoomed, part of
+  // it), and the clip that keeps a layer to it.
+  function mapping(){
+    var canvas = window.Module && Module.canvas;
+    if (!canvas) return null;
+    var r = canvas.getBoundingClientRect(), sx = r.width / canvas.width, sy = r.height / canvas.height, v = window.__ja2View;
+    return { k:sx, x:function(x){ return r.left + (x + .5) * sx; }, y:function(y){ return r.top + (y + .5) * sy; },
+             clip:v ? 'inset(' + v.top + 'px ' + (innerWidth - v.left - v.width) + 'px ' + (innerHeight - v.top - v.height) + 'px ' + v.left + 'px)' : '' };
   }
   // A tip's done: conditions (walkthrough/README.md, Authoring), all of which must hold.
   function personNamed(name){
@@ -235,6 +345,7 @@
     '#ja2-guide-btn .badges{position:absolute;top:100%;right:0;margin-top:3px;display:flex;gap:2px;pointer-events:none}',
     // Beside the book where the side panel's column has the merc's values below it.
     '#wrap.side:not(.full)~#ja2-guide-btn .badges{top:11px;right:100%;margin:0 4px 0 0}',
+    '#wrap.side:not(.full)~#ja2-guide-btn{top:calc(env(safe-area-inset-top) + var(--ja2-book,8px))}',
     // Left of the column where its pieces reach up to the book (page/side-panel.js, place), and left of the
     // panel in the dock at the top, or below it where it is as wide as the window (page/layout.js).
     '#wrap.side.full~#ja2-guide-btn,#wrap.docktop~#ja2-guide-btn{right:calc(var(--ja2-col) + 8px)}',
@@ -246,6 +357,51 @@
     '#ja2-marks i{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;box-sizing:border-box;border:2.5px solid;',
     ' box-shadow:0 0 0 1.5px rgba(12,10,8,.8),inset 0 0 0 1.5px rgba(12,10,8,.8);animation:ja2-mark 1.6s ease-in-out infinite}',
     '@keyframes ja2-mark{50%{transform:scale(1.3)}}',
+    '#ja2-marks b{position:absolute;height:16px;box-sizing:border-box;padding:0 5px;border-radius:8px;background:rgba(12,10,8,.78);',
+    ' font:600 11px/16px system-ui,-apple-system,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    // A person a tip names, shown on the battlefield (lookAt).
+    '#ja2-look{position:fixed;inset:0;z-index:41;pointer-events:none}',
+    '#ja2-look[hidden]{display:none}',
+    '#ja2-look i{position:absolute;transform:translate(-50%,-50%);border-radius:50%;box-sizing:border-box;border:3px solid #dcb56c;',
+    ' box-shadow:0 0 0 2px rgba(12,10,8,.7),inset 0 0 0 2px rgba(12,10,8,.7);animation:ja2-look 1.1s ease-in-out infinite}',
+    '@keyframes ja2-look{50%{scale:1.18;opacity:.65}}',
+    '#ja2-look b[hidden]{display:none}',
+    '#ja2-look b{position:absolute;transform:translate(-50%,-100%);padding:4px 10px;border-radius:12px;background:rgba(12,10,8,.85);',
+    ' border:1px solid #dcb56c;color:#f3e2bd;font:600 14px/1.2 system-ui,-apple-system,sans-serif;white-space:nowrap;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}',
+    // The tips of the loaded sector on the battlefield (drawField).
+    '#ja2-field{position:fixed;z-index:46;display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:300px;pointer-events:none;',
+    ' font:400 14px/1.35 system-ui,-apple-system,sans-serif;color:#c9bda0;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
+    '#ja2-field[hidden]{display:none}',
+    '#ja2-field button{font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;pointer-events:auto}',
+    '#ja2-field .tops{display:flex;flex:none;max-width:100%}',
+    '#ja2-field .top{height:36px;padding:0 12px 0 9px;border-radius:18px;border:1px solid rgba(201,189,160,.45);background:rgba(12,10,8,.72);color:#f3e2bd;',
+    ' font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap}',
+    '#ja2-field .top:not(:last-child){border-radius:18px 0 0 18px;border-right:0}',
+    '#ja2-field .top:not(:first-child){border-radius:0 18px 18px 0}',
+    '#ja2-field .top.on:not(:only-child){background:rgba(74,56,30,.86)}',
+    '#ja2-field .top svg{width:18px;height:18px;color:#dcb56c}',
+    '#ja2-field .top em{font-style:normal;color:#c69a52;font-size:11px}',
+    '#ja2-field .list{width:100%;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:flex-start;pointer-events:auto;scrollbar-width:none}',
+    '#ja2-field .list[hidden]{display:none}',
+    '#ja2-field .row{flex:none;max-width:100%;box-sizing:border-box;min-height:34px;padding:5px 11px 5px 9px;border-radius:10px;border:1px solid rgba(201,189,160,.22);border-left:4px solid var(--c);',
+    ' background:rgba(12,10,8,.72);color:#e7dcc2;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '#ja2-field .row.new{color:#a5987e}',
+    '#ja2-field .row.on{white-space:normal;width:100%;background:rgba(12,10,8,.88);cursor:pointer}',
+    '#ja2-field .row.on p{margin:0 0 6px}',
+    '#ja2-field .row .more{color:#c69a52;font-size:13px}',
+    '#ja2-field .row .close{float:right;width:34px;height:34px;margin:-6px -11px 0 4px;padding:0;border:0;background:none;color:#a5987e;font-size:15px}',
+    '#ja2-field .row.it{display:flex;align-items:center;gap:7px;padding-right:9px}',
+    '#ja2-field .row.it svg{flex:none;width:15px;height:15px;color:var(--c)}',
+    '#ja2-field .row.it span{overflow:hidden;text-overflow:ellipsis}',
+    '#ja2-field .row.it small{flex:none;font-size:11px;color:#a5987e}',
+    '#ja2-field .row.it.at{background:rgba(74,56,30,.9);border-color:#dcb56c}',
+    '#ja2-field .foot{display:flex;flex-wrap:wrap}',
+    '#ja2-field .foot button{height:32px;padding:0 11px;border-radius:16px;border:1px solid rgba(201,189,160,.35);background:rgba(12,10,8,.72);color:#c9bda0;font-size:13px}',
+    '.look{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}',
+    '#ja2-guide .look button,#ja2-guide .person button.lk,#ja2-field .look button{height:34px;padding:0 12px 0 9px;border-radius:17px;border:1px solid #dcb56c;background:rgba(198,154,82,.3);color:#f3e2bd;font-weight:600;',
+    ' display:flex;align-items:center;gap:6px}',
+    '#ja2-guide .person button.lk{height:28px;font-size:13px}',
+    '.look svg,.lk svg{width:16px;height:16px;flex:none}',
     '#ja2-marks-off{position:fixed;z-index:50;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 56px);',
     ' height:40px;padding:0 12px;border-radius:20px;border:1px solid rgba(192,154,217,.6);background:rgba(12,10,8,.7);color:#e2cdf0;',
     ' font:600 13px/1 system-ui,-apple-system,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}',
@@ -270,10 +426,12 @@
     '#ja2-guide .body{flex:1;min-height:0;display:flex;gap:12px;padding:0 10px 10px}',
     '#ja2-guide .side{flex:none;display:flex;flex-direction:column;min-height:0}',
     '#ja2-guide .grid{height:calc(100% - 22px);max-width:100%;display:block;touch-action:manipulation;-webkit-user-select:none;user-select:none}',
-    '#ja2-guide .legend{height:22px;display:flex;align-items:center;gap:10px;font-size:12px;color:#a5987e;white-space:nowrap;overflow:hidden}',
+    '#ja2-guide .legend{height:22px;display:flex;align-items:center;gap:10px;font-size:12px;color:#a5987e;white-space:nowrap;overflow:auto hidden;scrollbar-width:none;',
+    ' width:0;min-width:100%}',                             // as wide as the map: it took the text's room on a phone
+    '#ja2-guide .legend span{flex:none}',
     '#ja2-guide .legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px}',
     '#ja2-guide .list{overflow:auto;-webkit-overflow-scrolling:touch;width:220px;display:flex;flex-direction:column;gap:2px}',
-    '#ja2-guide .list button{text-align:left;height:auto;min-height:34px;padding:6px 10px;background:none;border-color:transparent;color:#c9bda0}',
+    '#ja2-guide .list button{flex:none;text-align:left;height:auto;min-height:34px;padding:6px 10px;background:none;border-color:transparent;color:#c9bda0}',
     '#ja2-guide .list button.on{color:#f3e2bd;background:rgba(198,154,82,.25)}',
     '#ja2-guide .entry{flex:1;min-width:0;overflow:auto;-webkit-overflow-scrolling:touch;padding-right:4px}',
     '#ja2-guide h2{margin:4px 0 2px;font-size:18px;color:#f3e2bd;font-weight:600}',
@@ -340,6 +498,12 @@
                special:'Special place', screen:'Screen', topic:'Topic' };
   var BOOK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
              '<path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5z"/><path d="M12 6v14"/></svg>';
+
+  var BULB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+             '<path d="M8.5 15.5a6 6 0 1 1 7 0c-.8.6-1 1.3-1 2.5h-5c0-1.2-.2-1.9-1-2.5z"/><path d="M10 21h4"/></svg>';
+  var CRATE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16zM3.5 8l8.5 4.5L20.5 8M12 12.5v8"/></svg>';
+  var TARGET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/>' +
+               '<circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg>';
 
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
   function label(key){
@@ -426,6 +590,7 @@
     (t.flags || []).forEach(function(f){ h.push('<span class="flag">' + esc(f.replace('-', ' ')) + '</span>'); });
     if (isDone(t)) h.push('<span class="flag done">done</span>');
     for (var i = 0; i < open; i++) h.push('<p class="l' + (i + 1) + '">' + (i ? '' : num) + esc(t.levels[i]) + '</p>');
+    h.push(lookButtons(namedHere(openText(t))));
     if (open < t.levels.length) h.push('<div class="more">' + (open ? '' : num) + NEXT[open] + '</div>');
     else {
       if (t.disputed) h.push('<div class="note">The sources differ: ' + esc(t.disputed) + '</div>');
@@ -500,6 +665,8 @@
     return '<div class="person' + (p.dead || p.left ? ' gone' : '') + '"><span class="nm">' + esc(p.name) + '</span>' +
            '<span class="full">' + (p.full && p.full !== p.name ? esc(p.full) : '') + '</span>' +
            (s.length ? '<span class="st' + (p.dead ? ' dead' : '') + '">' + esc(s.join(', ')) + '</span>' : '') +
+           (!withSector && p.here && lookSupported() && window.__ja2Screen === GAME
+             ? '<button type="button" class="lk" data-look="' + p.id + '" title="Show on the battlefield">' + TARGET + 'Show</button>' : '') +
            (withSector && k ? '<button type="button" data-goto="' + esc(k) + '">' + esc(k.replace('_B', ' B')) + '</button>' : '') + '</div>';
   }
   function hereHtml(key){
@@ -553,20 +720,29 @@
   var KIND_TEXT = { trap:'trap', hidden:'hidden', buried:'buried', box:'in a container', unseen:'not seen yet', seen:'seen' };
   var KIND_COLOR = { trap:'#ff5a40', hidden:'#c09ad9', buried:'#e0a35f', box:'#dcb56c', unseen:'#e7dcc2', seen:'#857a64' };
   var KIND_RANK = { trap:0, hidden:1, buried:2, box:3, unseen:4, seen:5 };
-  function itemsHtml(list, loaded){
-    if (!list.length) return '<div class="live"><h3>Items</h3><p class="livenote">Nothing lies here.</p></div>';
+  function kindOf(i){ return i.trap ? 'trap' : ITEM_KIND[i.vis] || 'unseen'; }
+  // One row for the same thing lying in the same way, with all the places (grid numbers) it lies at.
+  function itemRows(list){
     var rows = {}, order = [];
     list.forEach(function(i){
-      var kind = i.trap ? 'trap' : ITEM_KIND[i.vis] || 'unseen', k = i.name + '|' + kind + '|' + (i.roof ? 1 : 0);
-      if (!rows[k]){ rows[k] = { name:i.name, kind:kind, roof:i.roof, n:0, money:i.money }; order.push(rows[k]); }
+      var kind = kindOf(i), k = i.name + '|' + kind + '|' + (i.roof ? 1 : 0);
+      if (!rows[k]){ rows[k] = { key:k, name:i.name, kind:kind, roof:i.roof, n:0, money:i.money, spots:[] }; order.push(rows[k]); }
       rows[k].n += i.n;
+      if (i.grid !== undefined && rows[k].spots.indexOf(i.grid) < 0) rows[k].spots.push(i.grid);
     });
-    order.sort(function(a, b){ return KIND_RANK[a.kind] - KIND_RANK[b.kind] || a.name.localeCompare(b.name); });
-    var mark = loaded && marksSupported() && window.__ja2Screen === GAME && sectorOf(current || '') === live.items.sector;
+    return order.sort(function(a, b){ return KIND_RANK[a.kind] - KIND_RANK[b.kind] || a.name.localeCompare(b.name); });
+  }
+  // The engine gives no name for the level designer's triggers.
+  function itemName(r){ return r.money ? '$' + r.n : (r.name || 'Trigger') + (r.n > 1 ? ' ×' + r.n : ''); }
+  function itemsHtml(list, loaded){
+    if (!list.length) return '<div class="live"><h3>Items</h3><p class="livenote">Nothing lies here.</p></div>';
+    var order = itemRows(list), field = loaded && window.__ja2Screen === GAME && sectorOf(current || '') === live.items.sector;
+    var mark = field && marksSupported(), jump = field && tileSupported();
     return '<div class="live"><h3>Items (' + list.length + ')' +
            (mark ? '<button type="button" data-act="marks">' + (marksOn ? 'Hide the marks' : 'Mark on screen') + '</button>' : '') + '</h3>' + order.map(function(r){
-      return '<div class="person"><span class="nm">' + (r.money ? '$' + r.n : esc(r.name) + (r.n > 1 ? ' ×' + r.n : '')) + '</span>' +
-             '<span class="full"></span><span class="st" style="color:' + KIND_COLOR[r.kind] + '">' + esc(KIND_TEXT[r.kind]) + (r.roof ? ', on a roof' : '') + '</span></div>';
+      return '<div class="person"><span class="nm">' + esc(itemName(r)) + '</span>' +
+             '<span class="st" style="color:' + KIND_COLOR[r.kind] + '">' + esc(KIND_TEXT[r.kind]) + (r.roof ? ', on a roof' : '') + '</span>' +
+             (jump && r.spots.length ? '<button type="button" class="lk" data-spot="' + esc(r.key) + '" title="Show on the battlefield">' + TARGET + 'Show</button>' : '') + '</div>';
     }).join('') + '</div>';
   }
 
@@ -581,7 +757,9 @@
     try { Module._ja2_mark_items(on ? 1 : 0); } catch(e){ return; }
     marksOn = on;
     marksStale = on ? null : window.__ja2GameState;       // still has the marks until the next frame
-    drawMarks();
+    if (on) st.fieldItems = true;                         // their list, on the battlefield
+    save(); readLive();
+    drawMarks(); drawField();
   }
   function drawMarks(){
     if (!document.body) return;
@@ -601,18 +779,175 @@
     var list = show && gs && gs.itemMarks && canvas ? gs.itemMarks : null;
     marksEl.hidden = !list;
     if (!list) return;
-    var r = canvas.getBoundingClientRect(), sx = r.width / canvas.width, sy = r.height / canvas.height;
-    // Only over the battlefield as shown (page/layout.js: window.__ja2View; zoomed, part of it).
-    var v = window.__ja2View;
-    marksEl.style.clipPath = v ? 'inset(' + v.top + 'px ' + (innerWidth - v.left - v.width) + 'px ' +
-                                 (innerHeight - v.top - v.height) + 'px ' + v.left + 'px)' : '';
-    marksEl.innerHTML = list.map(function(m){
-      return '<i style="left:' + (r.left + (m.x + .5) * sx).toFixed(1) + 'px;top:' + (r.top + (m.y + .5) * sy).toFixed(1) + 'px;border-color:' + KIND_COLOR[m.k] + '"></i>';
-    }).join('');
+    var map = mapping();
+    marksEl.style.clipPath = map.clip;
+    var at = list.map(function(m){ return { m:m, x:map.x(m.x), y:map.y(m.y) }; });
+    marksEl.innerHTML = at.map(function(p){
+      return '<i style="left:' + p.x.toFixed(1) + 'px;top:' + p.y.toFixed(1) + 'px;border-color:' + KIND_COLOR[p.m.k] + '"></i>';
+    }).join('') + labels(at);
   }
-  window.addEventListener('ja2state', drawMarks);
-  window.addEventListener('resize', drawMarks);
-  window.addEventListener('ja2view', drawMarks);        // the battlefield was zoomed or moved
+  // What lies there, beside each ring: the most telling item's name and how many others are on the tile. A
+  // label that would cover a ring or another label goes to another side; where all are taken it stays away until
+  // the player zooms in. The order is the marks' own, so nothing jumps while the battlefield scrolls.
+  var LABEL_H = 16, LABEL_MAX = 190, widths = {}, ruler = null;
+  function labelText(m){
+    if (m.name === undefined) return '';                     // an engine before patch 0034
+    var name = m.name.length > 22 ? m.name.slice(0, 20).trim() + '…' : m.name;
+    var s = m.money ? '$' + m.n : name ? name + (m.n > 1 ? ' ×' + m.n : '') : KIND_TEXT[m.k];
+    return m.more ? s + ' +' + m.more : s;
+  }
+  function labelWidth(s){
+    if (widths[s]) return widths[s];
+    if (!ruler){ ruler = document.createElement('canvas').getContext('2d'); ruler.font = '600 11px system-ui,-apple-system,sans-serif'; }
+    return widths[s] = Math.min(LABEL_MAX, Math.ceil(ruler.measureText(s).width) + 12);
+  }
+  function labels(at){
+    var taken = at.map(function(p){ return [p.x - 11, p.y - 11, p.x + 11, p.y + 11]; }), out = [];
+    var gs = window.__ja2GameState, l = gs && gs.look && gs.look.grid !== undefined && spot ? gs.look : null, map = l && mapping(), lx, ly, lw;
+    if (l){                                                // the item shown (drawLook) has a bigger label of its own, above its ring
+      lx = map.x(l.x); ly = map.y(l.y); lw = labelWidth(spot.words) * .7;
+      taken.push([lx - lw, ly - 62, lx + lw, ly - 20]);
+    }
+    at.slice().sort(function(a, b){ return KIND_RANK[a.m.k] - KIND_RANK[b.m.k]; }).forEach(function(p){
+      var s = labelText(p.m);
+      if (!s || l && Math.abs(p.x - lx) < 2 && Math.abs(p.y - ly) < 2) return;
+      var w = labelWidth(s), R = p.x + 13, L = p.x - 13 - w, C = p.x - w / 2, M = p.y - LABEL_H / 2;
+      [[R, M], [L, M], [C, p.y + 13], [C, p.y - 13 - LABEL_H], [R, M + 14], [R, M - 14], [L, M + 14], [L, M - 14]].some(function(c){
+        var q = [c[0], c[1], c[0] + w, c[1] + LABEL_H];
+        if (taken.some(function(o){ return q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1]; })) return false;
+        taken.push(q);
+        out.push('<b style="left:' + q[0].toFixed(1) + 'px;top:' + q[1].toFixed(1) + 'px;width:' + w + 'px;color:' + KIND_COLOR[p.m.k] + '">' + esc(s) + '</b>');
+        return true;
+      });
+    });
+    return out.join('');
+  }
+
+  // --- The tips of the loaded sector on the battlefield, top left: a button with their number, below it one row
+  // a tip. A tap opens a tip level by level, as in the guide; one is open at a time. Where an open level names
+  // somebody who stands here, a button shows him (lookAt). Folded away in combat and, to begin with, on a phone;
+  // gone while somebody talks, whose words the engine writes there. decisions/2026-12-29-tips-on-the-battlefield.md.
+  // While the items are marked, a second button opens their list instead, and a tap on one goes there (showItem).
+  var fieldEl = null, fieldSel = null, fieldKey = '', fieldBattle = false, fieldInBattle = false;
+  function fieldTips(){
+    if (!st.field || !guide || !st.cats || !current || !visible(current)) return [];
+    return place(current).tips.filter(function(t){ return st.cats[t.category] && !isDone(t); });
+  }
+  // What the marks are about: the items not seen yet and the traps; null while they are not marked.
+  function fieldItems(){
+    if (!marksOn || !tileSupported() || !lying || !current || lying.sector + (lying.level ? '_B' + lying.level : '') !== current) return null;
+    return lying.list.filter(function(i){ return kindOf(i) !== 'seen'; });
+  }
+  function roomy(){ return Math.min(innerWidth, innerHeight) >= 600; }
+  function fieldUnfolded(){
+    if (fieldBattle) return fieldInBattle;
+    return st.fieldOpen == null ? roomy() : st.fieldOpen;
+  }
+  function drawField(){
+    if (!document.body) return;
+    var gs = window.__ja2GameState, battle = !!(gs && gs.battle);
+    if (battle !== fieldBattle){ fieldBattle = battle; fieldInBattle = false; }
+    var there = !box && window.__ja2Booted && window.__ja2Screen === GAME && gs && gs.sector && !gs.talking;
+    // Found or picked up: read the list anew, but not from here, inside the engine's frame.
+    var left = there && marksOn && gs.itemsLeft != null ? current + ' ' + gs.itemsLeft : null;
+    if (left && left !== lyingLeft){ lyingLeft = left; scheduleLive(); }
+    var tips = there ? fieldTips() : [], items = there ? fieldItems() : null;
+    if (!tips.length && !items){ if (fieldEl) fieldEl.hidden = true; fieldKey = ''; return; }
+    if (!fieldEl){
+      fieldEl = document.createElement('div'); fieldEl.id = 'ja2-field';
+      fieldEl.addEventListener('click', onField);
+      ['mousedown', 'mouseup', 'touchstart', 'touchend', 'wheel'].forEach(function(n){ fieldEl.addEventListener(n, function(e){ e.stopPropagation(); }, { passive:true }); });   // SDL listens on document
+      document.body.appendChild(fieldEl);
+    }
+    var open = fieldUnfolded(), which = items && (st.fieldItems || !tips.length) ? 'items' : 'tips';
+    var off = tips.length ? place(current).tips.filter(function(t){ return !st.cats[t.category] && !isDone(t); }).length : 0;
+    if (!tips.some(function(t){ return t.id === fieldSel; })) fieldSel = null;
+    var key = JSON.stringify([current, open && which, fieldSel, off, st.full, st.live, marksOn, tips.map(function(t){ return [t.id, st.lvl[t.id] || 0]; }), here.map(function(p){ return p.id; }),
+                              items && items.map(function(i){ return [i.name, i.n, i.vis, i.grid]; }), spot && [spot.key, spotTurn[spot.key]]]);
+    if (key !== fieldKey){
+      var list = fieldEl.querySelector('.list'), top = list && list.dataset.of === which ? list.scrollTop : 0;
+      fieldKey = key;
+      fieldEl.innerHTML = '<div class="tops">' + (tips.length ? fieldTop('tips', BULB, tips.length, 'tip', open && which === 'tips', 'Tips for this sector') : '') +
+        (items ? fieldTop('items', CRATE, items.length, 'item', open && which === 'items', 'What lies here and you have not seen yet') : '') + '</div>' +
+        (!open ? '' : '<div class="list" data-of="' + which + '">' + (which === 'items' ? items.length ? itemRows(items).map(fieldItem).join('') : '<div class="row">Nothing left that you have not seen</div>' :
+          tips.map(fieldTip).join('') + '<div class="foot"><button type="button" data-field="guide">' + (off ? off + ' more in the guide' : 'Guide') + '</button>' +
+          (st.live && marksSupported() ? '<button type="button" data-field="marks">' + (marksOn ? 'Hide the item marks' : 'Mark the items') + '</button>' : '') + '</div>') + '</div>');
+      if (open) fieldEl.querySelector('.list').scrollTop = top;
+    }
+    fieldEl.hidden = false;
+    placeField();
+  }
+  function fieldTop(of, icon, n, word, on, title){
+    return '<button type="button" class="top' + (on ? ' on' : '') + '" data-field="' + of + '" title="' + (on ? 'Fold away' : title) + '">' + icon +
+           n + ' ' + word + (n === 1 ? '' : 's') + '<em>' + (on ? '▲' : '▼') + '</em></button>';
+  }
+  function fieldItem(r){
+    var at = spot && spot.key === r.key, n = r.spots.length;
+    var more = n > 1 ? (at ? spotTurn[r.key] + 1 + ' of ' + n : n + ' places') : roomy() ? KIND_TEXT[r.kind] + (r.roof ? ', roof' : '') : '';   // on a phone the name needs the room; the colour says it
+    return '<button type="button" class="row it' + (at ? ' at' : '') + '" style="--c:' + KIND_COLOR[r.kind] + '" data-spot="' + esc(r.key) + '" title="Show on the battlefield">' + TARGET +
+           '<span>' + esc(itemName(r)) + '</span>' + (more ? '<small>' + esc(more) + '</small>' : '') + '</button>';
+  }
+  function fieldTip(t){
+    var cat = guide.categories[t.category], n = st.full ? t.levels.length : Math.min(st.lvl[t.id] || 0, t.levels.length);
+    var css = ' style="--c:' + (CAT_COLOR[t.category] || '#ccc') + '" data-tip="' + esc(t.id) + '"', name = cat ? cat.label : t.category;
+    if (t.id !== fieldSel)
+      return '<button type="button" class="row' + (n ? '' : ' new') + '"' + css + '>' + esc(n ? t.levels[0] : name + ': tap for a hint') + '</button>';
+    return '<div class="row on"' + css + '><button type="button" class="close" data-field="close" aria-label="Close this tip">✕</button>' +
+           t.levels.slice(0, n).map(function(l){ return '<p>' + esc(l) + '</p>'; }).join('') + lookButtons(namedHere(openText(t))) +
+           (n < t.levels.length ? '<span class="more">' + NEXT[n] + '</span>' : '') + '</div>';
+  }
+  // Top left of the battlefield, under what is there already (the switch for the marks, a panel at the top that
+  // is as wide as the window), in combat under the engine's bar there, and only down to what is below (the
+  // buttons, the panel).
+  function placeField(){
+    var v = window.__ja2View, M = 8, TOP_BAR = window.TOP_BAR || 0;    // page/layout.js
+    if (!v) return;
+    fieldEl.style.width = Math.min(300, Math.round(v.width * .42)) + 'px';
+    var w = fieldEl.offsetWidth, left = Math.max(0, v.left) + M, top = Math.max(0, v.top) + M + (fieldBattle ? TOP_BAR * v.scale : 0), end = Math.min(innerHeight, v.top + v.height) - M;
+    fieldEl.style.left = 'max(calc(env(safe-area-inset-left) + ' + M + 'px), ' + left + 'px)';
+    left = fieldEl.getBoundingClientRect().left;
+    var rects = (v.keep || []).map(function(k){ return { l:k.left, t:k.top, r:k.left + k.width, b:k.top + k.height }; });
+    ['ja2-marks-off', 'ja2-tools', 'ja2-guide-btn', 'ja2-msgs', 'ja2-zoom'].forEach(function(id){
+      var el = document.getElementById(id), r = el && !el.hidden && el.getBoundingClientRect();
+      if (r && r.width && r.height) rects.push({ l:r.left, t:r.top, r:r.right, b:r.bottom });
+    });
+    rects = rects.filter(function(r){ return r.l < left + w + M && r.r > left; }).sort(function(a, b){ return a.t - b.t; });
+    rects.forEach(function(r){ if (r.t < top + 40) top = Math.max(top, r.b + M); });
+    rects.forEach(function(r){ if (r.t >= top) end = Math.min(end, r.t - M); });
+    fieldEl.style.top = 'max(calc(env(safe-area-inset-top) + ' + M + 'px), ' + Math.round(top) + 'px)';
+    fieldEl.style.maxHeight = Math.max(36, Math.round(end - top)) + 'px';
+  }
+  function onField(e){
+    var el = e.target.closest ? e.target.closest('[data-look],[data-spot],[data-field],[data-tip]') : null;
+    e.stopPropagation();
+    if (!el) return;
+    if (document.activeElement && fieldEl.contains(document.activeElement)) document.activeElement.blur();   // Space and Enter belong to the game
+    var d = el.dataset;
+    if (d.look){
+      if (!roomy()){ if (fieldBattle) fieldInBattle = false; else st.fieldOpen = false; drawField(); }   // the tip would cover him
+      return lookAt(+d.look);
+    }
+    if (d.spot) showItem(d.spot);
+    else if (d.field === 'tips' || d.field === 'items'){      // the button of the list that is open folds it, the other one changes over
+      var unfold = !el.classList.contains('on');
+      if (fieldBattle) fieldInBattle = unfold; else st.fieldOpen = unfold;
+      st.fieldItems = d.field === 'items';
+      save(); readLive();
+    } else if (d.field === 'guide') return open();
+    else if (d.field === 'marks') setMarks(!marksOn);
+    else if (d.field === 'close') fieldSel = null;
+    else {
+      var t = place(current).tips.filter(function(x){ return x.id === d.tip; })[0], n = st.lvl[t.id] || 0;
+      if (t.id !== fieldSel){ fieldSel = t.id; if (!n) st.lvl[t.id] = 1; }
+      else if (n < t.levels.length) st.lvl[t.id] = n + 1;
+      save(); readLive();                                    // who is here now, for the buttons
+    }
+    drawField();
+  }
+  function drawOver(){ drawMarks(); drawLook(); drawField(); }
+  window.addEventListener('ja2state', drawOver);
+  window.addEventListener('resize', drawOver);
+  window.addEventListener('ja2view', drawOver);         // the battlefield was zoomed or moved
   function byName(a, b){ return a.name.localeCompare(b.name); }
   function peopleHtml(){
     if (!live) return '<p class="empty">The engine reports no live data here.</p>';
@@ -701,6 +1036,7 @@
       return '<label><input type="checkbox" data-cat="' + c + '"' + (st.cats[c] ? ' checked' : '') + '>' +
              '<span class="chip" style="background:' + CAT_COLOR[c] + '">' + esc(guide.categories[c].label) + '</span></label>';
     }).join('') + '<label><input type="checkbox" data-cat="*hidden"' + (st.hidden ? ' checked' : '') + '>Places not found yet</label>' +
+      '<label><input type="checkbox" data-cat="*field"' + (st.field ? ' checked' : '') + '>Tips on the battlefield</label>' +
       (liveSupported() ? '<label class="spoiler"><input type="checkbox" data-cat="*live"' + (st.live ? ' checked' : '') + '>Live game data (spoilers)</label>' +
                          '<p class="limits">' + LIVE_LIMITS + '</p>' : '');
   }
@@ -713,12 +1049,14 @@
     'conversation (who speaks, who stands nearby). A tip folds away as done only where the guide knows what ends it.';
 
   function onClick(e){
-    var el = e.target.closest ? e.target.closest('[data-act],[data-tab],[data-s],[data-level],[data-entry],[data-goto],[data-open],[data-hide],[data-tip],[data-grp],a') : null;
+    var el = e.target.closest ? e.target.closest('[data-look],[data-spot],[data-act],[data-tab],[data-s],[data-level],[data-entry],[data-goto],[data-open],[data-hide],[data-tip],[data-grp],a') : null;
     if (!el) return;
     if (el.tagName === 'BUTTON') el.blur();                // Space/Enter belong to the game, not this button
     if (el.tagName === 'A') return;                       // a source link opens in a new tab
     var d = el.dataset;
     if (d.act === 'close') return close();
+    if (d.look){ close(); lookAt(+d.look); return; }
+    if (d.spot){ close(); showItem(d.spot); return; }
     render.fresh = true;
     if (d.act === 'showdone'){ st.showDone = !st.showDone; save(); render.keep = true; render(); return; }
     if (d.act === 'marks'){ setMarks(!marksOn); if (marksOn) close(); else { render.keep = true; render(); } return; }
@@ -751,7 +1089,7 @@
   function onChange(e){
     var c = e.target.dataset && e.target.dataset.cat;
     if (!c) return;
-    if (c === '*hidden') st.hidden = e.target.checked; else if (c === '*live') st.live = e.target.checked; else if (c === '*full') st.full = e.target.checked; else st.cats[c] = e.target.checked;
+    if (c === '*hidden') st.hidden = e.target.checked; else if (c === '*live') st.live = e.target.checked; else if (c === '*full') st.full = e.target.checked; else if (c === '*field') st.field = e.target.checked; else st.cats[c] = e.target.checked;
     save(); render.fresh = true; render.keep = true; render(); refreshBadge();
   }
   // While the guide is open the game gets no keys; Escape closes it.
@@ -857,11 +1195,11 @@
       btn.addEventListener('mouseup', function(e){ e.stopPropagation(); });
       btn.addEventListener('click', function(e){ e.stopPropagation(); btn.blur(); open(); });
       document.body.appendChild(btn);
-      load().then(refreshBadge, function(){});
+      load().then(function(){ refreshBadge(); drawField(); }, function(){});
     }
     refreshBadge();
     btn.hidden = !!box || !window.__ja2Booted || BUTTON_SCREENS.indexOf(window.__ja2Screen) < 0;
-    drawMarks();
+    drawOver();
     scheduleLive();
   }
 
@@ -873,11 +1211,14 @@
     ['keydown', 'keypress', 'keyup'].forEach(function(t){ window.removeEventListener(t, onKey, true); });
     window.removeEventListener('keydown', onShortcut, true);
     window.removeEventListener('ja2state', onState);
-    window.removeEventListener('ja2state', drawMarks);
-    window.removeEventListener('resize', drawMarks);
-    clearTimeout(liveTimer);
+    window.removeEventListener('ja2state', drawOver);
+    window.removeEventListener('resize', drawOver);
+    window.removeEventListener('ja2view', drawOver);
+    clearTimeout(liveTimer); clearTimeout(coverTimer);
     if (marksEl){ marksEl.remove(); marksEl = null; }
     if (marksOff){ marksOff.remove(); marksOff = null; }
+    if (lookEl){ lookEl.remove(); lookEl = null; }
+    if (fieldEl){ fieldEl.remove(); fieldEl = null; }
     if (box){ box.remove(); box = null; }
     if (btn){ btn.remove(); btn = null; }
     if (styleEl){ styleEl.remove(); styleEl = null; }

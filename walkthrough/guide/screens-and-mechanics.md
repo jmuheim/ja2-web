@@ -76,8 +76,19 @@ summary: A smaller, cheaper agency, run by Speck. It opens a little after the st
 1. M.E.R.C. works differently from A.I.M.
 2. You pay by the day only; there are no weekly rates. New mercs join the agency during the game, and Speck mails you about them.
 3. Some later arrivals, Cougar above all, are among the best mercs in the game. Pay what you owe: unpaid bills bring nagging mails from Speck.
-disputed: When the site opens: day 2 (Lilura1, ND on GameFAQs); the other sources give no day. How many mercs it has: 6 (jas-guide) or about 10 (fadden.com, Lilura1); ND says 6 of 10 at first, the rest once you have hired and paid some.
 sources: FAD stats; P §1.7; L part1; ND §1 MERC
+
+### merc-newcomers · mechanic
+1. The better people arrive only if you are a good customer.
+2. The agency opens after one or two days with six mercs. Each newcomer needs a certain day and a certain sum paid to Speck.
+3. Bubba: day 8 and $5,000. Larry: day 15 and $10,000. Numb: day 20 and $15,000. Cougar: day 25 and $20,000.
+sources: SRC mercs-MERC-listings.json
+
+### merc-larry · warning
+1. One of these mercs has a habit. Do not let him get bored.
+2. Larry falls back into it when he idles in a squad with alcohol, boosters or a medical kit in his pockets, or in a sector with a bar, where he drinks on your account.
+3. Give him an assignment, keep those things out of his pockets, and do not park him in C5, C6, C13, D5, D13 or H2. Kept away from it all, he recovers within about two days.
+sources: SRC Hourly_Update.cc
 
 ## screen:laptop/bobbyr · Bobby Ray's
 kind: screen
@@ -180,6 +191,12 @@ sources: M p.14
 2. ND finds it not worth the money if you play carefully.
 sources: ND §1 Insurance
 
+### insurance-claims · warning
+1. The insurance firm reads the small print.
+2. A merc who dies within an hour of signing is worth nothing. If your own team killed him, or no enemy was near, the firm investigates first, and the money comes days later.
+3. After two investigations, every further claim is investigated.
+sources: SRC Insurance_Contract.cc
+
 ## screen:laptop/finances · Finances
 kind: screen
 summary: Your bank account: salaries and purchases out, mine income in.
@@ -279,8 +296,8 @@ sources: M p.39; M p.50
 
 ### map-items-vanish · warning
 1. Do not leave valuables lying around.
-2. Items left on the ground in a sector can disappear over time; someone takes them. Store what you want to keep, or carry it.
-sources: M p.54; DE tips/anfangstips
+2. Items left on the ground in a sector can disappear over time; someone takes them. Store what you want to keep, or carry it. If the army takes the sector back, up to nine of ten items are gone.
+sources: SRC Player_Command.cc; M p.54; DE tips/anfangstips
 
 ## screen:prebattle · Before a battle
 kind: screen
@@ -431,9 +448,9 @@ summary: Let the computer decide a battle.
 
 ### autoresolve-when · recommended
 1. Autoresolve is only safe with a clear advantage.
-2. Use it when your side clearly outnumbers and outclasses the enemy; otherwise you do better by hand. Mercs throw no grenades in autoresolve. You can make a merc flee by clicking their portrait. A lost fight can end with mercs captured. Militia without mercs always fight by autoresolve. Loot from autoresolved fights is poor.
+2. Use it when your side clearly outnumbers and outclasses the enemy; otherwise you do better by hand. Mercs throw no grenades in autoresolve. You can make a merc flee by clicking their portrait. A lost fight can end with mercs captured. Militia without mercs always fight by autoresolve. Loot from autoresolved fights is poor: about three quarters of it is lost.
 disputed: Patusco's general hints and both GameFAQs guides say never to autoresolve with mercs involved; Patusco's question section says it is fine when you are far stronger.
-sources: P sorted-Q; P hints; P §3.10; M p.43; F Jagged_Alliance_2; ND §5 Autoresolve
+sources: SRC Tactical_Save.cc; P sorted-Q; P hints; P §3.10; M p.43; F Jagged_Alliance_2; ND §5 Autoresolve
 
 ## topic:hiring · Hiring
 kind: topic
@@ -469,8 +486,8 @@ sources: ND §1 Hiring
 
 ### hiring-deaths · warning
 1. Not every merc on the list will still be there.
-2. Three A.I.M. mercs die at random before you can hire them. If one you want is reported dead, reload.
-sources: ND §1 Hiring
+2. One to three A.I.M. mercs, by difficulty, can die on other jobs before you hire them. If one you want is reported dead, reload.
+sources: SRC; ND §1 Hiring
 
 ## topic:relationships · Relationships and morale
 kind: topic
@@ -534,6 +551,12 @@ summary: Each town's loyalty to you, in percent.
 3. Quests for the townspeople and fights near the town raise it; killing civilians lowers it sharply, and so does making no attack for more than a week.
 sources: P §3.3; P §7.4.3; DE tips/anfangstips; ND §5 Loyalty
 
+### loyalty-idle · warning
+1. Waiting is not free.
+2. After four or five quiet days Enrico complains, and loyalty starts to fall in all towns, faster every day.
+3. Fighting the army, taking a sector for the first time or visiting four new sectors in one day counts as activity.
+sources: SRC Strategic_Status.cc
+
 ## topic:mines · Mines and income
 kind: topic
 summary: Your main income: the mines of Drassen, Cambria, Alma, Grumm and Chitzena.
@@ -553,6 +576,11 @@ sources: BR §7; ND §6 Head miners
 1. One mine may give out.
 2. About two weeks into the game, one mine may run dry: its income rises for a few days, then falls to nothing within four or five days. It happens to one mine at most, and maybe to none.
 sources: BR §7; ND §6 Head miners
+
+### mines-head-miners · mechanic
+1. Do not wonder if a guide names other people than you meet.
+2. Only Matt in Alma is always the same. Fred is the head miner of the first mine you enter; Oswald, Calvin and Carl are drawn for the others.
+sources: SRC StrategicMap.cc
 
 ## topic:weapons · Weapons
 kind: topic
@@ -618,14 +646,25 @@ sources: DE tips/anfangstips
 
 ### items-armour · recommended
 1. Armour upgrades are rare; use them well.
-2. Compound 18 works only on Spectra armour: vest first, then trousers, then helmet. Ceramic plates go into the vest.
+2. Compound 18 also works on flak jackets and Kevlar, but is best saved for Spectra armour: vest first, then trousers, then helmet. Ceramic plates go into the vest.
 3. Upgraded armour can go above 100%.
-sources: ND §3 Battledress
+sources: SRC Items.cc; ND §3 Battledress
 
 ### items-odd · mechanic
 1. Some junk has a use.
 2. A soda can tied with string to a door rattles when it opens. A Walkman or portable TV deafens the listener to approaching enemies. Marbles make people fall. An energy booster gives extra action points for a few turns, then leaves the merc weaker; use it only when the fight will end within about five turns.
 sources: ND §4 Weird items; BR §4 Items
+
+### items-two-treatments · warning
+1. More is not always better for your armour.
+2. Compound 18 and the jelly of the creature queen both improve armour, but only one of them per piece.
+3. Putting the second one on a treated piece destroys it. Both work on flak jackets, Kevlar and Spectra.
+sources: SRC Items.cc; JAS v1.12-ref/sectors
+
+### items-regeneration · mechanic
+1. Healing out of a syringe has a limit.
+2. Each further regeneration booster on the same day does less. Use one per merc and spread them over the days.
+sources: SRC Drugs_And_Alcohol.cc
 
 ## topic:sight · Sight and night
 kind: topic
@@ -675,9 +714,27 @@ summary: What happens when your mercs lose a fight and are taken prisoner.
 
 ### capture-prisons · warning
 1. A lost fight does not always mean death.
-2. Mercs who are overwhelmed can be captured and taken to a prison: early in the game Alma (I13), later N7 or Tixa.
-3. Free them soon: wounded prisoners can die.
-sources: P §3.10
+2. Mercs who are overwhelmed can be captured and taken to a prison: the first time to Alma (I13), the next time to N7.
+3. They stay there until you come. There is no hurry: they do not bleed to death.
+sources: SRC Queen_Command.cc; P §3.10
+
+### capture-offer · mechanic
+1. Sometimes the enemy would rather have you alive.
+2. Enemies offer surrender once per battle if you have three mercs or fewer in the sector, no militia fight along and there are at least three enemies for each merc.
+3. This works from the first day. It happens only twice in a game: first Alma (I13), then N7. While somebody still sits in Alma, and after the second time, beaten mercs die.
+disputed: ND (GameFAQs) says you have to wear a Deidranna or Arulco T-shirt; the engine does not look at clothes.
+sources: SRC DecideAction.cc; ND §4 Weird items
+
+### capture-alone · warning
+1. Falling unconscious is not the same as giving up.
+2. If a battle is lost with two or three mercs knocked out, they are captured. A merc who goes down alone is killed, and so are four or more.
+3. So a lone merc has to accept the offer while he is on his feet. In autoresolve nobody is captured before day 4.
+sources: SRC Overhead.cc; SRC Auto_Resolve.cc
+
+### capture-waiting · mechanic
+1. A prisoner costs you nothing while he waits.
+2. His contract stands still, his bleeding is stopped and his health is set to about half. All his gear lies in the prison sector.
+sources: SRC Queen_Command.cc; SRC Strategic_Merc_Handler.cc
 
 ## topic:vehicles · Vehicles
 kind: topic
@@ -717,8 +774,8 @@ summary: The army tries to win back what you took.
 ### counterattacks-hold · warning
 1. What you take, the army wants back.
 2. Expect attacks on towns, mines, airports and SAM sites. Stay near new conquests until militia are in place. Put your first militia on mines and SAM sites: ND saw attacks of more than 20 soldiers there, a dozen of them elite, on Experienced.
-3. Enemy patrols grow stronger over time. A former A.I.M. merc joins the queen around the middle of the game and shows up in an important place.
-sources: DE tips/anfangstips; P sorted-Q; P §3.11; P §1.9.2; FAD stats; ND §5 Training
+3. Enemy patrols grow stronger over time. A former A.I.M. merc, Mike, joins the queen around the middle of the game (from about 50% progress) and shows up in an important place.
+sources: SRC Campaign.cc; DE tips/anfangstips; P sorted-Q; P §3.11; P §1.9.2; FAD stats; ND §5 Training
 
 ## topic:keys · Keys
 kind: topic
@@ -729,3 +786,72 @@ summary: The most useful keyboard shortcuts.
 2. H help on every screen; M map; Space next merc (on the map: pause); F1–F6 select mercs; D ends the turn; A bandages everyone; B burst; Alt-S and Alt-L quick save and load.
 3. T hides treetops, W shows buildings as wireframes, G turns off merc lights at night, I makes items glow, E and Enter step through visible enemies.
 sources: M p.49; M p.50; M p.51
+
+## topic:speedrun · Straight to the end
+kind: topic
+summary: How little the game really asks of you, and how fast it can be over.
+
+### speedrun-one-goal · mechanic
+1. Only one thing ends the game, and you may try it on any day.
+2. The queen's death ends the game, wherever it happens. No town, mine, militia or side quest is needed for it.
+3. One exception in sci-fi mode: once the creature quest is running, the game goes on until the creature queen is dead too.
+quest: kill-deidranna
+done: quest kill-deidranna
+sources: SRC End_Game.cc
+
+### speedrun-direct · secret
+1. One very good merc can win the whole game without freeing a single town.
+2. The run on Speed Demos Archive (Expert, under seven minutes of play) sends Magic alone, sneaking, with a silenced gun. He avoids every fight he can, breaks into the palace and kills the queen in the first turn.
+3. His way: A9, Cambria from the north, LAWs from a crate in F9, then K6, M3, N3, O3 and P3. To move on he only has to reach the far edge of a sector. Save before P3: a worn LAW can fail.
+disputed: The runner opens the palace with two LAWs; jaggedalliance.de says LAWs do not break its walls. The crate in F9 holds none to two of them, at random.
+quest: kill-deidranna
+done: quest kill-deidranna
+sources: SDA; DE walkthrough/p3
+
+### speedrun-edges · secret
+1. Where you come from decides where you start.
+2. Your squad starts at the edge of the sector it came from. If that side is bad, walk into a neighbouring sector first and enter from there.
+3. The runner does this at B9 to pass a sector along its safer side.
+sources: SDA
+
+### speedrun-last-road · mechanic
+1. The last sector has only one way in above ground.
+2. The palace (P3) can only be entered from the garden (O3), or from below through the garden's tunnel.
+3. M3, N3, O3 and P3 lie in one line, so three sectors are enough to cross on the way in. All of them are strongly held.
+done: quest kill-deidranna
+sources: SRC strategic-map-movement-costs.json; SDA
+
+### speedrun-prisoner · secret
+1. Giving up can take you across the whole country.
+2. The first surrender leads to Alma (I13), the second to N7, six sectors from the palace. A prisoner in I13 stays stuck until another of your mercs enters that sector.
+3. With two mercs: one surrenders in A9 on the first day, the other lands later in the emptied sector, walks to I13 and surrenders there. Both are taken to N7, questioned by the queen and left behind there. From N7 the way leads by N6, N5, N4, N3 and O3 to P3, through army sectors.
+disputed: Put together from the engine's code; no recorded run does it, and the known runs simply walk.
+quest: interrogation
+done: quest kill-deidranna
+sources: SRC Queen_Command.cc; P §3.10
+
+## topic:oddities · Oddities
+kind: topic
+summary: Small things the developers hid, and quirks few players notice.
+
+### oddities-battered-face · secret
+1. Watch the portrait of the queen's assistant.
+2. Elliot looks more battered after every few scenes with the queen. Scenes you skip count too.
+sources: SRC Faces.cc
+
+### oddities-brothel · secret
+1. One house in the country is particular about its customers.
+2. The Madame of the Shady Lady (C5) serves men only and wants the exact sum: $100 for Carla, $300 for Bambi, $500 for Cindy, double for two. What happens next is shown by a smiley, and some minutes pass.
+sources: SRC NPC.cc; SRC JAScreens.cc
+
+### oddities-cow · warning
+1. Leave the animals alone.
+2. Shoot a cow on the Hicks farm (F10) while one of the family can see you, and you have a fight on your hands.
+quest: hillbillies
+sources: SRC Overhead.cc
+
+### oddities-cheat-word · secret
+1. The developers left their test keys in the game.
+2. With a keyboard: in the tactical view, hold Ctrl and type gabbi (in the German version iguana).
+3. Afterwards Alt-U refreshes the selected merc, Alt-T moves him to the cursor, Alt-E shows everyone and Alt-O wipes out the sector. The laptop's history notes that you cheated.
+sources: SRC Turn_Based_Input.cc

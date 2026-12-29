@@ -38,11 +38,11 @@ The two panels differ in height (120 and 140 rows). The framebuffer now has 140 
 
 ### Several mercs: avatars
 
-From two mercs in the multi-selection on, each gets a small portrait, overlapping like cards, the one in the lead raised. A tap hands the lead to that merc and keeps the group (`ja2_select`). The portraits come from the engine (`ja2_face`). Copying them out of the team panel was tried first: that panel is no longer up, and during a fade it gave dark pictures.
+From two mercs in the multi-selection on, each gets a small portrait, side by side like the buttons, the one in the lead in gold (first they overlapped like cards, the lead raised; changed the same day, see [The buttons touch](2026-12-29-buttons-without-gaps.md)). A tap hands the lead to that merc and keeps the group (`ja2_select`). The portraits come from the engine (`ja2_face`). Copying them out of the team panel was tried first: that panel is no longer up, and during a fade it gave dark pictures.
 
 ### The buttons
 
-Four groups, each a flex row: Save and Load; the engine's own keys; the stances and Sneak; Left/Right and Esc.
+Four groups, each a flex row: Save and Load; the engine's own keys; the stances and Sneak; Left/Right and Esc. Since later the same day [they touch, in one row where they fit](2026-12-29-buttons-without-gaps.md).
 
 | Button | Key | Does |
 |---|---|---|

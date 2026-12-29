@@ -58,9 +58,13 @@ if [ ! -f "$BUILD/build.ninja" ] || ! grep -qxF "JA2_WASM_LINK_FLAGS:STRING=$JA2
     -DCMAKE_CXX_FLAGS="$JA2_COMMON_FLAGS" \
     -DJA2_WASM_LINK_FLAGS="$JA2_LINK_FLAGS"
 fi
+# Link every time: ninja does not see a change in the files packed into ja2.data (fsroot/).
+rm -f "$BUILD/ja2.js"
 ninja -C "$BUILD" ja2
 
-VER=$(shasum -a 256 "$BUILD/ja2.wasm" | cut -c1-12)
+# All three files: a change in the packed files alone leaves ja2.wasm as it is, and a folder that keeps its
+# name is never loaded again by a browser that has it.
+VER=$(cat "$BUILD/ja2.js" "$BUILD/ja2.wasm" "$BUILD/ja2.data" | shasum -a 256 | cut -c1-12)
 OUT="$REPO/e/$VER"
 mkdir -p "$OUT"
 for f in ja2.js ja2.wasm ja2.data; do

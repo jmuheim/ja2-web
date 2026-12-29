@@ -112,25 +112,25 @@
     // (RAIL_W, page/layout.js).
     '#ja2-right{position:fixed;z-index:50;top:calc(env(safe-area-inset-top) + 80px);',
     ' right:calc(env(safe-area-inset-right) + 8px);',
-    ' display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}',
+    ' display:flex;flex-direction:column;align-items:flex-end;pointer-events:none}',
     '#ja2-right>*{pointer-events:auto}',
-    '#ja2-quick{display:flex;flex-direction:column;align-items:flex-end;gap:8px}',
+    '#ja2-quick{display:flex;flex-direction:column;align-items:flex-end}',
     '#ja2-right #ja2-mouse{flex-direction:column}',
     '#ja2-quick[hidden]{display:none}',
-    '#ja2-quick button{min-width:44px;height:44px;padding:0 6px;border-radius:10px;border:1px solid rgba(201,189,160,.45);',
-    ' background:rgba(12,10,8,.55);color:#c9bda0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;',
+    '#ja2-quick button{min-width:48px;height:44px;padding:0 6px;border-radius:4px;border:.5px solid rgba(198,154,82,.55);',
+    ' background:rgba(12,10,8,.7);color:#f3e2bd;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;',
     ' font:600 9px/1 system-ui,-apple-system,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;',
     ' -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background .12s ease,opacity .12s ease}',
     '#ja2-quick button:active{background:rgba(198,154,82,.35);border-color:#c69a52}',
-    '#ja2-quick button:disabled,#ja2-quick button.dim:not(.arm){opacity:.35;cursor:default}',
+    '#ja2-quick button:disabled,#ja2-quick button.dim:not(.arm){color:rgba(243,226,189,.3);cursor:default}',
     '#ja2-quick button[hidden]{display:none}',
     '#ja2-quick button svg{width:20px;height:20px;display:block}',
-    '#ja2-quick button.arm{flex-direction:row;gap:6px;padding:0 12px;font-size:13px;color:#1b140c;border-color:#f3e2bd;',
+    '#ja2-quick button.arm{font-size:11px;color:#1b140c;border-color:#f3e2bd;',
     ' background:linear-gradient(#dcb56c,#b98a42)}',
     // The zoom slider, in the window's bottom right corner (zoomCtl): a track with a round handle, 1x at the
     // bottom, the most at the top.
-    '#ja2-zoom{position:fixed;z-index:45;right:calc(env(safe-area-inset-right) + 8px);bottom:calc(env(safe-area-inset-bottom) + 8px);',
-    ' width:44px;height:170px;border-radius:22px;background:rgba(12,10,8,.55);border:1px solid rgba(198,154,82,.45);',
+    '#ja2-zoom{position:fixed;z-index:45;right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);box-sizing:border-box;',
+    ' width:48px;height:170px;border-radius:4px;background:rgba(12,10,8,.7);border:.5px solid rgba(198,154,82,.55);',
     ' touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}',
     '#ja2-zoom[hidden]{display:none}',
     '#ja2-zoom .rail{position:absolute;left:50%;top:18px;bottom:18px;width:4px;margin-left:-2px;border-radius:2px;background:rgba(243,226,189,.35)}',
@@ -139,32 +139,49 @@
     ' background:linear-gradient(#f3e2bd,#c69a52);box-shadow:0 2px 6px rgba(0,0,0,.6)}',
     // The dock's button box (dockCtl): the avatar chips of a multi-selection and the button bar, right-
     // aligned above the panel strip (below it when the dock is at the top). The bar's groups are flex
-    // rows; the bar wraps when the window is narrow, extra rows away from the strip.
-    '#ja2-tools{position:fixed;z-index:45;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}',
+    // rows; the bar wraps when the window is narrow, extra rows away from the strip. The buttons touch, like keys
+    // on a keypad: gaps only cost battlefield (decisions/2026-12-29-buttons-without-gaps.md).
+    '#ja2-tools{position:fixed;z-index:45;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none}',
     '#ja2-tools.top{flex-direction:column-reverse}',
     '#ja2-tools[hidden]{display:none}',
     '#ja2-tools button{pointer-events:auto}',
-    '#ja2-bar{display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;align-items:flex-end;gap:8px 14px;max-width:100%}',
+    '#ja2-bar{display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;align-items:flex-end;max-width:100%}',
     '#ja2-tools.top #ja2-bar{flex-wrap:wrap}',
     '#ja2-quick{order:1} #ja2-keys{order:2} #ja2-stance{order:3} #ja2-mouse{order:4}',
-    '#ja2-bar #ja2-quick{flex-direction:row}',
-    // The avatar chips (avatarCtl): who is in the multi-selection, overlapping like cards, the active
-    // merc raised. position: page/style.css takes every canvas for the game's and pins it to a corner.
-    '#ja2-avatars{display:flex;align-items:flex-end;padding-top:6px;pointer-events:none}',
+    '#ja2-bar #ja2-quick{flex-direction:row;position:relative}',
+    // All in one row, as wide as the panel, where each gets 44 px; else two rows, the stances and the mouse
+    // buttons in the second one (dockCtl, fit).
+    '#ja2-bar.two{max-width:calc(var(--bw)*11)}',
+    // The avatar chips (avatarCtl): who is in the multi-selection, keys like the bar's and as wide, the
+    // active merc in gold. position: page/style.css takes every canvas for the game's and pins it to a corner.
+    '#ja2-avatars{display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;max-width:100%;pointer-events:none}',
+    '#ja2-tools.top #ja2-avatars{flex-wrap:wrap}',
     '#ja2-avatars[hidden]{display:none}',
-    '#ja2-avatars button{width:56px;height:60px;margin-left:-12px;padding:2px 0 1px;border-radius:9px;border:1px solid rgba(198,154,82,.55);',
+    '#ja2-avatars button{position:relative;width:var(--bw,48px);height:58px;padding:0;box-sizing:border-box;overflow:hidden;border-radius:4px;border:.5px solid rgba(198,154,82,.55);',
     ' background:rgba(12,10,8,.82);color:#f3e2bd;font:600 9px/1 system-ui,-apple-system,sans-serif;cursor:pointer;',
-    ' display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;',
+    ' display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;',
     ' touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
-    '#ja2-avatars button:first-child{margin-left:0}',
-    '#ja2-avatars button.on{border-color:#f3e2bd;background:rgba(198,154,82,.45);transform:translateY(-6px)}',
-    '#ja2-avatars canvas{position:static;width:48px;height:43px;image-rendering:pixelated;pointer-events:none;border-radius:4px}',
-    '#ja2-avatars span{max-width:52px;overflow:hidden;white-space:nowrap;pointer-events:none}',
+    '#ja2-avatars button.on{color:#1b140c;border-color:#f3e2bd;background:linear-gradient(#dcb56c,#b98a42)}',
+    "#ja2-avatars button.on::after{content:'';position:absolute;inset:0;border:2px solid #dcb56c;border-radius:3px;pointer-events:none}",
+    '#ja2-avatars canvas{position:static;flex:none;width:48px;height:43px;image-rendering:pixelated;pointer-events:none}',
+    '#ja2-avatars span{max-width:100%;overflow:hidden;white-space:nowrap;pointer-events:none}',
+    '#ja2-avatars .mute{position:absolute;right:2px;top:2px;width:18px;height:18px;padding:2px;box-sizing:border-box;border-radius:50%;',
+    ' background:#e0835f;color:#1b140c;pointer-events:none}',
+    '#ja2-avatars .mute svg,#ja2-muted svg{display:block;width:100%;height:100%}',
+    // Who among the selected says nothing (mutedCtl).
+    '#ja2-muted{height:36px;padding:0 14px 0 8px;border-radius:4px;border:1px solid #e0835f;background:rgba(12,10,8,.82);color:#f3e2bd;',
+    ' font:600 13px/1 system-ui,-apple-system,sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px;max-width:100%;white-space:nowrap;',
+    ' touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
+    '#ja2-muted[hidden]{display:none}',
+    '#ja2-muted i{flex:none;width:20px;height:20px;color:#e0835f}',
+    '#ja2-muted span{overflow:hidden;text-overflow:ellipsis;line-height:1.3}',
+    '#ja2-muted b{color:#dcb56c}',
+    '#ja2-muted:active{background:rgba(198,154,82,.35)}',
     // The groups of the bar: stance and stealth (stanceCtl), the engine's keys (keysCtl), the mouse
     // buttons (clicks).
-    '#ja2-stance,#ja2-mouse,#ja2-keys{display:flex;gap:6px}',
+    '#ja2-stance,#ja2-mouse,#ja2-keys{display:flex}',
     '#ja2-stance[hidden],#ja2-mouse[hidden],#ja2-keys[hidden],#ja2-mouse button[hidden],#ja2-keys button[hidden]{display:none}',
-    '#ja2-stance button,#ja2-mouse button,#ja2-keys button{width:48px;height:44px;padding:0;border-radius:10px;border:1px solid rgba(198,154,82,.55);',
+    '#ja2-stance button,#ja2-mouse button,#ja2-keys button{width:48px;height:44px;padding:0;border-radius:4px;border:.5px solid rgba(198,154,82,.55);',
     ' background:rgba(12,10,8,.7);color:#f3e2bd;font:600 11px/1 system-ui,-apple-system,sans-serif;cursor:pointer;',
     ' display:flex;align-items:center;justify-content:center;',
     ' touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
@@ -173,7 +190,7 @@
     ' filter:invert(.93) sepia(.3);pointer-events:none}',
     '#ja2-stance button:active,#ja2-mouse button:active,#ja2-keys button:active{background:rgba(198,154,82,.35);border-color:#c69a52}',
     '#ja2-keys button{flex-direction:column;gap:2px;font-size:10px}',
-    '#ja2-keys button:disabled{opacity:.35;cursor:default}',
+    '#ja2-keys button:disabled{color:rgba(243,226,189,.3);cursor:default}',
     '#ja2-keys button svg{width:20px;height:20px;display:block}',
     // Which mouse button a tap is, and Esc (clicks): a mouse with that button filled; gold while it is the right one.
     '#ja2-mouse button{flex-direction:column;gap:2px;font-size:10px}',
@@ -181,6 +198,10 @@
     '#ja2-mouse .btn{fill:none}',
     '#ja2-mouse button:not(.on) .l,#ja2-mouse button.on .r{fill:currentColor}',
     '#ja2-mouse button.on{color:#1b140c;border-color:#f3e2bd;background:linear-gradient(#dcb56c,#b98a42)}',
+    '#ja2-bar button{width:var(--bw,48px);min-width:0;padding:0}',
+    // Restart stands over Load, outside the row: nothing moves away from under a second tap on Load.
+    '#ja2-bar [data-act=restart]{position:absolute;right:0;bottom:100%;width:auto;min-width:var(--bw,48px);padding:0 5px}',
+    '#ja2-tools.top [data-act=restart]{bottom:auto;top:100%}',
     // The engine's messages while the battlefield is zoomed in and their place is out of view (dockCtl).
     '#ja2-msgs{position:fixed;z-index:44;max-width:340px;pointer-events:none;color:#f3e2bd;font:600 12px/1.35 system-ui,-apple-system,sans-serif;',
     ' padding:4px 8px;border-radius:8px;background:rgba(12,10,8,.6)}',
@@ -296,8 +317,8 @@
   // it would cover that. Beside the strip if there is room.
   // Placed anew only when the view, the window or the control's size changed: it measures the page.
   // decisions/2026-12-29-controls-beside-the-panel.md.
-  function placeCorner(box, side, extra){
-    var v = window.__ja2View, vw = window.innerWidth, vh = window.innerHeight, M = 8;
+  function placeCorner(box, side, extra, margin){
+    var v = window.__ja2View, vw = window.innerWidth, vh = window.innerHeight, M = margin === undefined ? 8 : margin;
     if (box.hidden || !v) return;
     var keep = (v.keep || []).concat(extra || []);
     var key = JSON.stringify([v.left, v.top, v.width, v.height, keep, vw, vh, box.offsetWidth, box.offsetHeight]);
@@ -324,6 +345,7 @@
   function column(id){ var el = add(document.createElement('div')); el.id = id; return el; }
   var rightCol = column('ja2-right');
   var tools = column('ja2-tools');
+  var mutedBox = add(document.createElement('button'), tools); mutedBox.id = 'ja2-muted'; mutedBox.type = 'button'; mutedBox.hidden = true;
   var avatarBox = add(document.createElement('div'), tools); avatarBox.id = 'ja2-avatars'; avatarBox.hidden = true;
   var bar = add(document.createElement('div'), tools); bar.id = 'ja2-bar';
   tools.hidden = true;
@@ -868,7 +890,7 @@
   // Quick save and quick load, as Alt+S and Alt+L on a desktop (decisions/2026-12-20-quick-save-buttons.md).
   // The engine's hooks check what those keys check and run at the end of the frame; the game state says
   // when each is possible (canSave, canLoad). Loading throws the game in progress away, so the first tap
-  // only asks ("Load?") and a second within 3 s loads. While it asks, "Restart" stands below it: that loads
+  // only asks ("Load?") and a second within 3 s loads. While it asks, "Restart" stands over it (on the map below it): that loads
   // the whole app again and then the quick save, for a game that is stuck (page/options.js, window.__ja2Restart).
   // So Load stays tappable while the engine refuses a quick load (dim), and then offers only the restart.
   var quick = (function(){
@@ -907,7 +929,9 @@
         return;
       }
       disarm();
-      if (window.Module._ja2_quick_load()) toast('Loading the quick save…');
+      var r = window.Module._ja2_quick_load();
+      if (r === 2) toast('The quick save is incomplete and cannot be loaded. Load another savegame from the main menu', 'err');
+      else if (r) toast('Loading the quick save…');
       else toast('Quick load is not possible right now');
     }
     function update(){
@@ -1024,7 +1048,8 @@
       var show = !!canvas && window.__ja2Booted && window.__ja2Screen === GAME_SCREEN && !!zm && !!v;
       box.hidden = !show;
       if (!show) return;
-      placeCorner(box, 'right', dockCtl ? dockCtl.keep() : null);
+      box.style.width = dockCtl ? dockCtl.width() : '';     // a column of the bar's buttons
+      placeCorner(box, 'right', dockCtl ? dockCtl.keep() : null, 0);
       var f = (zm.level() - 1) / (ZOOM_MAX - 1), h = box.clientHeight - 2 * PAD;
       knob.style.bottom = (PAD + f * h) + 'px';
       fill.style.height = (f * 100) + '%';
@@ -1133,8 +1158,38 @@
     return { update: update };
   })();
 
-  // The avatar chips: who is in the multi-selection, overlapping like cards above the bar, the active
-  // merc raised. A tap makes that merc the active one and keeps the selection (ja2_select). The
+  // Muted mercs. The mute button is a small one beside the portrait, in the panel that is always up, and the
+  // savegame keeps it: a merc muted by a stray tap answers to nothing from then on, and nothing says why. So
+  // whoever of the selected is muted is named here, and a tap lets them speak again (ja2_mute, engine patch
+  // 0034). decisions/2026-12-29-silent-mercs.md.
+  var MUTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+             '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
+  var mutedCtl = (function(){
+    var drawn = '', ids = [];
+    function update(){
+      var st = window.__ja2GameState, M = window.Module;
+      var list = window.__ja2Screen === GAME_SCREEN && window.__ja2Booted && st && st.mercs && M && typeof M._ja2_mute === 'function'
+        ? st.mercs.filter(function(m){ return m.mute && (m.sel || m.multi); }) : [];
+      var names = list.map(function(m){ return m.name; }).join(', ');
+      if (names === drawn) return;
+      drawn = names;
+      ids = list.map(function(m){ return m.id; });
+      mutedBox.hidden = !names;
+      mutedBox.innerHTML = '<i>' + MUTE + '</i><span></span>';
+      mutedBox.querySelector('span').innerHTML = '<span></span> · <b>Unmute</b>';
+      mutedBox.querySelector('span span').textContent = names + (list.length > 1 ? ' are muted' : ' is muted');
+      mutedBox.title = 'Muted mercs answer to nothing. Tap to let them speak again';
+    }
+    on(mutedBox, 'click', function(e){
+      e.stopPropagation(); mutedBox.blur();
+      ids.forEach(function(id){ try { window.Module._ja2_mute(id, 0); } catch(err){} });
+    });
+    ['mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(function(t){ on(mutedBox, t, function(e){ e.stopPropagation(); }); });   // SDL listens on document
+    return { update: update };
+  })();
+
+  // The avatar chips: who is in the multi-selection, side by side above the bar, the active merc in
+  // gold. A tap makes that merc the active one and keeps the selection (ja2_select). The
   // portraits come from the engine (ja2_face); without one the chip shows the name alone.
   var avatarCtl = (function(){
     var drawn = '', faces = {};
@@ -1148,7 +1203,7 @@
       var list = touch && window.__ja2Screen === GAME_SCREEN && window.__ja2Booted && st && st.mercs
         ? st.mercs.filter(function(m){ return m.multi; }) : [];
       if (list.length < 2) list = [];
-      var key = JSON.stringify(list.map(function(m){ return [m.id, m.sel, m.name]; }));
+      var key = JSON.stringify(list.map(function(m){ return [m.id, m.sel, m.name, m.mute]; }));
       if (key === drawn) return;
       drawn = key;
       avatarBox.hidden = !list.length;
@@ -1167,6 +1222,11 @@
         var s = document.createElement('span');
         s.textContent = m.name;
         b.appendChild(s);
+        if (m.mute){
+          var q = document.createElement('i');
+          q.className = 'mute'; q.innerHTML = MUTE;
+          b.appendChild(q); b.title += ' (muted)';
+        }
         avatarBox.appendChild(b);
       });
     }
@@ -1208,6 +1268,14 @@
     var lastLift = -1, kept = [], said = '';
     var msgs = add(document.createElement('div')); msgs.id = 'ja2-msgs'; msgs.hidden = true;
     function rect(el){ var r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; }
+    // How wide a button is, for a bar of at most this width.
+    function fit(width){
+      var n = Array.prototype.filter.call(bar.querySelectorAll('button'), function(b){ return !b.hidden && !b.parentNode.hidden && b.dataset.act !== 'restart'; }).length;
+      var one = n > 0 && width / n >= 44;
+      tools.style.maxWidth = width + 'px';
+      tools.style.setProperty('--bw', (one ? Math.min(48, Math.floor(width / n * 100) / 100) : 48) + 'px');
+      bar.classList.toggle('two', !one);
+    }
     function update(){
       var v = window.__ja2View, vw = window.innerWidth, vh = window.innerHeight;
       var show = touch && !!canvas && window.__ja2Booted && window.__ja2Screen === GAME_SCREEN && !!v;
@@ -1217,14 +1285,14 @@
         var d = v.dock;
         tools.classList.toggle('top', !!(d && d.top));
         if (d){
-          tools.style.right = 'max(calc(env(safe-area-inset-right) + 8px), ' + Math.max(8, vw - (d.strip.left + d.strip.width)) + 'px)';
-          tools.style.maxWidth = d.strip.width - (d.room || 0) + 'px';
-          if (d.top){ tools.style.top = (d.strip.top + d.strip.height + 8) + 'px'; tools.style.bottom = 'auto'; }
-          else { tools.style.bottom = (vh - d.strip.top + 8) + 'px'; tools.style.top = 'auto'; }
+          tools.style.right = 'max(env(safe-area-inset-right), ' + Math.max(0, vw - (d.strip.left + d.strip.width)) + 'px)';
+          fit(d.strip.width - (d.room || 0));
+          if (d.top){ tools.style.top = (d.strip.top + d.strip.height) + 'px'; tools.style.bottom = 'auto'; }
+          else { tools.style.bottom = (vh - d.strip.top) + 'px'; tools.style.top = 'auto'; }
         } else {
-          tools.style.maxWidth = Math.max(280, Math.floor(v.width) - 16) + 'px';
+          fit(Math.max(280, Math.floor(Math.min(v.width, vw))));
           tools.style.top = 'auto';
-          placeCorner(tools, 'right');
+          placeCorner(tools, 'right', null, 0);
         }
         kept.push(rect(tools));
       }
@@ -1266,13 +1334,13 @@
       var M = window.Module;
       if (lastLift > 0 && M && typeof M._ja2_messages_up === 'function') try { M._ja2_messages_up(0); } catch(e){}
     });
-    return { update: update, keep: function(){ return kept; } };
+    return { update: update, keep: function(){ return kept; }, width: function(){ return tools.style.getPropertyValue('--bw'); } };
   })();
 
   window.__ja2Controls = {
     update: function(){
       original.tell(); keyboard.update(); quick.update(); clicks.update(); stanceCtl.update();
-      keysCtl.update(); avatarCtl.update(); panelCtl.update(); dockCtl.update(); zoomCtl.update();
+      keysCtl.update(); mutedCtl.update(); avatarCtl.update(); panelCtl.update(); dockCtl.update(); zoomCtl.update();
     },
     // The option on the options screen: Stracciatella's own touch controls (page/options.js, scaleSetting).
     touch: touch,

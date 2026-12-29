@@ -51,10 +51,10 @@ sources: DE quests; P §5.4.1; JAS v1.12-ref/sectors; ND §6 Martha and Joey; BR
 ### sanmona-iggy · recruit
 1. A heavy weapons man drinks in town.
 2. Iggy, usually in the bar above the Shady Lady, can be hired: a heavy weapons expert and a good shot.
-3. He is not cheap. ND says he appears only after your first encounter with Mike, the former A.I.M. merc working for the queen.
+3. He is not cheap. He appears once you have come far (about 70% progress). If he leaves because you did not pay him, he fights for the army.
 disputed: His daily pay: $1,500 (BR) or $1,950 (ND).
 done: recruited Iggy
-sources: ND §6 Hirable NPCs; BR §6 Hirable NPCs
+sources: SRC Campaign.cc; ND §6 Hirable NPCs; BR §6 Hirable NPCs
 
 ## C6 · San Mona
 kind: town
@@ -70,7 +70,7 @@ sources: P §5.5.2; DE quests; DE walkthrough/c6
 
 ### sanmona-maria · subquest · missable
 1. The rescue can be done quietly or loudly, and that decides how the town sees you.
-2. Pay the Madame at the Shady Lady (about $100) to see a girl and find Maria in the back. Alternatively come in by the back door after switching off the alarm.
+2. Pay the Madame at the Shady Lady (about $100) to see a girl and find Maria in the back; while the quest runs, $400 gets you straight to Maria. She takes money from men only. Alternatively come in by the back door after switching off the alarm.
 3. The back door's alarm is very hard to disarm. The key is in an open office in the hall; the red switch turns off the alarm, and without the key a mechanic can open the double back door from outside. If only Billy and the other guard die and nobody else sees you, the town stays calm; if Kingpin's men see you with Maria, San Mona stays hostile. Maria cannot travel on the strategic map: walk her to C6 in tactical view. Angel then gives you the jacket and the deed to his shop, and tells you where Kingpin hides his money. What Maria says to Angel tells you whether you stayed unseen.
 disputed: Where Maria's room is: the last room in the corridor (Patusco, ND on GameFAQs) or the first door on the left behind the back door (jaggedalliance.de). ND also warns that even a fight with the guard alone brings the others.
 quest: rescue-maria
@@ -114,6 +114,13 @@ disputed: jas-guide says repay 125% within 48 hours and gives $33,750, which doe
 quest: kingpin-money
 sources: P §5.5.3.3; DE walkthrough/d4; JAS v1.12-ref/sectors; SRC; ND §6 Kingpin; BR §6 Kingpin
 
+### sanmona-assassins · warning
+1. If you cross the boss of this town, know where his men wait.
+2. Kingpin's killers do not chase you on the road. One may turn up when you enter a town, in about three of ten cases, and he is gone after a few hours. Militia in the sector make it rarer.
+3. There are six of them, and each one you kill makes the rest better armed. San Mona itself is not among their towns.
+quest: kingpin-money
+sources: SRC Soldier_Profile.cc; SRC StrategicMap.cc
+
 ## F8 · Cambria
 kind: town
 summary: Cambria's hospital. Cambria has five sectors (F8, F9, G8, G9, H8) and a silver mine.
@@ -127,7 +134,8 @@ sources: P §5.4.2
 ### cambria-hospital-warehouse · warning
 1. Do not help yourself to the hospital's supplies.
 2. If you loot the separate medical warehouse, the doctors refuse to treat your mercs.
-sources: P §5.4.2; DE walkthrough/f8; JAS v1.12-ref/sectors
+3. If you have taken most of it, putting everything back settles the matter.
+sources: SRC Strategic_Event_Handler.cc; P §5.4.2; DE walkthrough/f8; JAS v1.12-ref/sectors
 
 ### cambria-vince · recruit
 1. One of the doctors could join you.
@@ -201,7 +209,6 @@ summary: Cambria's silver mine, one of the richest in Arulco.
 1. This mine will be attacked again and again.
 2. Train militia here at once and keep mercs nearby until it is full.
 3. Talk to the head miner to get the income. The income grows with Cambria's loyalty.
-disputed: The head miner's name: Calvin (jas-guide) or Carl (ND on GameFAQs); Patusco gives the name Calvin to the Grumm miner.
 sources: P §5.4; P §3.3; DE walkthrough/h8; JAS v1.12-ref/sectors; ND §6 Head miners
 
 ## I8 · SAM site
@@ -236,7 +243,7 @@ sources: P §5.4.3; JAS v1.12-ref/sectors; ND §6 Daryl and the Hicks
 ### hicks-wedding · secret · missable
 1. There is a way to their goods without a fight, but it costs you someone.
 2. A female merc can marry into the family. She leaves your team for good.
-3. After that you are family and can take everything from the shed; its key lies in the hovel next to the house. Choose who you can spare.
+3. After that you are family and can take everything from the shed; its key lies in the hovel next to the house. Choose who you can spare. Some mercs lose morale over it. If you give away Flo, Biff will not work for you for some days.
 disputed: Who proposes and to whom: the father's son (Patusco) or Daryl (jaggedalliance.de, ND on GameFAQs); jas-guide calls Daryl and Darrel brothers.
 done: fact 249 (a Hick married one of your mercs)
 sources: P §5.4.3; DE quests; ND §6 Daryl and the Hicks
@@ -332,7 +339,6 @@ summary: Grumm's gold mine.
 1. Talk to the head miner once the town is yours.
 2. He starts paying the mine's income to you.
 3. A night attack from the north works well here.
-disputed: The miner's name: Calvin (Patusco), Carl (jas-guide) or Oswald (ND on GameFAQs).
 done: fact 331 (spoke to the Grumm head miner)
 sources: P §5.7; DE walkthrough/h3; JAS v1.12-ref/sectors; ND §6 Head miners
 
@@ -355,19 +361,43 @@ summary: A bounty hunter pays for wanted people hiding around Arulco.
 1. A bounty hunter visits the bars.
 2. Carmen gives you a list of six wanted people. They look like ordinary civilians until a fight starts.
 3. Bring him their heads one at a time: with a machete or combat knife, right-click for the knife cursor and click the body; only one square works, so it may take a few tries. He pays in the Drassen bar a day later; if you miss him, look in the other bars. Only the one in the Grumm bar (H2) is always in the same place; the others are placed at random, and not all appear in every game.
-disputed: Where each terrorist can be and how much Carmen pays differ between sources ($10,000 each per jaggedalliance.de and ND, $10,000 to $25,000 per Patusco).
+disputed: How much Carmen pays differs between sources ($10,000 each per jaggedalliance.de and ND, $10,000 to $25,000 per Patusco).
 quest: terrorists
 done: quest terrorists
 sources: P §6.3; DE quests; JAS v1.12-ref/sectors; ND §6 Carmen; BR §6 Bounties
 
 ### terrorists-spotting · subquest
 1. The wanted people look like anyone else.
-2. Each one matches a face on Carmen's disk, says little and cannot be hired. ND names them Chris, Charlie (the Grumm barman), Joe, Annie, Terry and Jasmin; apart from the barman they are placed among San Mona, Chitzena, Cambria, Grumm and Balime.
+2. Each one matches a face on Carmen's disk and says little. Only one of them can be hired, the man in the wheelchair. ND names them Chris, Charlie (the Grumm barman), Joe, Annie, Terry and Jasmin; apart from the barman they are placed among San Mona, Chitzena, Cambria, Grumm and Balime.
 3. Save, attack a suspect and see whether the name changes. They wear good armour and shoot well: lure one into a building, let him waste his turn on a distant prone merc, and shoot him from beneath the windows. Their guns are worth having; explosives ruin them.
-disputed: BR puts Joe in the Grumm factory and Terry at the Cambria university (F9).
 quest: terrorists
 done: quest terrorists
 sources: ND §6 Bounties; BR §6 Bounties
+
+### terrorists-places · subquest
+1. The wanted people do not hide just anywhere.
+2. The barman Elgin in Grumm (H2) is always there. Two to four of the other five are drawn at the start, usually more on Novice than on Expert, and never two in the same sector.
+3. Possible sectors: Slay F9, G1, G2, G8, I14. Annie B2, C6, G8, I14, L11. Chris F9, G1, G2, G8, L11. Tiffany B2, C6, G2, H14, I14. T-Rex B2, F9, G1, H2, H14.
+quest: terrorists
+done: quest terrorists
+sources: SRC Soldier_Profile.cc
+
+### terrorists-tougher · warning
+1. This hunt gets harder with every success.
+2. Each wanted person you kill gives the others better weapons: hand grenades, then mustard gas, finally a LAW.
+3. Bring gas masks for the last ones, and spread your mercs out.
+quest: terrorists
+done: quest terrorists
+sources: SRC Soldier_Profile.cc
+
+### terrorists-slay · recruit · time-limited
+1. One of the wanted people would rather work with you.
+2. Slay, the man in the wheelchair, can walk, and he can be hired. He stays about a week; you can extend his contract like that of an A.I.M. merc.
+3. Never leave him alone in a sector, or he may vanish within hours. Keep him away from Carmen, who attacks him on sight. To win him over: threaten him, beat him, bandage him, then ask; or threaten him and hand him Carmen's disk.
+disputed: How to win him over comes from the Bear's Pit forum only; for one player it did not work.
+quest: terrorists
+done: recruited Slay
+sources: BP 192719; SRC Hourly_Update.cc
 
 ## topic:weapon-cache · Weapon cache
 kind: topic

@@ -118,6 +118,15 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.req('/ja2-saves/B.sav')[2], b'from the iPad')
         self.assertEqual(put(b'iPad again', '4000000', '2000000')[0], 200)
 
+    def test_saves_broken_off_upload_is_not_stored(self):
+        self.assertEqual(self.req('/ja2-saves/C.sav', 'PUT', b'the whole savegame', {'X-Mtime': '1000000'})[0], 200)
+        with socket.create_connection(('127.0.0.1', self.port), 5) as s:
+            s.sendall(b'PUT /ja2-saves/C.sav HTTP/1.1\r\nHost: x\r\nContent-Length: 5000\r\nX-Mtime: 2000000\r\n\r\nthe first piece')
+            s.shutdown(socket.SHUT_WR)
+            self.assertEqual(s.recv(100), b'', 'no answer: nobody is there any more')
+        self.assertEqual(self.req('/ja2-saves/C.sav')[2], b'the whole savegame')
+        self.assertEqual([i['mtime'] for i in json.loads(self.req('/ja2-saves/')[2]) if i['name'] == 'C.sav'], [1000000])
+
     def test_saves_reject_bad_names(self):
         self.assertEqual(self.req('/ja2-saves/..%2Fserver.py')[0], 400)
         self.assertEqual(self.req('/ja2-saves/.hidden', 'PUT', b'x')[0], 400)

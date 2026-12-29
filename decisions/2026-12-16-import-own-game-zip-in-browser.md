@@ -79,3 +79,10 @@ It would save about 320 MB of storage on the device (about 480 MB instead of 800
 - **Pick the folder:** Safari has no `showDirectoryPicker`.
 - **Accept the GOG installer directly:** would spare players the computer, but needs an Inno Setup extractor like innoextract in the browser. Not now.
 - **Convert the audio to MP3 during the import:** see above.
+
+## 2026-12-29: the long-term goal
+
+The user named it as a long-term goal: a website like f2touch.com where players bring their own game file as a ZIP, perhaps also Wildfire and Unfinished Business. Reading the big archives on demand, one of the two things this waited for, has been done since 2026-12-20; the [public fork](2026-12-14-public-fork-of-ja2-web.md) is still open.
+
+- **Wildfire** has decisions of its own (on hold): [through the Stracciatella mod](2026-12-14-wildfire-via-stracciatella-mod.md).
+- **Unfinished Business** is not looked into: whether the engine can run its data at all has to be checked first.

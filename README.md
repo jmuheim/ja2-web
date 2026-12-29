@@ -34,19 +34,20 @@ This file lists what we changed and added compared with the release. The reasons
 - **Backup to the Mac** after every save ([decision](decisions/2026-12-13-savegame-backup-to-mac.md)).
 - **Export and import** on the main menu ([decision](decisions/2026-12-13-savegame-export-import.md)).
 - **Quick save and quick load buttons** in the button bar on the tactical screen, at the top right on the strategic map; Load asks once before it throws the game away ([decision](decisions/2026-12-20-quick-save-buttons.md)).
-- **Restart** below "Load?": loads the app again and then the quick save, in seconds and without another tap. A bar offers the same when the game seems to be stuck ([decision](decisions/2026-12-29-clock-cursor-freeze.md)).
+- **Restart** beside "Load?": loads the app again and then the quick save, in seconds and without another tap. A bar offers the same when the game seems to be stuck ([decision](decisions/2026-12-29-clock-cursor-freeze.md)).
 - **Several devices**: each has its own quick save and autosaves on the Mac, and the others' quick saves are in the load screen, e.g. "QuickSave (iPad)". A save changed on two devices is kept twice ([decision](decisions/2026-12-29-savegames-on-several-devices.md)).
 - **The savegame database is reopened** when a write fails, which iOS causes after an app switch ([decision](decisions/2026-12-20-reopen-savegame-database.md)).
+- **Incomplete savegames** are refused with a message instead of stopping the game, and an upload that breaks off no longer replaces a good backup ([decision](decisions/2026-12-29-incomplete-savegames.md)).
 
 ## Display and sound
 
 - **Bigger game**: `?scale`, and a scale setting on the options screen ([parameter](decisions/2026-12-13-scale-parameter.md), [setting](decisions/2026-12-14-scale-setting-on-options-screen.md)).
 - **The bottom panel over the map**, so the battlefield fills the window ([decision](decisions/2026-12-20-panel-over-the-map.md)). It is in the bottom right corner with the buttons above it; an arrow moves both to the top right, flush with the edge, and back ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
-- **The selected merc's inventory** comes up by itself. With several mercs selected, their portraits are above the buttons; a tap on one gives that merc the lead and keeps the group ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
+- **The selected merc's inventory** comes up by itself. With several mercs selected, their portraits are above the buttons, the leader's in gold; a tap on one gives that merc the lead and keeps the group ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
 - **The engine's messages** ("hears a noise from the northwest") stay readable: above the panel and the buttons, and also while zoomed in ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
 - **A margin beside the strategic map** for the page's buttons, so they no longer cover its frame ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
-- **Side panel on wide screens** (the iPhone): the merc panel beside the battlefield ([decision](decisions/2026-12-15-side-panel-on-wide-screens.md)).
-- **Zoom slider** at the battlefield's right edge, clear of the panel and the buttons ([placement](decisions/2026-12-29-controls-beside-the-panel.md)), stepless and animated, instead of a pinch ([decision](decisions/2026-12-20-zoom-buttons.md)). During a conversation, and outside combat while someone speaks with subtitles on, the view zooms out so the speech is visible; not for the short calls in combat.
+- **Side panel on wide screens** (the iPhone): the merc panel beside the battlefield ([decision](decisions/2026-12-15-side-panel-on-wide-screens.md)). Each piece is cut between the panel's frames, and the team panel is recognised by the game state, so it is never cut like the inventory.
+- **Zoom slider** at the battlefield's right edge, right above the buttons and portraits ([placement](decisions/2026-12-29-controls-beside-the-panel.md)), stepless and animated, instead of a pinch ([decision](decisions/2026-12-20-zoom-buttons.md)). During a conversation, and outside combat while someone speaks with subtitles on, the view zooms out so the speech is visible; not for the short calls in combat.
 - **The canvas's clip box** takes the window's size, so the picture fits after an app switch ([decision](decisions/2026-12-20-clip-box-from-window-size.md)).
 - **A Play button after loading** (iOS needs a touch before sound), and a closing screen instead of a restart when the game quits ([decision](decisions/2026-12-20-play-button-and-no-restart-on-quit.md)).
 - **Sound comes back** after an app switch, also on a touch ([decision](decisions/2026-12-20-resume-audio-after-app-switch.md)), and plays when the iPhone is set to silent ([decision](decisions/2026-12-15-sound-in-silent-mode.md)).
@@ -59,7 +60,7 @@ All in [controls.js](controls.js), on top of Stracciatella's touch mode, through
 
 | Gesture | Does |
 |---|---|
-| Tap | selects a merc, or shows the target of a move or an action |
+| Tap | selects a merc, anywhere on the figure ([decision](decisions/2026-12-29-finger-finds-the-figure.md)), or shows the target of a move or an action |
 | Second tap on the same tile | does it: walk there, open the door, get into the vehicle, talk, cut the fence with wire cutters in action mode, also right after the first tap ([decision](decisions/2026-12-20-no-touch-menu.md), [action targets](decisions/2026-12-13-double-tap-runs.md)) |
 | Double tap | the mercs run there, in real time and in turn-based combat; crouched and prone mercs keep their stance ([decision](decisions/2026-12-13-double-tap-runs.md)) |
 | Tap on an enemy | the crosshair with a small menu: Do (shoot), Aim, Mode |
@@ -69,10 +70,11 @@ All in [controls.js](controls.js), on top of Stracciatella's touch mode, through
 | Two-finger tap | the next tap is a right click, held as long as the finger rests; then taps are left clicks again ([decision](decisions/2026-12-29-right-click-and-original-controls.md)) |
 
 - **When the game stutters**, taps, long presses, right clicks and rubber bands still do what was meant ([decision](decisions/2026-12-29-touches-wait-for-engine-frames.md)).
-- **A button bar** at the panel, in groups that wrap instead of covering each other: Save and Load, the engine's keys (below), the stances, Left/Right and Esc ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
+- **A button bar** at the panel, in groups that wrap instead of covering each other: Save and Load, the engine's keys (below), the stances, Left/Right and Esc ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)). The buttons touch, and where they fit they are one row, as wide as the panel ([decision](decisions/2026-12-29-buttons-without-gaps.md)).
 - **Buttons for the engine's keys**: Level (roof or ground), Next (merc), Burst, Enemy (look at the next one), Done (end the turn), and Solo, which keeps only the active merc selected ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
 - **Left/Right and Esc buttons**: which mouse button the next tap is, and Escape. On the options screen, "Touch: Original" switches to Stracciatella's own touch controls ([decision](decisions/2026-12-29-right-click-and-original-controls.md)).
 - **Stance and stealth buttons** for the selected mercs: stand, crouch, prone (icons from the game's movement menu) and sneak, like the keys S, C, P and Z ([decision](decisions/2026-12-20-stance-buttons.md)). Sneaking makes a running merc walk (engine patch 0019).
+- **Muted mercs are named** above the button bar, with a button that lets them speak again ([decision](decisions/2026-12-29-silent-mercs.md)).
 - **The engine's touch menu beside the finger**, with bigger buttons, drawn on top (engine patches 0004 and 0010, [decision](decisions/2026-12-13-touch-menu-at-finger-needs-engine-build.md)).
 - **A keyboard button** on the screens with text fields (laptop, save names), since iOS shows no keyboard otherwise ([decision](decisions/2026-12-13-ios-keyboard-button.md)).
 - **On the desktop**, the map stops scrolling when the mouse leaves the page.
@@ -82,7 +84,10 @@ All in [controls.js](controls.js), on top of Stracciatella's touch mode, through
 - **An overlay** over the game, opened with the book at the top right, at the place the player is in: the player's own strategic map with tips per sector, and pages for the laptop, the shop and topics ([decision](decisions/2026-12-19-guide-overlay.md)).
 - **Tips with spoiler levels**, grouped by category, "Open all" and "Always show full contents"; the tips are written from rated sources ([walkthrough/](walkthrough/), [decision](decisions/2026-12-15-walkthroughs-in-game-idea.md)).
 - **How-to topics**: paying money into the account, repairs, finding and disarming mines and traps, locks and fences, healing, step by step ([decision](decisions/2026-12-29-how-to-topics-in-the-guide.md)).
-- **Live game data from the engine** ("god mode"): where everyone is, quests, secret places, enemies per sector, items of the sectors visited, unseen items marked on screen (engine patches 0006–0009, [decision](decisions/2026-12-19-live-game-data-in-the-guide.md)).
+- **Tips on the battlefield**: the tips for the sector as a list that folds away, top left. Where a tip names somebody who is there, a button brings the view to them ([decision](decisions/2026-12-29-tips-on-the-battlefield.md)).
+- **Jump to an item**: while the items are marked, a list of them, top left; a tap goes to where one lies. The guide's item list has the same button ([decision](decisions/2026-12-29-jump-to-items.md)).
+- **Obscure tips**: the fast way to the end and oddities as topics, more at the places themselves ([decision](decisions/2026-12-29-obscure-tips.md)).
+- **Live game data from the engine** ("god mode"): where everyone is, quests, secret places, enemies per sector, items of the sectors visited, unseen items marked on screen with their names (engine patches 0006–0009, [decision](decisions/2026-12-19-live-game-data-in-the-guide.md)).
 
 ## Engine patches
 
@@ -118,6 +123,13 @@ In [engine/patches/](engine/patches/), on ja2-web v1.0.4:
 | 0029 | Fix: Escape no longer swallows the next release, which left a rubber band open |
 | 0030 | For the panel and the buttons on the right: messages drawn higher and listed in the game state, the panel switched by the page, a merc selected without losing the group, portraits ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)) |
 | 0031 | Fix: of several mercs sent to a vehicle, the selected one no longer stays outside ([decision](decisions/2026-12-29-right-click-and-original-controls.md)) |
+| 0032 | Fix: an incomplete savegame is refused with a message; it stopped the game, even at every start ([decision](decisions/2026-12-29-incomplete-savegames.md)) |
+| 0033 | Fix: after loading, no merc is held for still speaking ([decision](decisions/2026-12-29-silent-mercs.md)) |
+| 0034 | For the page: names of the marked items, who is muted, showing a person on the battlefield ([decision](decisions/2026-12-29-tips-on-the-battlefield.md)) |
+| 0035 | Fix: marks and rings sit right with the roofs shown |
+| 0036 | A finger finds our mercs by their figure, not only by the tile they stand on ([decision](decisions/2026-12-29-finger-finds-the-figure.md)) |
+| 0037 | For the page: showing a place on the battlefield, and how many of the marked items are left ([decision](decisions/2026-12-29-jump-to-items.md)) |
+| 0038 | German: the inventory's label "Tarnung" is "Tarnen", which fits its place ([decision](decisions/2026-12-15-side-panel-on-wide-screens.md)) |
 
 ## Debugging and tests
 
@@ -127,6 +139,7 @@ In [engine/patches/](engine/patches/), on ja2-web v1.0.4:
 - **Regression tests** in the browser and for the server, run before engine changes ([tests/README.md](tests/README.md), [decision](decisions/2026-12-19-regression-tests-before-engine-changes.md)).
 - **An Android emulator** for features that are done ([decision](decisions/2026-12-29-android-emulator-tests.md)).
 - **A headless Chrome** that runs the regression tests (`node tests/run.mjs`) and drives the game for checks and screenshots ([decision](decisions/2026-12-29-headless-chrome-for-the-tests.md)).
+- **Test savegames** for known situations (a wounded merc, a roof, the shop), built with the game's own test keys ([decision](decisions/2026-12-29-savegames-from-test-keys.md)).
 
 ## Licence
 
