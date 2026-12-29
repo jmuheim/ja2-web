@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Part of ja2-web. Touch controls layered over the canvas - the engine is untouched.
 //
-// Module contract (index.html loads this with controlsHost, and with ?dev swaps it while the game
+// Module contract (page/hosts.js loads this with controlsHost, and with ?dev swaps it while the game
 // keeps running): run once, set window.__ja2Controls = { update, destroy }.
 //  • update()  - called on every screen change and once the game is ready.
 //  • destroy() - remove every element, style, listener and timer this file added, and release any
@@ -391,7 +391,7 @@
   //                  anywhere else it stays a plain tap. Without that engine hook it is a tap.
   //  • two fingers → the map follows their midpoint, once one of them has moved (zoomed: first what
   //                  is shown, then the map at the frame's edge). The zoom has + and - buttons
-  //                  (index.html, window.__ja2Zoom.step); no pinch.
+  //                  (page/layout.js, window.__ja2Zoom.step); no pinch.
   //  • two-finger tap → Escape (GetKeyboardInput): changes to move mode, which drops the tap's target and
   //                  lets go of the cursor - and, as on a desktop, stops the selected merc.
   // Everything on the bottom panel passes through untouched.
@@ -416,7 +416,7 @@
 
     function near(x, y, px, py, slop){ return Math.abs(x - px) <= slop && Math.abs(y - py) <= slop; }
     function swallow(e){ e.preventDefault(); e.stopImmediatePropagation(); }
-    function note(text){ if (window.__ja2Flight) window.__ja2Flight.add('ctl', text); }   // the flight recorder in index.html
+    function note(text){ if (window.__ja2Flight) window.__ja2Flight.add('ctl', text); }   // the flight recorder in page/options.js
     function replay(e){ replaying.add(e); canvas.dispatchEvent(e); }
     function midpoint(list){
       var x = 0, y = 0, ids = [];
@@ -499,7 +499,7 @@
     // still be a two-finger tap, and the map stays put. Two fingers move what is shown while zoomed, and
     // scroll the map with what is left at the frame's edge (or at 1x). (No pinch: it took over a long two-
     // finger drag once the fingers' distance had drifted by 8 %, and the map stopped scrolling. The zoom
-    // has its + and - buttons now, index.html.)
+    // has its + and - buttons now, page/layout.js.)
     function startPan(e){
       if (zoomCtl) zoomCtl.stop();
       var t0 = g && g.mode === 'hold' ? g.t0 : e.timeStamp;
@@ -673,7 +673,7 @@
   // Zoom slider for the battlefield (decisions/2026-12-20-zoom-buttons.md): a vertical track, 1x at the
   // bottom and ZOOM_MAX at the top, around the middle of what is shown. A touch on the track glides to that
   // level, then the handle follows the finger; the bottom end snaps to 1x. It only drives
-  // window.__ja2Zoom (index.html: by(), level()), so ?dev reloads it with this file.
+  // window.__ja2Zoom (page/layout.js: by(), level()), so ?dev reloads it with this file.
   var zoomCtl = (function(){
     var ZOOM_MAX = 2.5, ZOOM_MS = 200, SNAP = 1.06, PAD = 18;
     var old = document.getElementById('ja2-zoom');                 // the buttons of an older index.html

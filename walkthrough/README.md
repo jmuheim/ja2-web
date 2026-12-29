@@ -43,7 +43,7 @@ The guide is keyed by what the app can detect:
 | Surface sector | engine log `Loading map: …` with the map file name | sector, upper case | `A9`, `P3` |
 | Underground level | same, file name with `_b1` … `_b3` | sector + level | `A10_B1`, `H8_B3` |
 | Alternate map | same, file name with `_a` (or Meduna's `p3_m`) | the base key; the variant is noted inside the entry | `E13_b1_a.dat` → `E13_B1` |
-| Screen | `window.__ja2Screen` (screen constants in `index.html`) | `screen:` + name | `screen:map`, `screen:tactical`, `screen:shop`, `screen:laptop` |
+| Screen | `window.__ja2Screen` (screen constants in `page/side-panel.js`) | `screen:` + name | `screen:map`, `screen:tactical`, `screen:shop`, `screen:laptop` |
 | Laptop page | laptop mode, if the app can read it (open, see coverage.md) | `screen:laptop/` + page | `screen:laptop/aim`, `screen:laptop/imp` |
 | General topic | not detected; chosen from the guide's index | `topic:` + name | `topic:militia`, `topic:interrupts` |
 

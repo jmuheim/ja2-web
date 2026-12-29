@@ -8,7 +8,24 @@ This is the ja2-web v1.0.4 release (JA2 Stracciatella as WebAssembly), extended 
 - **Decisions:** record every decision in `decisions/` as `YYYY-MM-DD-short-slug.md` and add a row to `decisions/README.md`. When a decision changes, update the old file's status instead of deleting it. A change the player or the developer notices also gets a line in [README.md](README.md), which lists all our changes.
 - **Knowledge:** project knowledge belongs in this repository, not in Claude's memory.
 - **Git:** work on branch `touch-devices-and-walkthrough`; `master` keeps the unchanged ja2-web release (see [decisions/2026-12-20-branch-touch-devices-and-walkthrough.md](decisions/2026-12-20-branch-touch-devices-and-walkthrough.md)). Commit only when the user says "commit". Never push. Never commit game data or savegames.
-- **Engine:** our own build `e/ddc5e424b0e9/` is the default (the prebuilt v1.0.4 build was removed on 2026-12-20, see [decisions/2026-12-20-own-engine-as-default.md](decisions/2026-12-20-own-engine-as-default.md)). Engine changes are patches on the ja2-web source in `engine/patches/`, built with `engine/build.sh` into `e/<hash>/`, see [engine/README.md](engine/README.md). `index.html` starts the build named in `__ENGINE_VER`; `?engine=<hash>` tries another one. Everything else goes into `index.html`, `controls.js`, `guide.js`, `data-worker.js`, `sw.js`, `server.py` and `manifest.webmanifest`.
+- **Engine:** our own build `e/ddc5e424b0e9/` is the default (the prebuilt v1.0.4 build was removed on 2026-12-20, see [decisions/2026-12-20-own-engine-as-default.md](decisions/2026-12-20-own-engine-as-default.md)). Engine changes are patches on the ja2-web source in `engine/patches/`, built with `engine/build.sh` into `e/<hash>/`, see [engine/README.md](engine/README.md). `index.html` starts the build named in `__ENGINE_VER`; `?engine=<hash>` tries another one. Everything else goes into `index.html` (HTML and the engine version only), `page/`, `controls.js`, `guide.js`, `data-worker.js`, `sw.js`, `server.py` and `manifest.webmanifest`.
+- **The page's code:** `index.html` loads `page/*.js` as classic scripts, in this order; they share globals. Read only the file of your topic. A new file also goes into `PAGE_FILES` in `sw.js` (see [decisions/2026-12-29-page-in-files-by-topic.md](decisions/2026-12-29-page-in-files-by-topic.md)).
+
+  | Topic | File |
+  |---|---|
+  | Styles | `page/style.css` |
+  | Loading screen, start-up watch | `page/boot.js` |
+  | Screen constants, side panel, panel over the map | `page/side-panel.js` |
+  | Zoom, canvas layout, screen changes, game state, toast | `page/layout.js` |
+  | Loading `controls.js`, live reload (`?dev`) | `page/hosts.js` |
+  | Start resolution, audio context | `page/resolution.js` |
+  | Own data folder (`?src=local`) | `page/own-data.js` |
+  | Cloud Locker (`?src=cloud`, unused here) | `page/cloud.js` |
+  | Savegame backup, export, import | `page/saves.js` |
+  | Scale setting, flight recorder, engine log | `page/options.js` |
+  | Engine memory, `Module`, sync, audio resume, frame pump | `page/engine.js` |
+  | Data package, version line, service worker registration | `page/data-package.js` |
+
 - **Shell commands:** keep them simple, one command per call, no long `&&` chains: they get through the sandbox's review without asking the user (user, 2026-12-19).
 - **Tests:** do not run the regression tests on your own until the user says so again (to save credits, user, 2026-12-20). Say which tests a change would need instead.
 - **Screenshots:** show every visible change with screenshots. Save them in `screenshots/` (ignored by git) under a descriptive name and link each one in the reply as a clickable Markdown link, e.g. `[side-panel-team.png](screenshots/side-panel-team.png)`.

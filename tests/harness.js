@@ -68,7 +68,7 @@ class Game {
     return this;
   }
 
-  // index.html fetches and runs controls.js while the page is still parsing, which can be before
+  // page/hosts.js fetches and runs controls.js while the page is still parsing, which can be before
   // instrument() made it a touch device: run it again now, the way ?dev swaps in a new version.
   async rerunControls() {
     const w = this.win;

@@ -39,7 +39,7 @@ TLS_PORT = int(os.environ.get('TLS_PORT', '8796'))
 TLS_CERT = os.environ.get('TLS_CERT', 'tls-cert.pem')
 TLS_KEY = os.environ.get('TLS_KEY', 'tls-key.pem')
 
-# Savegame backup for the hosted setup (e.g. an iPad over Tailscale): index.html pulls saves that are
+# Savegame backup for the hosted setup (e.g. an iPad over Tailscale): page/saves.js pulls saves that are
 # newer here at boot and pushes the ones it changed. Newest wins and nothing is ever deleted: an
 # overwritten save moves to history/ (last SAVE_HISTORY copies per name are kept).
 SAVE_DIR = os.environ.get('SAVE_DIR', 'ja2-saves-backup')

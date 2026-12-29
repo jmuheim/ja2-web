@@ -92,8 +92,15 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
     const keys = await w.caches.keys();
     t.ok(keys.indexOf('ja2-shell-v1') >= 0, 'the shell cache exists (' + keys.join(', ') + ')');
     if (keys.indexOf('ja2-shell-v1') >= 0) {
-      const shell = (await (await w.caches.open('ja2-shell-v1')).keys()).map((r) => r.url.split('/').pop());
-      ['index.html', 'controls.js', 'guide.js', 'guide.json', 'data-worker.js'].forEach((f) => t.ok(shell.indexOf(f) >= 0, f + ' is cached for offline play'));
+      const root = new URL('.', w.location.href).href;
+      const shell = (await (await w.caches.open('ja2-shell-v1')).keys()).map((r) => r.url.replace(root, ''));
+      // Whatever index.html loads must be there too, so a new file in page/ cannot be forgotten in sw.js.
+      const page = Array.from(g.doc.querySelectorAll('script[src^="page/"], link[rel="stylesheet"][href^="page/"]')).map((e) => e.getAttribute('src') || e.getAttribute('href'));
+      t.ok(page.length >= 12, 'index.html loads its files from page/ (' + page.length + ')');
+      const sw = await (await w.fetch('sw.js', { cache: 'no-store' })).text();
+      ['index.html', 'controls.js', 'guide.js', 'guide.json', 'data-worker.js'].concat(page).forEach((f) => t.ok(shell.indexOf(f) >= 0, f + ' is cached for offline play'));
+      const list = (sw.match(/const PAGE_FILES = \[([^\]]*)\]/) || ['', ''])[1].match(/[\w.-]+(?=')/g) || [];
+      t.eq(list.map((f) => 'page/' + f), page, 'sw.js lists the files of page/ in the order index.html loads them');
     }
   });
 
@@ -230,7 +237,7 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
     if (logBtn) {
       logBtn.click();
       const box = await waitFor(() => g.doc.getElementById('ja2-log'), 5000, '#ja2-log');
-      // The page reads ja2.log straight from the engine's filesystem into a <pre> (logView in index.html).
+      // The page reads ja2.log straight from the engine's filesystem into a <pre> (logView in page/options.js).
       const pre = box.querySelector('pre');
       t.ok(pre && /ja2|stracciatella|log/i.test(pre.textContent) && !/cannot read/.test(pre.textContent), 'the log text');
       box.querySelector('[data-act=close]').click();
@@ -928,7 +935,7 @@ session('quit and restart', { w: 800, h: 600 }, (test) => {
     const g = t.game;
     await g.waitScreen(SCREEN.MAINMENU, 60000);
     try { g.win.localStorage.removeItem('ja2_last_exit'); } catch (e) {}
-    // The engine exits (ExitStatus out of the pump / onExit); index.html flushes the saves and shows the
+    // The engine exits (ExitStatus out of the pump / onExit); page/engine.js flushes the saves and shows the
     // closing screen. It does not reload by itself.
     await g.click(...menuButton(g, MENU.QUIT));
     const btn = g.doc.getElementById('ld-play');

@@ -9,7 +9,7 @@
 // places, the enemies in every sector and the items in the loaded one.
 (function(){
   'use strict';
-  // Reloaded live (?dev, see guideHost in index.html): the new copy takes over from the one running.
+  // Reloaded live (?dev, see guideHost in page/hosts.js): the new copy takes over from the one running.
   // What must survive is carried over here; the hook into the engine's frames is installed once (HOOKS)
   // and calls whichever copy is current through window.__ja2Guide.
   var prev = window.__ja2Guide, wasOpen = false, carried = null;
@@ -66,7 +66,7 @@
 
   // --- The player's strategic map, copied from the frames the engine draws -------------------------------
   // The engine uploads each frame it draws to WebGL in one texSubImage2D call: the whole framebuffer,
-  // BGRA, from its screen surface in the wasm heap (the side panel in index.html reads the same call).
+  // BGRA, from its screen surface in the wasm heap (the side panel in page/side-panel.js reads the same call).
   // On the strategic map the 640×480 art sits centred in the framebuffer, and sector A1 starts at
   // (291, 28) of it: MAP_VIEW_START_X/Y + MAP_GRID_X/Y in the engine (Map_Screen_Interface_Map.h).
   // The copy is taken at most every half second, the last frame always included, and kept in
@@ -592,7 +592,7 @@
     marksEl.hidden = !list;
     if (!list) return;
     var r = canvas.getBoundingClientRect(), sx = r.width / canvas.width, sy = r.height / canvas.height;
-    // Only over the battlefield as shown (index.html: window.__ja2View; zoomed, part of it).
+    // Only over the battlefield as shown (page/layout.js: window.__ja2View; zoomed, part of it).
     var v = window.__ja2View;
     marksEl.style.clipPath = v ? 'inset(' + v.top + 'px ' + (innerWidth - v.left - v.width) + 'px ' +
                                  (innerHeight - v.top - v.height) + 'px ' + v.left + 'px)' : '';

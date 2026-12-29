@@ -17,7 +17,10 @@
 
 const SHELL = 'ja2-shell-v1';
 const DATA = 'ja2-data-v2';
-const SHELL_FILES = ['index.html', 'controls.js', 'settings.html', 'manifest.webmanifest', 'data-worker.js', 'guide.js', 'guide.json'];
+// The page's own scripts and styles, in the order index.html loads them (tests/suite-engine.js compares).
+const PAGE_FILES = ['style.css', 'boot.js', 'side-panel.js', 'layout.js', 'hosts.js', 'resolution.js', 'own-data.js', 'cloud.js',
+                    'saves.js', 'options.js', 'engine.js', 'data-package.js'].map((f) => 'page/' + f);
+const SHELL_FILES = ['index.html', 'controls.js', 'settings.html', 'manifest.webmanifest', 'data-worker.js', 'guide.js', 'guide.json', ...PAGE_FILES];
 const DATA_JS = new URL('ja2-gamedata.js', self.registration.scope).href;
 const DATA_BIN = new URL('ja2-gamedata.data', self.registration.scope).href;
 const DATA_VER = new URL('ja2-gamedata.version', self.registration.scope).href;
@@ -127,7 +130,7 @@ function versionOf(res) {
   return (res.headers.get('content-length') || '') + '|' + (res.headers.get('last-modified') || '');
 }
 
-// The loader comes first (index.html loads it before the engine). Decide here whether the cached
+// The loader comes first (page/data-package.js loads it before the engine). Decide here whether the cached
 // pair is still current, so the loader and the .data never come from two different builds.
 async function dataLoader(req) {
   const cache = await caches.open(DATA);

@@ -1,0 +1,253 @@
+// --- Savegame backup on the hosting Mac (hosted data, e.g. an iPad over Tailscale) ---------------
+// server.py keeps ja2-saves-backup/. At boot, pull what is newer there or missing here; on every
+// __ja2Sync, push what changed here. Newest wins and deletions are never propagated (a backup must not
+// lose files); the server moves an overwritten save to history/. Offline, saves stay in IDBFS and are
+// pushed on the first sync that reaches the Mac.
+var __macSaves = false, __macMirrored = {}, __macBusy = false, __macAgain = false;
+function macFetch(url, init, ms){
+  var ctl = new AbortController(), t = setTimeout(function(){ ctl.abort(); }, ms || 5000);
+  return fetch(url, Object.assign({ signal: ctl.signal, cache: 'no-store' }, init))
+    .finally(function(){ clearTimeout(t); });
+}
+function macNote(t){ window.__ja2SaveNote = t; try { window.__ja2VerRender && window.__ja2VerRender(); } catch(e){} }
+async function setupMacSaves(){
+  try { FS.mkdirTree(__JA2_SAVES); } catch(e){}
+  __macSaves = true;
+  var list;
+  try {
+    var r = await macFetch('ja2-saves/');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    list = await r.json();
+  } catch(e){
+    console.warn('[mac-saves] Mac not reachable - saves stay on this device for now', e);
+    macNote('Saves: Mac not reachable');
+    return;
+  }
+  var pulled = 0;
+  for (var i = 0; i < list.length; i++){
+    var it = list[i], p = __JA2_SAVES + '/' + it.name, local = null;
+    try { local = FS.stat(p).mtime.getTime(); } catch(e){}
+    if (local !== null && local >= it.mtime){ if (local === it.mtime) __macMirrored[it.name] = local; continue; }
+    try {
+      var fr = await macFetch('ja2-saves/' + encodeURIComponent(it.name), {}, 30000);
+      if (!fr.ok) throw new Error('HTTP ' + fr.status);
+      FS.writeFile(p, new Uint8Array(await fr.arrayBuffer()));
+      FS.utime(p, it.mtime, it.mtime);
+      __macMirrored[it.name] = it.mtime;
+      pulled++;
+    } catch(e){ console.warn('[mac-saves] loading ' + it.name + ' failed', e); }
+  }
+  console.log('[mac-saves] ' + list.length + ' on the Mac, ' + pulled + ' newer ones loaded');
+  macNote('Saves: ' + list.length + ' on the Mac' + (pulled ? ', ' + pulled + ' fetched' : ''));
+  try { window.__ja2Sync(); } catch(e){}       // push whatever is newer here
+}
+async function mirrorSavesToMac(){
+  if (!__macSaves) return;
+  if (__macBusy){ __macAgain = true; return; }
+  __macBusy = true;
+  try {
+    var names = []; try { names = FS.readdir(__JA2_SAVES).filter(function(n){ return n !== '.' && n !== '..'; }); } catch(e){}
+    for (var i = 0; i < names.length; i++){
+      var n = names[i], st; try { st = FS.stat(__JA2_SAVES + '/' + n); if (!FS.isFile(st.mode)) continue; } catch(e){ continue; }
+      var mt = st.mtime.getTime();
+      if (__macMirrored[n] === mt) continue;
+      try {
+        var r = await macFetch('ja2-saves/' + encodeURIComponent(n),
+          { method: 'PUT', headers: { 'X-Mtime': String(mt) }, body: FS.readFile(__JA2_SAVES + '/' + n) }, 30000);
+        // 409: the Mac has a newer copy (kept). Other 4xx (bad name, too big) won't improve on retry.
+        if (r.ok || (r.status >= 400 && r.status < 500)) __macMirrored[n] = mt;
+      } catch(e){ break; }                       // Mac unreachable: retry on the next sync
+    }
+  } catch(e){ console.warn('[mac-saves] backup failed', e); }
+  __macBusy = false;
+  if (__macAgain){ __macAgain = false; mirrorSavesToMac(); }
+}
+
+// --- Savegame export / import (main menu) ------------------------------------------------------------
+// "Exportieren" packs every file in the saves folder - savegames and IMP profiles (mercprofile.*) -
+// into one ZIP: through the share sheet on a touch device (iPad: save to Files, AirDrop), else as a
+// download. "Importieren" takes such a ZIP, any other ZIP of saves, or single files. A file here is
+// only replaced by one that isn't older, so an old backup can't undo newer saves. Only on the main
+// menu: "Continue saved game" reads the save list afresh, and nothing is being saved meanwhile.
+// Flat, like the other mirrors (Mac, folder, cloud): files at the top of the saves folder.
+var saveTransfer = (function(){
+  var MAINMENU = 15;                                   // ScreenIDs.h MAINMENU_SCREEN
+  var DOS_SLACK = 2000;                                // ms: a ZIP's DOS time has 2 s steps
+  var bar = null, input = null, busy = false;
+
+  function isSave(name){ return /\.sav$/i.test(name) || /^mercprofile\./i.test(name); }
+  function localFiles(){
+    var out = [];
+    try { FS.readdir(__JA2_SAVES).forEach(function(n){
+      if (n === '.' || n === '..') return;
+      try { var st = FS.stat(__JA2_SAVES + '/' + n); if (FS.isFile(st.mode)) out.push({ name:n, mtime:st.mtime.getTime() }); } catch(e){}
+    }); } catch(e){}
+    return out;
+  }
+
+  // ZIP, stored (no compression - it stays synchronous, so the share sheet still counts as the tap's
+  // doing), with UTF-8 names and an extended timestamp (0x5455) for the exact mtime.
+  var CRC = (function(){
+    var t = new Uint32Array(256);
+    for (var n = 0; n < 256; n++){ var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    return t;
+  })();
+  function crc32(b){ var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function zip(files){                                 // [{name, data, mtime}] → Blob
+    var parts = [], central = [], offset = 0, enc = new TextEncoder();
+    files.forEach(function(f){
+      var name = enc.encode(f.name), d = new Date(f.mtime), crc = crc32(f.data);
+      var time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+      var date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+      function header(sig, size, central){
+        var h = new DataView(new ArrayBuffer(size + name.length + 9)), p = 0;
+        h.setUint32(p, sig, true); p += 4;
+        if (central){ h.setUint16(p, 0x0314, true); p += 2; }   // made by: unix, 2.0
+        h.setUint16(p, 20, true); h.setUint16(p + 2, 0x0800, true); h.setUint16(p + 4, 0, true);   // version, UTF-8, stored
+        h.setUint16(p + 6, time, true); h.setUint16(p + 8, date, true); h.setUint32(p + 10, crc, true);
+        h.setUint32(p + 14, f.data.length, true); h.setUint32(p + 18, f.data.length, true);
+        h.setUint16(p + 22, name.length, true); h.setUint16(p + 24, 9, true); p += 26;
+        if (central){ p += 6; h.setUint32(p, 0o100644 << 16, true); h.setUint32(p + 4, offset, true); p += 8; }   // comment, disk, attrs
+        new Uint8Array(h.buffer).set(name, p); p += name.length;
+        h.setUint16(p, 0x5455, true); h.setUint16(p + 2, 5, true); h.setUint8(p + 4, 1);
+        h.setUint32(p + 5, Math.floor(f.mtime / 1000), true);
+        return h.buffer;
+      }
+      var local = header(0x04034b50, 30, false);
+      central.push(header(0x02014b50, 46, true));
+      parts.push(local, f.data);
+      offset += local.byteLength + f.data.length;
+    });
+    var size = central.reduce(function(s, c){ return s + c.byteLength; }, 0);
+    var end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+    end.setUint32(12, size, true); end.setUint32(16, offset, true);
+    return new Blob(parts.concat(central, [end.buffer]), { type:'application/zip' });
+  }
+  // Read a ZIP (ours, the Files app's, the Finder's): stored or deflated entries, by the central
+  // directory (so data descriptors don't matter). Folders inside are flattened.
+  async function unzip(buf){
+    var v = new DataView(buf), u8 = new Uint8Array(buf), e = -1, out = [];
+    for (var i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--){
+      if (v.getUint32(i, true) === 0x06054b50){ e = i; break; }
+    }
+    if (e < 0) throw new Error('not a valid ZIP file');
+    var n = v.getUint16(e + 10, true), p = v.getUint32(e + 16, true), dec = new TextDecoder();
+    for (var k = 0; k < n; k++){
+      if (v.getUint32(p, true) !== 0x02014b50) throw new Error('ZIP file is damaged');
+      var method = v.getUint16(p + 10, true), time = v.getUint16(p + 12, true), date = v.getUint16(p + 14, true);
+      var csize = v.getUint32(p + 20, true), nlen = v.getUint16(p + 28, true), xlen = v.getUint16(p + 30, true);
+      var off = v.getUint32(p + 42, true), path = dec.decode(u8.subarray(p + 46, p + 46 + nlen));
+      var mtime = new Date(1980 + (date >> 9), ((date >> 5) & 15) - 1, date & 31, time >> 11, (time >> 5) & 63, (time & 31) * 2).getTime();
+      for (var x = p + 46 + nlen; x + 4 <= p + 46 + nlen + xlen; x += 4 + v.getUint16(x + 2, true)){
+        if (v.getUint16(x, true) === 0x5455 && (v.getUint8(x + 4) & 1)) mtime = v.getUint32(x + 5, true) * 1000;
+      }
+      p += 46 + nlen + xlen + v.getUint16(p + 32, true);
+      var name = path.split(/[\\/]/).pop();
+      if (!name || /(^|\/)__MACOSX\//.test(path)) continue;
+      var start = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true), raw = u8.subarray(start, start + csize);
+      var data;
+      if (method === 0) data = raw.slice();
+      else if (method === 8) data = new Uint8Array(await new Response(new Blob([raw]).stream()
+                                     .pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      else throw new Error(name + ': compression method ' + method + ' is not supported');
+      out.push({ name:name, data:data, mtime:mtime });
+    }
+    return out;
+  }
+
+  function stamp(){
+    var d = new Date(), z = function(n){ return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes());
+  }
+  function download(blob, name){
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 60000);
+  }
+  function exportSaves(){
+    var list = localFiles();
+    if (!list.length){ window.__ja2Toast('No savegames yet'); return; }
+    var files = list.map(function(f){ return { name:f.name, mtime:f.mtime, data:FS.readFile(__JA2_SAVES + '/' + f.name) }; });
+    var name = 'ja2-savegames-' + stamp() + '.zip', blob = zip(files);
+    var saves = list.filter(function(f){ return /\.sav$/i.test(f.name); }).length;
+    var done = function(){ window.__ja2Toast(saves + (saves === 1 ? ' savegame' : ' savegames') + ' exported'); };
+    var file = null;
+    try { file = new File([blob], name, { type:'application/zip' }); } catch(e){}
+    if (file && navigator.maxTouchPoints > 0 && navigator.canShare && navigator.canShare({ files:[file] })){
+      navigator.share({ files:[file], title:name }).then(done, function(e){
+        if (e && e.name === 'AbortError') return;           // closed the share sheet
+        download(blob, name); done();
+      });
+      return;
+    }
+    download(blob, name); done();
+  }
+  async function importFiles(list){
+    var got = [], ignored = 0;
+    for (var i = 0; i < list.length; i++){
+      var f = list[i], buf = await f.arrayBuffer(), head = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
+      if (head[0] === 0x50 && head[1] === 0x4B && head[2] === 3 && head[3] === 4) got = got.concat(await unzip(buf));
+      else got.push({ name:f.name, data:new Uint8Array(buf), mtime:f.lastModified || Date.now() });
+    }
+    try { FS.mkdirTree(__JA2_SAVES); } catch(e){}
+    var added = 0, kept = 0;
+    got.forEach(function(f){
+      if (!isSave(f.name) || f.name.charAt(0) === '.'){ ignored++; return; }
+      var p = __JA2_SAVES + '/' + f.name, local = null;
+      try { local = FS.stat(p).mtime.getTime(); } catch(e){}
+      if (local !== null && local >= f.mtime - DOS_SLACK){ kept++; return; }   // same or newer here
+      FS.writeFile(p, f.data);
+      FS.utime(p, f.mtime, f.mtime);
+      added++;
+    });
+    try { window.__ja2Sync(); } catch(e){}
+    var msg = added + (added === 1 ? ' file' : ' files') + ' imported';
+    if (kept) msg += ', ' + kept + ' skipped (same or newer here)';
+    if (ignored) msg += ', ' + ignored + ' ignored (not a savegame)';
+    window.__ja2Toast(msg, added || kept ? '' : 'err');
+  }
+
+  function build(){
+    bar = document.createElement('div');
+    bar.id = 'ja2-saves'; bar.hidden = true;
+    bar.innerHTML = '<span>Savegames</span><button type="button" data-act="export">Export</button>' +
+                    '<button type="button" data-act="import">Import</button>';
+    input = document.createElement('input');
+    input.type = 'file'; input.multiple = true; input.hidden = true;   // no accept: iOS greys out .sav
+    bar.appendChild(input);
+    document.body.appendChild(bar);
+    // SDL listens for mouseup on the whole document: a click here is not one for the game.
+    bar.addEventListener('mouseup', function(e){ e.stopPropagation(); });
+    bar.addEventListener('click', function(e){
+      var b = e.target.closest && e.target.closest('button');
+      if (!b || busy) return;
+      b.blur();                                        // Space/Enter belong to the game, not this button
+      if (b.dataset.act === 'export'){
+        try { exportSaves(); } catch(err){ console.error('[saves] export', err); window.__ja2Toast('Export failed: ' + err.message, 'err'); }
+      } else input.click();
+    });
+    input.addEventListener('change', function(){
+      var files = Array.from(input.files || []);
+      input.value = '';
+      if (!files.length) return;
+      busy = true;
+      bar.querySelectorAll('button').forEach(function(b){ b.disabled = true; });
+      importFiles(files).catch(function(err){
+        console.error('[saves] import', err);
+        window.__ja2Toast('Import failed: ' + err.message, 'err');
+      }).then(function(){
+        busy = false;
+        bar.querySelectorAll('button').forEach(function(b){ b.disabled = false; });
+      });
+    });
+  }
+  return {
+    update: function(){
+      if (!bar) build();
+      bar.hidden = !(window.__ja2Booted && window.__ja2Screen === MAINMENU);
+    }
+  };
+})();
+

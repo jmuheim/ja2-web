@@ -1,4 +1,4 @@
-// Archives read on demand (index.html, lazyArchives; decisions/2026-12-15-read-archives-on-demand.md).
+// Archives read on demand (page/data-package.js, lazyArchives; decisions/2026-12-15-read-archives-on-demand.md).
 //
 // The archives live in the origin private file system (OPFS) under ja2-lazy/, one file per archive,
 // plus "version": the version of the data package they were copied from (sw.js: Content-Length|

@@ -15,6 +15,7 @@ This file lists what we changed and added compared with the release. The reasons
 - **Served from the Mac**: to the iPad through Tailscale ([decision](decisions/2026-12-13-host-from-mac-via-tailscale.md)), to the iPhone over HTTPS on the local network, port 8796 ([decision](decisions/2026-12-15-iphone-over-lan-https.md)).
 - **Our own engine**, built from the ja2-web source with our changes as patches ([decision](decisions/2026-12-19-build-engine-from-source.md), [engine/README.md](engine/README.md)). This branch ships only our builds; the release's prebuilt engine (`e/657728f4e689`) was removed here and is still on `master` ([decision](decisions/2026-12-20-own-engine-as-default.md)).
 - **A JA2 icon** for the browser tab and the home screen ([decision](decisions/2026-12-14-ja2-icon.md)).
+- **The page in files by topic**: the scripts and styles of `index.html` are in `page/` ([decision](decisions/2026-12-29-page-in-files-by-topic.md)).
 - **English UI strings** throughout; the unused video `ja2-mov.mp4` removed ([decision](decisions/2026-12-14-remove-unused-video.md)).
 
 ## Game data, offline play and memory

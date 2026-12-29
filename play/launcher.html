@@ -413,7 +413,7 @@
  })();
  const hasFSA = typeof window.showDirectoryPicker === 'function';
 
- // --- IndexedDB handle store (shared shape with index.html?src=local) ---
+ // --- IndexedDB handle store (shared shape with page/own-data.js, ?src=local) ---
  const DB='ja2-launcher', STORE='handles', KEY='ja2data', METAKEY='ja2meta';
  function idbOpen(){ return new Promise((res,rej)=>{
    const r=indexedDB.open(DB,1);
