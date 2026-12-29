@@ -603,6 +603,17 @@
                           // to where the panel is on the game's canvas, and these come here as well
     var replaying = new WeakSet();
 
+    // The merc of ours whose figure is at this place in the window, or null: a figure is about 28 px wide and 50 px
+    // high in the engine's picture, and stands on the place the engine reports.
+    function mercAt(x, y){
+      var st = window.__ja2GameState, r = canvas.getBoundingClientRect(), k = r.width ? canvas.width / r.width : 1, best = null, off = 15;
+      var fx = (x - r.left) * k, fy = (y - r.top) * k;
+      (st && st.mercs || []).forEach(function(m){
+        var d = m.pos ? Math.abs(fx - m.pos.x) : off;
+        if (d < off && fy > m.pos.y - 50 && fy < m.pos.y + 5){ best = m; off = d; }
+      });
+      return best;
+    }
     function near(x, y, px, py, slop){ return Math.abs(x - px) <= slop && Math.abs(y - py) <= slop; }
     function swallow(e){ e.preventDefault(); e.stopImmediatePropagation(); }
     function note(text){ if (window.__ja2Flight) window.__ja2Flight.add('ctl', text); }   // the flight recorder in page/options.js
@@ -820,6 +831,9 @@
         if (e.touches.length > 1){ startPan(e); return; }
         // second: the first tap of a double tap, {x, y}, or null.
         var second = !!last && e.timeStamp - last.t <= TAP_MS && near(t.clientX, t.clientY, last.x, last.y, TAP_SLOP) ? last : null;
+        // On two mercs side by side it is a tap on each: with small figures (an iPhone) they are closer than TAP_SLOP.
+        var m1 = second && mercAt(second.x, second.y), m2 = second && mercAt(t.clientX, t.clientY);
+        if (m1 && m2 && m1.id !== m2.id) second = null;
         var held = g = { mode:'hold', id:t.identifier, start:e, t0:e.timeStamp, x0:t.clientX, y0:t.clientY, x:t.clientX, y:t.clientY,
               second:second, pressed:false, dragging:false, ended:false };
         rested(function(){

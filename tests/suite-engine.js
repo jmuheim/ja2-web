@@ -1635,6 +1635,45 @@ session('tablet 1180x706, touch, wounded, roof, talk and shop', { w: 1180, h: 70
     await sleep(400);
   }, { timeout: 60000 });
 
+  // The engine takes any two taps within 600 ms for a double tap and dropped the second one when it was somewhere
+  // else (patch 0039); the page takes two taps within 30 px for one, also on two mercs side by side (mercAt).
+  test('two quick taps on two mercs: the second one is selected too', async (t) => {
+    const g = t.game;
+    for (const [dx, what] of [[0, 'on the middle of each'], [8, 'closer together than a double tap\'s two taps may be']]) {
+      for (const [a, b] of [['Hitman', 'Cliff'], ['Cliff', 'Hitman']]) {
+        const p = merc(g, a).pos, q = merc(g, b).pos, s = Math.sign(q.x - p.x) * dx;
+        await press(g, p.x + s, p.y - 25, 80, 150);
+        await press(g, q.x - s, q.y - 25, 80, 1100);
+        t.eq(selected(g), [b], a + ', then ' + b + ', ' + what + ' (' + Math.abs(q.x - p.x - 2 * s) + ' px)');
+        await sleep(400);
+      }
+    }
+    await press(g, merc(g, 'Cliff').pos.x, merc(g, 'Cliff').pos.y - 25, 80, 900);
+    t.eq(selected(g), ['Cliff'], 'Cliff again');
+    // On the ground: the target goes along to the second place, so a later tap there is Do.
+    const c = merc(g, 'Cliff').pos, to = [c.x - 80, c.y + 30];
+    await press(g, c.x - 20, c.y + 50, 80, 200);
+    await press(g, ...to, 80, 1200);
+    t.eq(state(g).touchTarget, 'move', 'two taps on the ground: a target');
+    await press(g, ...to, 80, 5000);
+    const now = merc(g, 'Cliff').pos;
+    t.ok(Math.abs(now.x - to[0]) <= 20 && Math.abs(now.y - 10 - to[1]) <= 10, 'at the second place: a tap there sends Cliff to it (' + [now.x - to[0], now.y - to[1]] + ')');
+  }, { timeout: 60000 });
+
+  // The menu of the game before was still there after loading, and its region took the taps on the battlefield (patch 0040).
+  test('a savegame loaded while the movement menu is open: no menu, and a tap selects', async (t) => {
+    const g = t.game, c = merc(g, 'Cliff').pos;
+    await press(g, c.x, c.y - 30, 450, 1000);
+    t.eq(state(g).uiMode, UI.MENU, 'the menu is open');
+    await quickLoad(t, g, WOUNDED_SAVE);
+    t.eq([state(g).uiMode, selected(g)], [UI.MOVE, ['Cliff']], 'loaded');
+    const h = merc(g, 'Hitman').pos;
+    await press(g, h.x, h.y - 25, 80, 900);
+    t.eq(selected(g), ['Hitman'], 'one tap selects Hitman');
+    await press(g, merc(g, 'Cliff').pos.x, merc(g, 'Cliff').pos.y - 25, 80, 900);
+    t.eq(selected(g), ['Cliff'], 'and one Cliff');
+  }, { timeout: 90000 });
+
   test('a long press on the figure of the selected merc: the movement menu', async (t) => {
     const g = t.game, c = merc(g, 'Cliff').pos;
     await press(g, c.x, c.y - 30, 450, 1000);

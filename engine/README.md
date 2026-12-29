@@ -58,7 +58,8 @@ cd engine/src && git format-patch -N -o ../patches v1.0.4..engine-patches  # aft
 | `19ab4a98e8be` | v1.0.4 + patches 0001–0029 (doors, containers and vehicles by long press, the original touch controls as an option, the volume sliders, Escape), at most 1 GB of memory | the default until 2026-12-29; all 115 tests pass in the headless Chrome |
 | `c8d8a7339d72` | v1.0.4 + patches 0001–0030 (messages above the page's panel, one merc's panel, selecting and portraits for the page), at most 1 GB of memory | replaced the same day; 142 or all of 143 tests pass, the truck test fails now and then (fixed by 0031) |
 | `ddf72b274a39` | v1.0.4 + patches 0001–0031 (the selected merc no longer stays outside the vehicle), at most 1 GB of memory | the default until later on 2026-12-29; all 145 tests pass in the headless Chrome |
-| `e3e49977ff1a` | v1.0.4 + patches 0001–0038 (incomplete savegames, silent mercs, names of marked items, showing a person or a place, marks with the roofs shown, a finger finds the figure, a shorter German label), at most 1 GB of memory | the default (`__ENGINE_VER`); all 168 tests pass in the headless Chrome; iPad test pending |
+| `e3e49977ff1a` | v1.0.4 + patches 0001–0038 (incomplete savegames, silent mercs, names of marked items, showing a person or a place, marks with the roofs shown, a finger finds the figure, a shorter German label), at most 1 GB of memory | the default until later on 2026-12-29; all 168 tests pass in the headless Chrome |
+| `7e8f2dd4684a` | v1.0.4 + patches 0001–0040 (two quick taps on two mercs, no menu left after loading), at most 1 GB of memory | the default (`__ENGINE_VER`); all 170 tests pass in the headless Chrome; iPad test pending |
 
 ## Reproducibility
 

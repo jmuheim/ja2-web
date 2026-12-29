@@ -1,6 +1,6 @@
 # Test on an Android emulator too, once a feature is accepted
 
-- **Status:** done twice, for [the dock on the right](2026-12-29-dock-right-messages-lifted.md) and for the dock at the top, the truck, the right click and the rubber band, at phone and tablet size; a real Android device has not been tried
+- **Status:** done three times, for [the dock on the right](2026-12-29-dock-right-messages-lifted.md), for the dock at the top, the truck, the right click and the rubber band, and for the tips and items on the battlefield, taps on the figure, bandaging, the muted notice and the controls without gaps, at phone and tablet size; a real Android device has not been tried
 - **Date:** 2026-12-29
 
 ## Decision
@@ -26,7 +26,12 @@ Asked for by the user on 2026-12-29: test on an Android emulator as well, but sp
 - **The arrow lay on the panel** where the strip is as wide as the window (an iPad on end at scale 1.5). Now it is at the left end of the button bar.
 - **"Item marks" could lie on the book's badges** beside the side panel. Now the button is over the battlefield, left of the column.
 - **Gestures went wrong in slow frames** (second round): a right click opened the menu, a rubber band became a long press, a long press a tap. Smooth Chrome on the Mac never showed it. Fixed: [Touches wait for the engine's frames](2026-12-29-touches-wait-for-engine-frames.md).
+- **The second of two quick taps on two mercs was lost** (third round), also in Chrome on the Mac: the test suite always waited 0.9 s between two taps. Fixed by engine patch 0039 and in `controls.js`, see [Mercs that say nothing when tapped](2026-12-29-silent-mercs.md).
+- **The movement menu stayed after a quick load** (third round), also on the Mac, and took the next taps. Fixed by engine patch 0040.
+- **At one frame a second a long press became a tap** (third round, once): the engine forgets the page's long press after 1 s. Left as it is, because at two frames a second it worked, and nobody plays at that speed.
 
 In the second round everything else passed: at both sizes no overlaps and all three mercs in the truck; at tablet size, where the panel can go to the top, the panel flush with the upper edge and below the turn bar in combat, the book beside it, and "Item marks".
 
 All other checks of the first round passed at both sizes: the start (9 s), loading a save, one merc and several, the avatars, the arrow, Solo, Next, messages, the zoom slider, the map, Esc.
+
+In the third round, with engine `7e8f2dd4684a`, everything else passed at both sizes: the portraits and the slider without gaps, the lead by a tap on a portrait, Solo, the muted notice, the team panel, taps on chest and head, bandaging by a long press, a tip's button that shows the person, and the list of items that goes to where one lies. The strategic map after loading took the page's Esc button.

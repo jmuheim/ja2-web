@@ -130,6 +130,8 @@ In [engine/patches/](engine/patches/), on ja2-web v1.0.4:
 | 0036 | A finger finds our mercs by their figure, not only by the tile they stand on ([decision](decisions/2026-12-29-finger-finds-the-figure.md)) |
 | 0037 | For the page: showing a place on the battlefield, and how many of the marked items are left ([decision](decisions/2026-12-29-jump-to-items.md)) |
 | 0038 | German: the inventory's label "Tarnung" is "Tarnen", which fits its place ([decision](decisions/2026-12-15-side-panel-on-wide-screens.md)) |
+| 0039 | Fix: two quick taps on two places are two taps; of two mercs tapped quickly one after the other, the second one was neither selected nor did he answer ([decision](decisions/2026-12-29-silent-mercs.md)) |
+| 0040 | Fix: a savegame loaded with the movement menu open no longer keeps the menu, which took the taps ([decision](decisions/2026-12-29-android-emulator-tests.md)) |
 
 ## Debugging and tests
 
