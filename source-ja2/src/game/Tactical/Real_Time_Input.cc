@@ -1344,17 +1344,18 @@ void TacticalViewPortTouchCallbackRT(MOUSE_REGION* region, UINT32 reason) {
 	static GridNo gLastUpGridNo = NOWHERE;
 	static SOLDIERTYPE* gLastDownUIFullTarget = NULL;
 
-	if (reason & MSYS_CALLBACK_REASON_TFINGER_DOUBLETAP) {
-		if (gLastUpGridNo != NOWHERE && gLastUpGridNo == guiCurrentCursorGridNo) {
-			switch( gCurrentUIMode )
-			{
-				case CONFIRM_MOVE_MODE:
-				case MOVE_MODE:
-					guiPendingOverrideEvent = C_MOVE_MERC;
-					break;
-				default:
-					break;
-			}
+	// Any two taps within 600 ms on the battlefield are a double tap for the mouse system, wherever they land. On
+	// two different tiles they are two taps: the second one was lost, so of two mercs tapped quickly one after the
+	// other the second was neither selected nor did he answer.
+	if (reason & MSYS_CALLBACK_REASON_TFINGER_DOUBLETAP && gLastUpGridNo != NOWHERE && gLastUpGridNo == guiCurrentCursorGridNo) {
+		switch( gCurrentUIMode )
+		{
+			case CONFIRM_MOVE_MODE:
+			case MOVE_MODE:
+				guiPendingOverrideEvent = C_MOVE_MERC;
+				break;
+			default:
+				break;
 		}
 	} else if (reason & MSYS_CALLBACK_REASON_TFINGER_DWN) {
 		gUIFingersDown += 1;
