@@ -8,6 +8,9 @@
 //   battle    turn-based combat (INCOMBAT); ourTurn: the player's team is to move
 //   enemies   enemies are in the loaded sector (tactical status)
 //   uiMode    the tactical UI mode (Handle_UI.h UI_MODE)
+//   lock      what holds the interface behind the clock cursor: "turn" the player's own order that is still
+//             being carried out (Handle_UI.cc SetUIBusy), "ui" the other side's turn, an explosion, a talk,
+//             ...; else null. Not the same as uiMode, which can be another one while the lock is on.
 //   touchMenu the Do/Run/X menu: its mode ("move", "action", "shoot") and the rect of its buttons
 //             in framebuffer px, or null
 //   assignMenu a merc's assignment menu is open on the tactical screen (the long press, Touch_UI.cc)
@@ -18,7 +21,7 @@
 //   minute    the game clock (GetWorldTotalMin)
 //   canSave   a quick save is possible now (ja2_quick_save); canLoad: a quick load (ja2_quick_load)
 //   mercs     the player's mercs in the loaded sector: profile id, name, selected, in the multi-
-//             selection, and on the tactical screen where they stand, in framebuffer px (null when
+//             selection, action points, and on the tactical screen where they stand, in framebuffer px (null when
 //             off screen)
 //   itemMarks while ja2_mark_items is on, on the tactical screen: the items not seen yet and the
 //             traps, one per tile, in framebuffer px, with their kind (trap, hidden, buried, box,
@@ -32,6 +35,7 @@
 #include "GameSettings.h"
 #include "Campaign_Types.h"
 #include "Dialogue_Control.h"
+#include "Fade_Screen.h"
 #include "Handle_Items.h"
 #include "Interface_Dialogue.h"
 #include "Handle_UI.h"
@@ -60,6 +64,8 @@
 #include "StrategicMapSecretModel.h"
 #include "Strategic_Movement.h"
 #include "Tactical_Save.h"
+#include "TeamTurns.h"
+#include "Timer_Control.h"
 #include "World_Items.h"
 #include "Touch_UI.h"
 #include "UILayout.h"
@@ -152,6 +158,8 @@ std::string buildState()
 	j += gTacticalStatus.fEnemyInSector ? "true" : "false";
 	j += ",\"uiMode\":";
 	num(j, gCurrentUIMode);
+	j += ",\"lock\":";
+	j += gfUserTurnRegionActive ? "\"turn\"" : gfDisableRegionActive ? "\"ui\"" : "null";
 
 	j += ",\"touchMenu\":";
 	SGPRect r;
@@ -201,6 +209,7 @@ std::string buildState()
 			j += ",\"name\":"; str(j, s->name.c_str());
 			j += ",\"sel\":"; j += s == sel ? "true" : "false";
 			j += ",\"multi\":"; j += (s->uiStatusFlags & SOLDIER_MULTI_SELECTED) ? "true" : "false";
+			j += ",\"ap\":"; num(j, s->bActionPoints);
 			// Where it stands: the centre of its tile at its level, as GetSoldierTRUEScreenPos works
 			// it out before the animation's offsets.
 			j += ",\"pos\":";
@@ -263,6 +272,98 @@ std::string buildState()
 	}
 	else j += "null";
 	j += '}';
+	return j;
+}
+
+void field(std::string& j, char const* const name, long const v)
+{
+	if (j.back() != '{') j += ',';
+	str(j, name);
+	j += ':';
+	num(j, v);
+}
+
+// One soldier for ja2_diag: what he is doing and what he waits for.
+void diagSoldier(std::string& j, SOLDIERTYPE const& s)
+{
+	j += '{';
+	field(j, "id", s.ubID);
+	field(j, "team", s.bTeam);
+	j += ",\"name\":"; str(j, s.name.c_str());
+	field(j, "ap", s.bActionPoints);
+	field(j, "life", s.bLife);
+	field(j, "flags", s.uiStatusFlags);
+	field(j, "grid", s.sGridNo);
+	field(j, "dest", s.sDestination);
+	field(j, "final", s.sFinalDestination);
+	field(j, "path", s.ubPathIndex);
+	field(j, "pathLen", s.ubPathDataSize);
+	field(j, "anim", s.usAnimState);
+	field(j, "frame", s.usAniFrame);
+	field(j, "pendAnim", s.usPendingAnimation);
+	field(j, "pendAct", s.ubPendingAction);
+	field(j, "stopped", s.fNoAPToFinishMove);
+	field(j, "why", s.ubReasonCantFinishMove);
+	field(j, "delayed", s.fDelayedMovement);
+	field(j, "pausedMove", s.fPausedMove);
+	field(j, "pauseAnim", s.fPauseAllAnimation);
+	field(j, "turning", s.fTurningUntilDone);
+	field(j, "proneTurn", s.fTurningFromPronePosition);
+	field(j, "collapsed", s.bCollapsed);
+	field(j, "ai", s.bAction);
+	field(j, "aiNext", s.bNextAction);
+	field(j, "aiBusy", s.bActionInProgress);
+	field(j, "myTurn", s.fTurnInProgress);
+	j += '}';
+}
+
+// What the interface is waiting for, for the page's flight recorder and the tests (ja2_diag).
+std::string buildDiag()
+{
+	UINT32 const now = GetJA2Clock();
+	std::string j = "{";
+	field(j, "clock", now);
+	field(j, "screen", guiCurrentScreen);
+	field(j, "uiMode", gCurrentUIMode);
+	field(j, "event", guiCurrentEvent);
+	field(j, "pending", guiPendingOverrideEvent);
+	field(j, "turnLock", gfUserTurnRegionActive);
+	field(j, "uiLock", gfDisableRegionActive);
+	field(j, "lockAge", UIBusyFor());
+	field(j, "team", gTacticalStatus.ubCurrentTeam);
+	field(j, "flags", gTacticalStatus.uiFlags);
+	field(j, "attackBusy", gTacticalStatus.ubAttackBusyCount);
+	field(j, "hiddenInt", gfHiddenInterrupt);
+	field(j, "intQueue", gubOutOfTurnPersons);
+	field(j, "sighting", gTacticalStatus.fEnemySightingOnTheirTurn);
+	field(j, "aiSince", now - gTacticalStatus.uiTimeSinceMercAIStart);
+	field(j, "modal", gfTacticalIsModal);
+	field(j, "talk", gfInTalkPanel);
+	field(j, "dialogue", DialogueActive());
+	field(j, "paused", gfGamePaused);
+	field(j, "pauseLock", gfLockPauseState);
+	field(j, "pauseWhy", guiLockPauseStateLastReasonId);
+	field(j, "fade", gfFadeInitialized);
+	field(j, "cursor", guiCurrentCursorGridNo);
+	SOLDIERTYPE const* const sel = GetSelectedMan();
+	j += ",\"sel\":";
+	if (sel) diagSoldier(j, *sel); else j += "null";
+	// Everyone else who may be the one the game waits for: under AI control or on the move.
+	j += ",\"others\":[";
+	int n = 0;
+	if (gfWorldLoaded)
+	{
+		CFOR_EACH_SOLDIER(s)
+		{
+			if (!s->bInSector || s == sel || s->bLife == 0) continue;
+			bool const busy = s->uiStatusFlags & SOLDIER_UNDERAICONTROL || s->fDelayedMovement || s->usPendingAnimation != NO_PENDING_ANIMATION ||
+				(s->sFinalDestination != NOWHERE && s->sFinalDestination != s->sGridNo);
+			if (!busy || n == 8) continue;
+			if (n++) j += ',';
+			diagSoldier(j, *s);
+		}
+	}
+	j += "]}";
 	return j;
 }
 
@@ -488,6 +589,17 @@ extern "C" EMSCRIPTEN_KEEPALIVE int ja2_sector_items(int const id, int const lev
 	else if (GetSectorFlagStatus(sec, SF_ITEM_TEMP_FILE_EXISTS)) itemList(j, sec, LoadWorldItemsFromTempItemFile(sec));
 	else return 0;
 	EM_ASM({ window.__ja2Items = UTF8ToString($0); }, j.c_str());
+	return 1;
+}
+
+// What the interface is waiting for, into window.__ja2Diag: the locks and how long they are on, the
+// tactical event, whose turn it is, interrupts, the attack counter, pauses and dialogue, the selected
+// merc and whoever is moving or under AI control. The page's flight recorder asks for it when the clock
+// cursor stays (decisions/2026-12-29-clock-cursor-freeze.md). Reads only.
+extern "C" EMSCRIPTEN_KEEPALIVE int ja2_diag()
+{
+	std::string const d = buildDiag();
+	EM_ASM({ window.__ja2Diag = UTF8ToString($0); }, d.c_str());
 	return 1;
 }
 

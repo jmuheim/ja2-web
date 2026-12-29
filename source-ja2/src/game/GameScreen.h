@@ -38,6 +38,7 @@ void InitHelicopterEntranceByMercs( void );
 void InternalLeaveTacticalScreen(ScreenID uiNewScreen);
 
 extern BOOLEAN gfBeginEndTurn;
+extern BOOLEAN gfTacticalIsModal;
 
 void EnterTacticalScreen(void);
 void LeaveTacticalScreen(ScreenID uiNewScreen);

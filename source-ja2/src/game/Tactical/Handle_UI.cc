@@ -4889,6 +4889,12 @@ void SetUIBusy(const SOLDIERTYPE* const s)
 }
 
 
+UINT32 UIBusyFor()
+{
+	return gfUserTurnRegionActive ? std::max(1u, GetJA2Clock() - guiUIInterfaceBusyTime) : 0;
+}
+
+
 void UnSetUIBusy(const SOLDIERTYPE* const s)
 {
 	if ((gTacticalStatus.uiFlags & INCOMBAT) && (gTacticalStatus.ubCurrentTeam == OUR_TEAM ))

@@ -55,7 +55,7 @@ BOOLEAN	gfGameScreenLocateToSoldier = FALSE;
 BOOLEAN	gfEnteringMapScreen					= FALSE;
 SOLDIERTYPE* gPreferredInitialSelectedGuy = NULL;
 
-static BOOLEAN      gfTacticalIsModal             = FALSE;
+BOOLEAN             gfTacticalIsModal             = FALSE;
 static MOUSE_REGION gTacticalDisableRegion;
 static BOOLEAN      gfTacticalDisableRegionActive = FALSE;
 MODAL_HOOK          gModalDoneCallback;

@@ -267,6 +267,8 @@ BOOLEAN HandleCheckForExitArrowsInput( BOOLEAN fAdjustForConfirm );
 
 void SetUIBusy(const SOLDIERTYPE* s);
 void UnSetUIBusy(const SOLDIERTYPE* s);
+// How long the lock for our own turn has been on, in ms; 0 when it is off
+UINT32 UIBusyFor();
 
 ScreenID UIHandleLUIEndLock(UI_EVENT*);
 
