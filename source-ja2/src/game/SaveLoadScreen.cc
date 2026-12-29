@@ -723,6 +723,18 @@ static void SaveNewSave() {
 	DoSaveGame(filename, description);
 }
 
+// Loading throws the running game away first, and only then finds out that the file ends too early. So a
+// savegame known to be incomplete is refused before that, and the game goes on.
+static bool RefuseIncompleteSave()
+{
+	auto& save = *(gSavedGamesList.begin() + gbSelectedSaveLocation);
+	if (!save.isIncomplete()) return false;
+	SLOGE("Savegame `{}` is incomplete, not loaded", save.name());
+	DoScreenIndependantMessageBox(st_format_printf(zSaveLoadText[SLG_LOAD_GAME_ERROR], ST_LITERAL("The file is incomplete.")), MSG_BOX_FLAG_OK, NULL);
+	return true;
+}
+
+
 static void SaveLoadSelectedSave()
 {
 	if (gbSelectedSaveLocation < 0) {
@@ -740,6 +752,8 @@ static void SaveLoadSelectedSave()
 	}
 	else
 	{
+		if (RefuseIncompleteSave()) return;
+
 		// Check to see if the save game headers are the same
 		auto versionResult = CompareSaveGameVersion(gbSelectedSaveLocation);
 		auto modsEqual = AreModsEqualToEnabled(gbSelectedSaveLocation);
@@ -797,10 +811,12 @@ std::vector<SaveGameInfo> GetValidSaveGames()
 			continue;
 		}
 		auto saveName = FileMan::getFileNameWithoutExt(*i);
-		AutoSGPFile file(GCM->saveGameFiles()->openForReading(*i));
 		try {
+			AutoSGPFile file(GCM->saveGameFiles()->openForReading(*i));
 			validSaves.push_back(SaveGameInfo(saveName, file));
-		} catch (const std::runtime_error &ex) {
+		} catch (const std::exception &ex) {
+			// Whatever is wrong with one file: the main menu reads this list, so an exception here ends the
+			// game at every start.
 			SLOGW("Could not read save game info for file `{}`: {}", *i, ex.what());
 			continue;
 		}
@@ -1249,7 +1265,7 @@ static void DoneFadeOutForSaveLoadScreen(void)
 			FadeInGameScreen();
 		}
 	}
-	catch (std::runtime_error const& e)
+	catch (std::exception const& e)
 	{
 		SLOGE("Error loading game: {}", e.what());
 		ST::string msg = st_format_printf(zSaveLoadText[SLG_LOAD_GAME_ERROR], e.what());
@@ -1464,9 +1480,21 @@ void DoQuickLoad()
 	gbSelectedSaveLocation = FindQuickSave();
 
 	if (gbSelectedSaveLocation == -1) return;
+	if (RefuseIncompleteSave()) return;
 
 	StartFadeOutForSaveLoadScreen();
 	gfDoingQuickLoad = TRUE;
+}
+
+
+bool IsQuickSaveIncomplete()
+{
+	bool incomplete = false;
+	for (SaveGameInfo const& save : GetValidSaveGames())
+	{
+		if (IsQuickSaveName(save.name())) incomplete = save.isIncomplete();   // the last one, like FindQuickSave
+	}
+	return incomplete;
 }
 
 

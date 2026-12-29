@@ -1906,7 +1906,8 @@ static void HandleModAlt(UINT32 const key, UIEventKind* const new_event)
 		case 'l':
 			if (!(gTacticalStatus.uiFlags & ENGAGED_IN_CONV))
 			{
-				LeaveTacticalScreen(GAME_SCREEN);
+				// An incomplete one is refused with a message box, which needs this screen.
+				if (!IsQuickSaveIncomplete()) LeaveTacticalScreen(GAME_SCREEN);
 				DoQuickLoad();
 			}
 			break;

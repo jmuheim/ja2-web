@@ -121,10 +121,15 @@ class SaveGameInfo {
 		const ST::string& name() const {
 			return saveName;
 		}
+		// The states at the end of the file are missing: it was cut short, for example by a copy that broke off.
+		bool isIncomplete() const {
+			return incomplete;
+		}
 	private:
 		ST::string saveName;
 		SAVED_GAME_HEADER savedGameHeader;
 		std::vector<std::pair<ST::string, ST::string>> enabledMods;
+		bool incomplete = false;
 };
 
 #endif

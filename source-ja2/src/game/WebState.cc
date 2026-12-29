@@ -716,9 +716,12 @@ extern "C" EMSCRIPTEN_KEEPALIVE int ja2_quick_save()
 	gPending = Pending::Save;
 	return 1;
 }
+// 2: the quick save is incomplete. The page says so (SaveLoadScreen.cc would, in a message box, but the load's
+// preparations in runPending have closed the screen under it by then).
 extern "C" EMSCRIPTEN_KEEPALIVE int ja2_quick_load()
 {
 	if (!canQuickLoad()) return 0;
+	if (IsQuickSaveIncomplete()) return 2;
 	gPending = Pending::Load;
 	return 1;
 }

@@ -2502,8 +2502,9 @@ SaveGameInfo::SaveGameInfo(ST::string name_, HWFILE file) : saveName(std::move(n
 			SavedGameStates states;
 			LoadStatesFromSaveFile(file, states);
 			this->enabledMods = GetModInfoFromGameStates(states);
-		} catch (const std::runtime_error &ex) {
+		} catch (const std::exception &ex) {
 			SLOGW("Could not read mods from save game: {}", ex.what());
+			this->incomplete = savedGameHeader.uiSaveStateSize != 0;
 		}
 	}
 }

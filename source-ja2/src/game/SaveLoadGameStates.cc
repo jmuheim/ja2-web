@@ -25,6 +25,13 @@ void LoadStatesFromSaveFile(HWFILE const hFile, SavedGameStates &states)
 	UINT32 len;
 	hFile->read(&len, sizeof(UINT32));
 
+	// In a savegame that was cut short, these four bytes are anything: without this check the buffer below
+	// may be gigabytes, and the std::bad_alloc went through everybody who expects a std::runtime_error.
+	if (len > hFile->size() - static_cast<UINT32>(hFile->pos()))
+	{
+		throw std::runtime_error("The states reach beyond the end of the file");
+	}
+
 	ST::char_buffer buff{len, '\0'};
 	hFile->read(buff.data(), len);
 
