@@ -3072,21 +3072,21 @@ bool EnterVehicleAtPointer()
 	}
 
 	bool any = false;
-	if (on_foot(*sel))
+	auto const send = [&](SOLDIERTYPE& s)
 	{
 		any = true;
-		// The selected merc first: the interface waits for him
-		if (CheckForAndHandleHandleVehicleInteractiveClick(*sel, FALSE)) --seats;
-	}
+		if (seats <= 0 || !CheckForAndHandleHandleVehicleInteractiveClick(s, FALSE)) return;
+		--seats;
+		gBoarders.push_back({ s.ubID, s.ubProfile, tgt->bVehicleID, GetJA2Clock(), 10 });
+	};
+
+	// The selected merc first: the interface waits for him. He may still find the tile taken by another one.
+	if (on_foot(*sel)) send(*sel);
 	if (gTacticalStatus.fAtLeastOneGuyOnMultiSelect)
 	{
 		FOR_EACH_IN_TEAM(s, OUR_TEAM)
 		{
-			if (s == sel || !(s->uiStatusFlags & SOLDIER_MULTI_SELECTED) || !on_foot(*s)) continue;
-			any = true;
-			if (seats > 0 && CheckForAndHandleHandleVehicleInteractiveClick(*s, FALSE)) --seats;
-			else continue;
-			gBoarders.push_back({ s->ubID, s->ubProfile, tgt->bVehicleID, GetJA2Clock(), 10 });
+			if (s != sel && s->uiStatusFlags & SOLDIER_MULTI_SELECTED && on_foot(*s)) send(*s);
 		}
 	}
 	return any;
