@@ -22,12 +22,15 @@
 //   minute    the game clock (GetWorldTotalMin)
 //   canSave   a quick save is possible now (ja2_quick_save); canLoad: a quick load (ja2_quick_load)
 //   mercs     the player's mercs in the loaded sector: profile id, name, selected, in the multi-
-//             selection, action points, and on the tactical screen where they stand, in framebuffer
-//             px (null when off screen)
+//             selection, action points, muted (he answers to nothing, the button beside his portrait),
+//             and on the tactical screen where they stand, in framebuffer px (null when off screen)
 //   messages  the lines of tactical messages on the screen now, oldest first
 //   itemMarks while ja2_mark_items is on, on the tactical screen: the items not seen yet and the
 //             traps, one per tile, in framebuffer px, with their kind (trap, hidden, buried, box,
-//             unseen); else null
+//             unseen), the name of the most telling one, its count (n, or the dollars) and how many
+//             others lie there (more); else null
+//   look      while ja2_look_at shows somebody: profile id, name, whether one of the player's mercs
+//             sees him (else the engine does not draw him) and where he stands, in framebuffer px; else null
 #include "WebState.h"
 
 #include "ContentManager.h"
@@ -48,6 +51,7 @@
 #include "Interface_Panels.h"
 #include "Soldier_Macros.h"
 #include "Faces.h"
+#include "Font_Control.h"
 #include "HImage.h"
 #include "Isometric_Utils.h"
 #include "Laptop.h"
@@ -78,6 +82,7 @@
 #include "Strategic_Movement.h"
 #include "Tactical_Save.h"
 #include "TeamTurns.h"
+#include "Text.h"
 #include "Timer_Control.h"
 #include "World_Items.h"
 #include "Touch_UI.h"
@@ -118,6 +123,10 @@ bool gMarkItems = false;
 int gSelectProfile = -1;      // Pending::Select: whom (profile id), -1 for nobody new
 bool gSelectOnly = false;     // Pending::Select: first drop everyone else from the multi-selection
 int gPanelWant = -1;          // ja2_panel: -1 nothing, 0 the team panel, 1 the single-merc panel
+int gLookProfile = -1;        // ja2_look_at: whom the page points out (profile id), -1 for nobody
+double gLookUntil = 0;        // until when (emscripten_get_now)
+int gLookSteps = 0;           // how many steps the view still takes towards him
+int gLookUp = 0;              // how far above the middle he comes to stand, framebuffer px
 
 // Switch the bottom panel at the end of the frame, with the guards of the portrait's right click
 // (Interface_Panels.cc MercFacePanelCallbackSecondary): never for the dead, an EPC or somebody in a
@@ -196,6 +205,45 @@ void runPending()
 		PauseTime(FALSE);
 		DoQuickLoad();
 	}
+}
+
+// Somebody of the loaded sector by profile id, whichever team he is on.
+SOLDIERTYPE* inSector(int const profile)
+{
+	if (!gfWorldLoaded) return nullptr;
+	FOR_EACH_SOLDIER(s)
+		if (s->ubProfile == profile && s->bInSector && s->bLife > 0 && s->sGridNo != NOWHERE) return s;
+	return nullptr;
+}
+
+// One step of the view towards the person ja2_look_at points out. The engine's own slide (SlideTo) stops
+// as soon as he is on the screen, which can be under the page's buttons; this brings him to the middle, in
+// a third of a second.
+void runLook()
+{
+	SOLDIERTYPE const* const s = guiCurrentScreen == GAME_SCREEN && emscripten_get_now() < gLookUntil ? inSector(gLookProfile) : nullptr;
+	if (!s)
+	{
+		gLookProfile = -1;
+		return;
+	}
+	if (gLookSteps == 0) return;
+	--gLookSteps;
+	INT16 ux, uy;
+	FromScreenToCellCoordinates(0, (INT16)gLookUp, &ux, &uy);
+	int const dx = (int)s->dXPos + ux - gsRenderCenterX, dy = (int)s->dYPos + uy - gsRenderCenterY;
+	int const part = gLookSteps ? 3 : 1;
+	if (dx || dy) SetRenderCenter((INT16)(gsRenderCenterX + dx / part), (INT16)(gsRenderCenterY + dy / part));
+}
+
+// The middle of a tile, or of a soldier's place, in framebuffer px; false when it is off the view.
+bool onView(FLOAT const cellX, FLOAT const cellY, bool const roof, INT32& x, INT32& y)
+{
+	FLOAT sx, sy;
+	FloatFromCellToScreenCoordinates(cellX - gsRenderCenterX, cellY - gsRenderCenterY, &sx, &sy);
+	x = g_ui.m_tacticalMapCenterX + (INT32)sx;
+	y = g_ui.m_tacticalMapCenterY + (INT32)sy - (roof ? ROOF_LEVEL_HEIGHT : 0);
+	return x >= gsVIEWPORT_START_X && x < gsVIEWPORT_END_X && y >= gsVIEWPORT_WINDOW_START_Y && y < gsVIEWPORT_WINDOW_END_Y;
 }
 
 void str(std::string& out, const char* s)
@@ -299,22 +347,16 @@ std::string buildState()
 			j += ",\"sel\":"; j += s == sel ? "true" : "false";
 			j += ",\"multi\":"; j += (s->uiStatusFlags & SOLDIER_MULTI_SELECTED) ? "true" : "false";
 			j += ",\"ap\":"; num(j, s->bActionPoints);
+			j += ",\"mute\":"; j += (s->uiStatusFlags & SOLDIER_MUTE) ? "true" : "false";
 			// Where it stands: the centre of its tile at its level, as GetSoldierTRUEScreenPos works
 			// it out before the animation's offsets.
 			j += ",\"pos\":";
-			if (guiCurrentScreen == GAME_SCREEN && s->sGridNo != NOWHERE)
+			INT32 x, y;
+			if (guiCurrentScreen == GAME_SCREEN && s->sGridNo != NOWHERE && onView(s->dXPos, s->dYPos, s->bLevel, x, y))
 			{
-				FLOAT sx, sy;
-				FloatFromCellToScreenCoordinates(s->dXPos - gsRenderCenterX, s->dYPos - gsRenderCenterY, &sx, &sy);
-				INT32 const x = g_ui.m_tacticalMapCenterX + (INT32)sx;
-				INT32 const y = g_ui.m_tacticalMapCenterY + (INT32)sy - (s->bLevel ? ROOF_LEVEL_HEIGHT : 0);
-				if (x >= gsVIEWPORT_START_X && x < gsVIEWPORT_END_X && y >= gsVIEWPORT_WINDOW_START_Y && y < gsVIEWPORT_WINDOW_END_Y)
-				{
-					j += "{\"x\":"; num(j, x);
-					j += ",\"y\":"; num(j, y);
-					j += '}';
-				}
-				else j += "null";
+				j += "{\"x\":"; num(j, x);
+				j += ",\"y\":"; num(j, y);
+				j += '}';
 			}
 			else j += "null";
 			j += '}';
@@ -335,12 +377,27 @@ std::string buildState()
 	}
 	j += ']';
 
+	j += ",\"look\":";
+	SOLDIERTYPE const* const look = guiCurrentScreen == GAME_SCREEN && gLookProfile >= 0 ? inSector(gLookProfile) : nullptr;
+	INT32 lx, ly;
+	if (look && onView(look->dXPos, look->dYPos, look->bLevel, lx, ly))
+	{
+		j += "{\"id\":"; num(j, look->ubProfile);
+		j += ",\"name\":"; str(j, look->name.c_str());
+		j += ",\"seen\":"; j += look->bTeam == OUR_TEAM || look->bVisible != -1 ? "true" : "false";
+		j += ",\"x\":"; num(j, lx);
+		j += ",\"y\":"; num(j, ly);
+		j += '}';
+	}
+	else j += "null";
+
 	// Items the player has not seen, and traps, where they lie on screen (ja2_mark_items), one mark
-	// per tile with the most telling kind.
+	// per tile with the most telling kind and that item's name.
 	j += ",\"itemMarks\":";
 	if (gMarkItems && world && guiCurrentScreen == GAME_SCREEN)
 	{
-		std::map<INT32, int> tiles; // grid * 2 + roof → kind
+		struct Mark { int kind; WORLDITEM const* wi; int more; };
+		std::map<INT32, Mark> tiles; // by grid * 2 + roof
 		CFOR_EACH_WORLD_ITEM(wi)
 		{
 			if (wi.o.usItem == NOTHING || wi.sGridNo == NOWHERE) continue;
@@ -349,7 +406,9 @@ std::string buildState()
 			int const kind = trap ? 0 : wi.bVisible == HIDDEN_ITEM ? 1 : wi.bVisible == BURIED ? 2 : wi.bVisible == HIDDEN_IN_OBJECT ? 3 : 4;
 			INT32 const key = wi.sGridNo * 2 + (wi.ubLevel ? 1 : 0);
 			auto const it = tiles.find(key);
-			if (it == tiles.end() || kind < it->second) tiles[key] = kind;
+			if (it == tiles.end()) tiles[key] = { kind, &wi, 0 };
+			else if (kind < it->second.kind) it->second = { kind, &wi, it->second.more + 1 };
+			else ++it->second.more;
 		}
 		static char const* const KINDS[] = { "trap", "hidden", "buried", "box", "unseen" };
 		j += '[';
@@ -358,16 +417,19 @@ std::string buildState()
 		{
 			INT16 cx, cy;
 			ConvertGridNoToCenterCellXY(t.first / 2, &cx, &cy);
-			FLOAT sx, sy;
-			FloatFromCellToScreenCoordinates(cx - gsRenderCenterX, cy - gsRenderCenterY, &sx, &sy);
-			INT32 const x = g_ui.m_tacticalMapCenterX + (INT32)sx;
-			INT32 const y = g_ui.m_tacticalMapCenterY + (INT32)sy - (t.first % 2 ? ROOF_LEVEL_HEIGHT : 0);
-			if (x < gsVIEWPORT_START_X || x >= gsVIEWPORT_END_X || y < gsVIEWPORT_WINDOW_START_Y || y >= gsVIEWPORT_WINDOW_END_Y) continue;
+			INT32 x, y;
+			if (!onView(cx, cy, t.first % 2, x, y)) continue;
+			OBJECTTYPE const& o = t.second.wi->o;
 			if (!first_mark) j += ',';
 			first_mark = false;
 			j += "{\"x\":"; num(j, x);
 			j += ",\"y\":"; num(j, y);
-			j += ",\"k\":"; str(j, KINDS[t.second]);
+			j += ",\"k\":"; str(j, KINDS[t.second.kind]);
+			// An action item is the level designer's trigger, with a name nobody should read.
+			j += ",\"name\":"; str(j, o.usItem == ACTION_ITEM ? "" : GCM->getItem(o.usItem)->getName().c_str());
+			j += ",\"n\":"; num(j, o.usItem == MONEY ? (long)o.uiMoneyAmount : o.ubNumberOfObjects);
+			j += ",\"money\":"; j += o.usItem == MONEY ? "true" : "false";
+			j += ",\"more\":"; num(j, t.second.more);
 			j += '}';
 		}
 		j += ']';
@@ -549,6 +611,8 @@ std::string buildWorld()
 		j += ",\"angry\":"; j += (p.ubMiscFlags3 & PROFILE_MISC_FLAG3_NPC_PISSED_OFF) ? "true" : "false";
 		j += ",\"left\":"; j += (p.ubMiscFlags2 & PROFILE_MISC_FLAG2_LEFT_COUNTRY) ? "true" : "false";
 		j += ",\"away\":"; j += (p.ubMiscFlags2 & PROFILE_MISC_FLAG2_DONT_ADD_TO_SECTOR) ? "true" : "false";
+		// Standing in the loaded sector now, so ja2_look_at can show him.
+		j += ",\"here\":"; j += inSector(m->getID()) ? "true" : "false";
 		j += '}';
 	}
 
@@ -826,8 +890,39 @@ extern "C" EMSCRIPTEN_KEEPALIVE int ja2_select(int const profile, int const only
 	return 1;
 }
 
+// Muting is a small button beside a merc's portrait, and a muted merc answers to nothing, for good: the
+// savegame keeps it. So the page shows who is muted and undoes it (controls.js). Says so in the messages
+// like the button. Returns 1 when that merc is there.
+extern "C" EMSCRIPTEN_KEEPALIVE int ja2_mute(int const profile, int const on)
+{
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (s->ubProfile != profile) continue;
+		if (on) s->uiStatusFlags |= SOLDIER_MUTE; else s->uiStatusFlags &= ~SOLDIER_MUTE;
+		fInterfacePanelDirty = DIRTYLEVEL2;
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(on ? TacticalStr[MUTE_ON_STR] : TacticalStr[MUTE_OFF_STR], s->name));
+		return 1;
+	}
+	return 0;
+}
+
+// For the guide's tips on the battlefield (guide.js): bring the view to a person of the loaded sector and
+// point him out for some seconds (look in the game state). up: that many framebuffer px above the middle,
+// where the page's panel covers the lower half. Returns 1, or 0 when he is not there. -1 ends it.
+extern "C" EMSCRIPTEN_KEEPALIVE int ja2_look_at(int const profile, int const up)
+{
+	gLookProfile = -1;
+	if (guiCurrentScreen != GAME_SCREEN || profile < 0 || !inSector(profile)) return 0;
+	gLookProfile = profile;
+	gLookUntil = emscripten_get_now() + 6000;
+	gLookSteps = 10;
+	gLookUp = std::clamp(up, 0, 400);
+	return 1;
+}
+
 void ReportWebGameState()
 {
+	if (gLookProfile >= 0) runLook();
 	if (gPanelWant >= 0) runPanel();
 	if (gPending != Pending::None) runPending();
 	static std::string last;
