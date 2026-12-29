@@ -81,6 +81,7 @@ All in [controls.js](controls.js), on top of Stracciatella's touch mode, through
 
 - **An overlay** over the game, opened with the book at the top right, at the place the player is in: the player's own strategic map with tips per sector, and pages for the laptop, the shop and topics ([decision](decisions/2026-12-19-guide-overlay.md)).
 - **Tips with spoiler levels**, grouped by category, "Open all" and "Always show full contents"; the tips are written from rated sources ([walkthrough/](walkthrough/), [decision](decisions/2026-12-15-walkthroughs-in-game-idea.md)).
+- **How-to topics**: paying money into the account, repairs, finding and disarming mines and traps, locks and fences, healing, step by step with the touch controls ([decision](decisions/2026-12-29-how-to-topics-in-the-guide.md)).
 - **Live game data from the engine** ("god mode"): where everyone is, quests, secret places, enemies per sector, items of the sectors visited, unseen items marked on screen (engine patches 0006–0009, [decision](decisions/2026-12-19-live-game-data-in-the-guide.md)).
 
 ## Engine patches

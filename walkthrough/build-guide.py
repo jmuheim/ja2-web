@@ -7,7 +7,7 @@ import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 GUIDE = os.path.join(HERE, 'guide')
 OUT = os.path.join(os.path.dirname(HERE), 'guide.json')
-ORDER = ['north.md', 'west.md', 'south.md', 'screens-and-mechanics.md']
+ORDER = ['how-to.md', 'north.md', 'west.md', 'south.md', 'screens-and-mechanics.md']   # the Topics tab lists its topics in this order
 
 CATEGORIES = {
     'essential':   ('Essential', True),
