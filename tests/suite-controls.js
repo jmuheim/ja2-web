@@ -460,8 +460,33 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     t.ok(m.bottom <= st.top || m.right <= st.left || st.right <= m.left, 'they do not overlap the stance buttons');
   });
 
+  // iOS numbers its fingers on and on, across all pages and with large numbers, where Chrome starts at 0 every time.
+  stubTest(test, 'the gestures work with the large finger numbers of iOS', async (t, s) => {
+    for (const id of [1000001, 1735482913, -1735482913]) {
+      s.clear();
+      const p = { id, x: 300, y: 200 }, to = { id, x: 420, y: 320 };
+      s.touch('touchstart', [p]);
+      s.touch('touchmove', [to]);
+      await sleep(350);
+      s.touch('touchend', [to]);
+      await sleep(250);
+      t.eq(s.types(/touch|mousedown|mouseup/), ['mousedown', 'mouseup'], 'finger ' + id + ': a drag draws the rubber band');
+      s.clear();
+      const q = { id: id + 1, x: 400, y: 300 }, r = { id: id + 2, x: 400, y: 300 };
+      s.touch('touchstart', [q]);
+      await sleep(40);
+      s.touch('touchend', [q]);
+      await sleep(150);
+      s.touch('touchstart', [r]);
+      await sleep(40);
+      s.touch('touchend', [r]);
+      await sleep(450);
+      t.eq(s.types(/touch|mousedown|mouseup/), ['touchstart', 'touchend', 'mousedown', 'mouseup', 'mousedown', 'mouseup'], 'finger ' + id + ': a double tap runs');
+    }
+  });
+
   // A touch on the panel's own canvas (page/side-panel.js, sidePanel): the page sends it on to the game's canvas with
-  // identifiers from 1000000 on. The two together are one finger.
+  // the mark panel. The two together are one finger.
   stubTest(test, 'a finger on the panel\'s own canvas, forwarded by the page: a tap there, no battlefield gesture', async (t, s) => {
     const side = s.doc.createElement('canvas');
     side.id = 'ja2-side'; side.style.cssText = 'position:fixed;left:200px;top:620px;width:600px;height:140px';
@@ -469,8 +494,11 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     // What the page does with it: the upper edge of the inventory panel lies on the battlefield's last 20 px.
     const both = (type, points, changed) => {
       s.touch(type, points.map((p) => ({ ...p, target: side })), (changed || points).map((p) => ({ ...p, target: side })));
-      const far = (p) => ({ id: 1000000 + p.id, x: p.x, y: p.y });
-      s.touch(type, points.map(far), (changed || points).map(far));
+      const far = (p) => ({ panel: true, identifier: 1000000 + p.id, clientX: p.x, clientY: p.y, screenX: p.x, screenY: p.y, pageX: p.x, pageY: p.y });
+      const ch = changed || points, left = type === 'touchend' ? points.filter((p) => !ch.includes(p)) : points;
+      const e = new s.win.Event(type, { bubbles: true, cancelable: true }), value = left.map(far);
+      Object.defineProperties(e, { touches: { value }, targetTouches: { value }, changedTouches: { value: ch.map(far) } });
+      s.canvas.dispatchEvent(e);
     };
     const p = { id: 1, x: 500, y: 635 };
     both('touchstart', [p]);

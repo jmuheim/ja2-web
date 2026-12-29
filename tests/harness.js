@@ -40,6 +40,7 @@ class Game {
     this.screens = [];
     this.grab = null;
     this.frameCount = 0;
+    this.firstPicture = null;        // the first frame with a picture in it, as frame() gives one: the splash
   }
 
   get win() { return this.iframe.contentWindow; }
@@ -127,6 +128,12 @@ class Game {
         const c = this.canvas;
         if (px && px.buffer && !x && !y && c && fw === c.width && fh === c.height) {
           self.frameCount++;
+          if (!self.firstPicture) {
+            const all = new Uint8Array(px.buffer, px.byteOffset, fw * fh * 4);
+            let lit = 0, looked = 0;
+            for (let i = 0; i < all.length; i += 4 * 97) { looked++; if (all[i] + all[i + 1] + all[i + 2] > 60) lit++; }
+            if (lit > looked * 0.02) self.firstPicture = { w: fw, h: fh, data: all.slice() };
+          }
           if (self.grab) { const g = self.grab; self.grab = null; g({ w: fw, h: fh, data: new Uint8Array(px.buffer, px.byteOffset, fw * fh * 4).slice() }); }
         }
         return r;
@@ -180,9 +187,10 @@ class Game {
   }
   async move(fx, fy) { this.mouse('mousemove', fx, fy, 0); await sleep(60); }
 
+  // The fingers get large numbers, as on iOS: Chrome counts from 0, and code that judged by the number passed here.
   touch(type, points, changed) {
     const w = this.win, c = this.canvas;
-    const mk = (p) => new w.Touch({ identifier: p.id, target: c, clientX: p.x, clientY: p.y, screenX: p.x, screenY: p.y, pageX: p.x, pageY: p.y, radiusX: 4, radiusY: 4, force: 1 });
+    const mk = (p) => new w.Touch({ identifier: 1735482900 + p.id, target: c, clientX: p.x, clientY: p.y, screenX: p.x, screenY: p.y, pageX: p.x, pageY: p.y, radiusX: 4, radiusY: 4, force: 1 });
     const all = points.map(mk), ch = (changed || points).map(mk);
     c.dispatchEvent(new w.TouchEvent(type, { bubbles: true, cancelable: true, view: w,
       touches: type === 'touchend' || type === 'touchcancel' ? all.filter((t) => !ch.some((x) => x.identifier === t.identifier)) : all,

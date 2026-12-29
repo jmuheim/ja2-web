@@ -29,7 +29,7 @@ What the right click does is the engine's business, as with a mouse: on the grou
 ## Details
 
 - After a tap the engine pins the pointer to the target. A mouse event now releases it, so a right click acts where it points.
-- The merc panel over the map is its own canvas and forwards touches with identifiers from 1000000. `controls.js` ignores the originals and never takes the forwarded ones for the battlefield.
+- The merc panel over the map is its own canvas and forwards touches with the mark `panel`. `controls.js` ignores the originals and never takes the forwarded ones for the battlefield. At first it told them by their identifier (from 1000000 on), which broke every gesture on the iPad: iOS starts counting at a random number, often above a billion ([reports](https://github.com/pixijs/pixijs/issues/2130)) or [below zero](https://github.com/labelle-toolkit/labelle-bgfx/issues/187), so drag and double tap went to the engine as raw touches, except when the number happened to be negative. Chrome counts from 0, so no test noticed. The tests use large numbers now.
 - A tap on a vehicle in which somebody sits selects the vehicle. To add a merc, use the long press.
 
 ## Alternatives

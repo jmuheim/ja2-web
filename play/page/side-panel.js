@@ -178,10 +178,10 @@ var sidePanel = (function(){
     var fy = c.height - p.h + (v - hit.y) * p.h / hit.h;
     return { x: cr.left + fx * cr.width / c.width, y: cr.top + fy * cr.height / c.height };
   }
-  // Replayed touches are plain objects: Emscripten's handler only reads these fields. Their own ids,
-  // so they never mix with fingers on the battlefield.
+  // Replayed touches are plain objects: Emscripten's handler only reads these fields, controls.js also panel.
+  // Their own ids, so they never mix with fingers on the battlefield.
   function finger(id, p){
-    return { identifier:id, clientX:p.x, clientY:p.y, screenX:p.x, screenY:p.y, pageX:p.x + scrollX, pageY:p.y + scrollY };
+    return { panel:true, identifier:id, clientX:p.x, clientY:p.y, screenX:p.x, screenY:p.y, pageX:p.x + scrollX, pageY:p.y + scrollY };
   }
   function onTouch(e){
     e.preventDefault(); e.stopPropagation();

@@ -595,7 +595,6 @@
     var g = null;         // the gesture we hold: {mode:'hold'|'drag'|'wait'|'pan'|'right'|'early', id, start, x0, y0, x, y, ...}
     var last = null;      // previous plain tap {t, x, y} - a candidate first tap of a double tap
     var passAll = false;  // not ours: let every event through until the last finger lifts
-    var PANEL_IDS = 1000000;   // page/side-panel.js, sidePanel: identifiers from here on are fingers on the panel's canvas
     var passedAt = 0, passedFrame = 0;   // when, and in which engine frame, the engine got the touchstart we had held back
     var sideAt = null;    // the fingers on the panel's own canvas (#ja2-side), {x, y}: the page moves their touches
                           // to where the panel is on the game's canvas, and these come here as well
@@ -807,9 +806,10 @@
           swallow(e); return;                             // mid-drag or waiting: extra fingers are ignored
         }
         t = e.changedTouches[0];
-        // A touch the page moved here from the panel's own canvas (page/side-panel.js, finger) is never on the battlefield,
-        // though the inventory panel reaches 20 px higher than the other one.
-        var field = e.target === canvas && window.__ja2Screen === GAME_SCREEN && t.identifier < PANEL_IDS && onBattlefield(t.clientX, t.clientY);
+        // A touch the page moved here from the panel's own canvas (page/side-panel.js, finger: panel) is never on the
+        // battlefield, though the inventory panel reaches 20 px higher than the other one. Its number says nothing:
+        // iOS starts at a random one, often above a billion or below zero.
+        var field = e.target === canvas && window.__ja2Screen === GAME_SCREEN && !t.panel && onBattlefield(t.clientX, t.clientY);
         if (e.target === canvas && clicks.right() && e.touches.length === 1 && !scroller.active()){
           swallow(e); last = null;
           if (zoomCtl && field) zoomCtl.hold();
