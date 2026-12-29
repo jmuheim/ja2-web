@@ -41,20 +41,21 @@ function seriousErrors(g) { return g.errors.filter((e) => /pump|abort|RuntimeErr
 
 // Only the test save on the load screen, so it is the first slot. The others in this origin are
 // copies the test server's backup once had; the backup is not touched.
-function onlyTestSave(g) {
-  g.saves().filter((n) => /\.sav$/i.test(n) && n !== SAVE.file).forEach((n) => g.FS.unlink(SAVES + '/' + n));
+function onlyTestSave(g, save) {
+  g.saves().filter((n) => /\.sav$/i.test(n) && n !== save.file).forEach((n) => g.FS.unlink(SAVES + '/' + n));
 }
-async function loadTestSave(t, g, how) {
+async function loadTestSave(t, g, how, save) {
+  save = save || SAVE;
   const act = how === 'tap' ? (x, y) => g.tap(x, y) : (x, y) => g.click(x, y);
-  t.ok(g.saves().indexOf(SAVE.file) >= 0, SAVE.file + ' is in ' + SAVES + ' (pulled from the test backup at boot)');
-  onlyTestSave(g);
+  t.ok(g.saves().indexOf(save.file) >= 0, save.file + ' is in ' + SAVES + ' (pulled from the test backup at boot)');
+  onlyTestSave(g, save);
   await act(...menuButton(g, MENU.LOAD));
   await g.waitScreen(SCREEN.SAVE_LOAD);
   // SaveLoadScreen.cc: first slot at (17, 49), 575×30; Load button at (123, 438).
   await act(...g.std(17 + 200, 49 + 15));
   await sleep(300);
   await act(...g.std(123 + 40, 438 + 12));
-  await g.waitScreen(SAVE.screen, 90000);
+  await g.waitScreen(save.screen, 90000);
   await sleep(1000);
 }
 // From the strategic map to the tactical screen: Escape, when nothing else is open (MapScreen.cc
@@ -932,4 +933,96 @@ session('quit and restart', { w: 800, h: 600 }, (test) => {
     t.ok(!g.doc.body.innerText.includes('Game exited'), 'no restart loop message');
     t.eq(seriousErrors(g), [], 'no serious errors after the restart');
   }, { timeout: 240000 });
+});
+
+// Tools in hand (decisions/2026-12-20-long-press-on-the-battlefield.md, 2026-12-22-movement-menu-action-keeps-action-mode.md).
+// The save: the player's quick save of 2026-12-22, frozen in tests/saves/ (not in git): day 1, Drassen
+// airport (B13) in real time, Mud66 selected with wire cutters in hand, standing at the airport fence.
+// It was saved on the tactical screen and loads there.
+const TOOLS_SAVE = { file: '2026-12-22t12-52-08z-wire-cutters.sav', sector: 'B13', screen: SCREEN.GAME };
+
+session('tablet 1180x706, touch, wire cutters', { w: 1180, h: 706, query: 'side=0&overlay=0', touch: true }, (test) => {
+  const UI = { MOVE: 2, ACTION: 3, MENU: 4, CONFIRM_MOVE: 5, CONFIRM_ACTION: 7 };
+  const state = (g) => g.win.__ja2GameState;
+  const mud = (g) => state(g).mercs.find((m) => m.name === 'Mud66');
+  // Through controls.js, at framebuffer px: a tap, and a press held past its 0.2 s.
+  async function tapAt(g, x, y, after) {
+    const p = g.toClient(x, y), pt = { id: 51, x: p.x, y: p.y };
+    g.touch('touchstart', [pt]); await sleep(90); g.touch('touchend', [pt]);
+    await sleep(after === undefined ? 900 : after);
+  }
+  async function longPressAt(g, x, y) {
+    const p = g.toClient(x, y), pt = { id: 52, x: p.x, y: p.y };
+    g.touch('touchstart', [pt]); await sleep(450); g.touch('touchend', [pt]);
+    await sleep(1200);
+  }
+  async function escape(g) { await g.press('Escape', 'Escape', 27); await sleep(400); }
+  // The tiles around Mud66's (pos is the centre of her tile; tiles are 40×20 px): the fence runs along
+  // her south-east side.
+  const AROUND = [[20, 10], [40, 0], [0, 20], [60, -10], [-20, 30], [20, -10], [-20, 10], [40, 20], [0, -20]];
+  // A long press that used the wire cutters leaves no target (CA_MERC_SHOOT, then move mode); one that
+  // found nothing to cut is a plain tap, with a move target.
+  const used = (st) => st.touchTarget === null && st.uiMode === UI.MOVE;
+  let fence = null;                              // the spot that had a fence, framebuffer px
+
+  test('boots and loads the save with the wire cutters, on the tactical screen', async (t) => {
+    const g = t.game;
+    await g.waitScreen(SCREEN.MAINMENU, 60000);
+    await loadTestSave(t, g, 'tap', TOOLS_SAVE);
+    const st = gameState(t, g);
+    if (!st) return;
+    t.eq([st.sector, st.battle], [TOOLS_SAVE.sector, false], 'B13, real time');
+    t.ok(mud(g) && mud(g).sel, 'Mud66 is selected');
+    // For the menu test: quick load brings the fence back.
+    g.FS.writeFile(SAVES + '/QuickSave.sav', g.FS.readFile(SAVES + '/' + TOOLS_SAVE.file));
+  }, { timeout: 150000 });
+
+  test('long press with the wire cutters: on open ground a plain tap, on the fence she cuts it', async (t) => {
+    const g = t.game, m = mud(g);
+    if (!t.ok(m && m.sel, 'Mud66 selected')) return;
+    await longPressAt(g, m.pos.x - 160, m.pos.y - 60);
+    t.eq(state(g).touchTarget, 'move', 'open ground: a plain tap (move target)');
+    await escape(g);
+    for (const [dx, dy] of AROUND) {
+      await longPressAt(g, m.pos.x + dx, m.pos.y + dy);
+      if (used(state(g))) { fence = [m.pos.x + dx, m.pos.y + dy]; break; }
+      await escape(g);
+    }
+    if (!t.ok(fence, 'a long press beside her used the wire cutters (tried ' + JSON.stringify(AROUND) + ')')) return;
+    t.note('fence at ' + (fence[0] - m.pos.x) + ',' + (fence[1] - m.pos.y) + ' from her tile');
+    await sleep(5000);                           // she walks there and cuts
+    await longPressAt(g, ...fence);
+    t.eq(state(g).touchTarget, 'move', 'a second long press there finds no fence to cut: it is cut');
+    await escape(g);
+  }, { timeout: 90000 });
+
+  test('the movement menu\'s action button keeps action mode; two quick taps on the fence cut it', async (t) => {
+    const g = t.game;
+    if (!t.ok(fence, 'the fence was found by the test before')) return;
+    t.eq(g.win.Module._ja2_quick_load(), 1, 'quick load (the save again, fence whole)');
+    await g.waitScreen(SCREEN.GAME, 60000);
+    await sleep(1500);
+    const m = mud(g);
+    if (!t.ok(m && m.sel, 'Mud66 selected')) return;
+    const px = m.pos.x, py = m.pos.y - 10;
+    await longPressAt(g, px, py);
+    if (!t.eq(state(g).uiMode, UI.MENU, 'the movement menu is open')) return;
+    // Interface.cc PopupMovementMenu: anchored 18 px up and left of the pointer, the action button at
+    // (0, 20) in it, 20 px buttons.
+    await tapAt(g, px - 18 + 10, py - 18 + 30, 600);
+    t.eq(state(g).uiMode, UI.ACTION, 'action mode after the action button');
+    await sleep(800);
+    t.eq(state(g).uiMode, UI.ACTION, 'and it stays (it fell back to move mode in the next frame)');
+    await tapAt(g, ...fence, 300);              // within the double tap's 600 ms: still the engine's second tap
+    t.eq(state(g).touchTarget, 'action', 'the first tap set an action target');
+    await tapAt(g, ...fence, 5000);
+    t.ok(used(state(g)), 'the second tap used the wire cutters (move mode, no target)');
+    await longPressAt(g, ...fence);
+    t.eq(state(g).touchTarget, 'move', 'a long press there finds no fence to cut: it is cut');
+    await escape(g);
+  }, { timeout: 120000 });
+
+  test('no serious errors in the session', async (t) => {
+    t.eq(seriousErrors(t.game), [], 'no serious errors');
+  });
 });

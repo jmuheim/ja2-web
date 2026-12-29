@@ -48,7 +48,10 @@ cd engine/src && git format-patch -N -o ../patches v1.0.4..engine-patches  # aft
 | `aaf9554457b7` | v1.0.4 + patches 0001–0015 (the shot menu is back: Do, Aim, Mode, no X; moves and actions without a menu), at most 1 GB of memory | tried on the iPad: shot menu, zoom slider, doors and talking work |
 | `bce0c05f4ff2` | v1.0.4 + patches 0001–0016 (game state `talking`), at most 1 GB of memory | in git; tests not run |
 | `5d6a135c7274` | v1.0.4 + patches 0001–0017 (a bleeding medic bandages himself on a long press), at most 1 GB of memory | in git; tests not run |
-| `79688134546e` | v1.0.4 + patches 0001–0018 (the double tap always runs), at most 1 GB of memory | the default (`__ENGINE_VER`); tests not run yet |
+| `79688134546e` | v1.0.4 + patches 0001–0018 (the double tap always runs), at most 1 GB of memory | in git; tests not run |
+| `9df9ea48e1b3` | v1.0.4 + patches 0001–0020 (sneaking stops running; game state `talking` says "panel" or "quote", and `subtitles`), at most 1 GB of memory | in git; tests not run |
+| `999e3709d08f` | v1.0.4 + patches 0001–0021 (the movement menu's action button keeps action mode: wire cutters, first aid kit), at most 1 GB of memory | replaced the same day, not kept; wire cutters through the menu tried in desktop Chrome |
+| `ddc5e424b0e9` | v1.0.4 + patches 0001–0022 (a long press with a tool in hand uses it at once: wire cutters, tool kit, gas can, jar, tin can, first aid kit), at most 1 GB of memory | the default (`__ENGINE_VER`); long press with wire cutters tried in desktop Chrome with touch events; tests not run yet |
 
 ## Reproducibility
 

@@ -26,7 +26,7 @@ This file lists what we changed and added compared with the release. The reasons
 - **Offline play** through a service worker ([decision](decisions/2026-12-13-offline-via-service-worker.md)); since 2026-12-22 also when the Mac is awake but `server.py` is not running.
 - **Download that survives**: the package loads in parts, a broken download resumes, the start is watched and retried ([decision](decisions/2026-12-15-resume-download-and-watch-start.md)); the package goes into one buffer instead of many copies ([decision](decisions/2026-12-15-load-data-package-into-one-buffer.md)).
 - **Less memory on the iPad**: the big archives are read on demand from storage instead of kept in memory, 395 MB less ([speech](decisions/2026-12-15-read-archives-on-demand.md), [all big archives](decisions/2026-12-20-read-all-big-archives-on-demand.md)); the page makes the engine's memory, with a 1 GB maximum instead of 4 GB ([decision](decisions/2026-12-20-engine-memory-maximum.md)).
-- **Version and status line** on the loading screen ([decision](decisions/2026-12-13-loading-screen-version-line.md)).
+- **Version and status line** on the loading screen, with the dates of the page and of controls.js ([decision](decisions/2026-12-13-loading-screen-version-line.md)).
 
 ## Savegames
 
@@ -40,7 +40,7 @@ This file lists what we changed and added compared with the release. The reasons
 - **Bigger game**: `?scale`, and a scale setting on the options screen ([parameter](decisions/2026-12-13-scale-parameter.md), [setting](decisions/2026-12-14-scale-setting-on-options-screen.md)).
 - **The bottom panel over the map**, so the battlefield fills the window; a × hides it, and it comes up by itself when a merc is selected ([decision](decisions/2026-12-20-panel-over-the-map.md)).
 - **Side panel on wide screens** (the iPhone): the merc panel beside the battlefield ([decision](decisions/2026-12-15-side-panel-on-wide-screens.md)).
-- **Zoom slider** at the bottom right, stepless and animated, instead of a pinch ([decision](decisions/2026-12-20-zoom-buttons.md)). While someone speaks, the view zooms out so the speech is visible.
+- **Zoom slider** at the bottom right, stepless and animated, instead of a pinch ([decision](decisions/2026-12-20-zoom-buttons.md)). During a conversation, and outside combat while someone speaks with subtitles on, the view zooms out so the speech is visible; not for the short calls in combat.
 - **The canvas's clip box** takes the window's size, so the picture fits after an app switch ([decision](decisions/2026-12-20-clip-box-from-window-size.md)).
 - **A Play button after loading** (iOS needs a touch before sound), and a closing screen instead of a restart when the game quits ([decision](decisions/2026-12-20-play-button-and-no-restart-on-quit.md)).
 - **Sound comes back** after an app switch, also on a touch ([decision](decisions/2026-12-20-resume-audio-after-app-switch.md)), and plays when the iPhone is set to silent ([decision](decisions/2026-12-15-sound-in-silent-mode.md)).
@@ -53,15 +53,15 @@ All in [controls.js](controls.js), on top of Stracciatella's touch mode, through
 | Gesture | Does |
 |---|---|
 | Tap | selects a merc, or shows the target of a move or an action |
-| Second tap on the same tile | does it: walk there, open the door, talk ([decision](decisions/2026-12-20-no-touch-menu.md)) |
+| Second tap on the same tile | does it: walk there, open the door, talk, cut the fence with wire cutters in action mode, also right after the first tap ([decision](decisions/2026-12-20-no-touch-menu.md), [action targets](decisions/2026-12-13-double-tap-runs.md)) |
 | Double tap | the mercs run there, in real time and in turn-based combat; crouched and prone mercs keep their stance ([decision](decisions/2026-12-13-double-tap-runs.md)) |
 | Tap on an enemy | the crosshair with a small menu: Do (shoot), Aim, Mode |
-| Long press (0.2 s) | on the selected merc: the movement menu, or he bandages himself when he bleeds and holds a first aid kit; on another merc of ours: bandage him with a first aid kit in hand, else his assignment menu ([decision](decisions/2026-12-20-long-press-on-the-battlefield.md)) |
+| Long press (0.2 s) | on the selected merc: the movement menu, or he bandages himself when he bleeds and holds a first aid kit; on another merc of ours: bandage him with a first aid kit in hand, else his assignment menu; with a tool in hand on a spot that fits it: use it at once (wire cutters on a fence, tool kit or gas can on a vehicle; not weapons) ([decision](decisions/2026-12-20-long-press-on-the-battlefield.md)) |
 | Drag | draws the selection rubber band ([decision](decisions/2026-12-13-drag-draws-rubber-band.md)) |
 | Two fingers drag | scrolls the map |
 | Two-finger tap | Escape: closes a menu or stops the mercs ([decision](decisions/2026-12-14-two-finger-tap-closes-touch-menu.md)) |
 
-- **Stance and stealth buttons** at the bottom left for the selected mercs: stand, crouch, prone (icons from the game's movement menu) and sneak, like the keys S, C, P and Z ([decision](decisions/2026-12-20-stance-buttons.md)).
+- **Stance and stealth buttons** at the bottom left for the selected mercs: stand, crouch, prone (icons from the game's movement menu) and sneak, like the keys S, C, P and Z ([decision](decisions/2026-12-20-stance-buttons.md)). Sneaking makes a running merc walk (engine patch 0019).
 - **The engine's touch menu beside the finger**, with bigger buttons, drawn on top (engine patches 0004 and 0010, [decision](decisions/2026-12-13-touch-menu-at-finger-needs-engine-build.md)).
 - **A keyboard button** on the screens with text fields (laptop, save names), since iOS shows no keyboard otherwise ([decision](decisions/2026-12-13-ios-keyboard-button.md)).
 - **On the desktop**, the map stops scrolling when the mouse leaves the page.
@@ -93,6 +93,10 @@ In [engine/patches/](engine/patches/), on ja2-web v1.0.4:
 | 0016 | Game state `talking`, for the zoom-out while someone speaks |
 | 0017 | A bleeding medic with a first aid kit bandages himself on a long press |
 | 0018 | The double tap runs, also in turn-based combat |
+| 0019 | Sneaking makes a running merc walk |
+| 0020 | Game state `talking` says "panel" or "quote", and `subtitles` |
+| 0021 | The movement menu's action button (wire cutters, first aid kit, tool kit) keeps action mode ([decision](decisions/2026-12-22-movement-menu-action-keeps-action-mode.md)) |
+| 0022 | A long press with a tool in hand uses it at once ([decision](decisions/2026-12-20-long-press-on-the-battlefield.md)) |
 
 ## Debugging and tests
 

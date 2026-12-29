@@ -32,7 +32,7 @@ A full run takes about three minutes. The browser tab must stay visible: Chrome 
 | Suite | Runs | Covers |
 |---|---|---|
 | `suite-engine.js` | the game in an iframe, 1024×768 desktop and 734×393 phone with touch | boot, the calls out of the engine (`__ja2SetScreen`, `__ja2Sync`, `onGameReady`), the pump, data package and the archives read on demand, version line, audio, service worker, savegame export and import, the options screen with scale and log, loading a save with mouse and with taps, strategic map and tactical screen, the guide's sector from the map reads, the side panel (painted, a tap in the column reaches the engine), two fingers scrolling the battlefield, the Play button (the tests start with `?autoplay`), Quit showing "Game ended" and Play again reloading |
-| `suite-controls.js` | `controls.js` on `controls-stub.html` | which events each gesture hands to SDL: tap, drag, double tap, long press, two-finger tap and pan, arrow pad, keyboard button, wheel, mouse leaving the window, `destroy()` |
+| `suite-controls.js` | `controls.js` on `controls-stub.html` | which events each gesture hands to SDL: tap, drag, double tap (not on a shot's or an action's target), long press, two-finger tap and pan, arrow pad, keyboard button, wheel, mouse leaving the window, `destroy()` |
 | `suite-guide.js` | `guide.js` on `guide-stub.html` | where the button shows, where the overlay opens, map keys from file names, tip groups, spoiler levels, Open all and full contents, categories, hidden places, badges, shortcut key, keys kept from the game |
 | `test_server.py` | a copy of `server.py` in a temporary folder | COOP/COEP/CORP and caching headers, Range requests, the savegame backup (newest wins, history), the test output |
 
@@ -44,7 +44,11 @@ The frames are game art: `tests/out/` is not in git. To make new references, run
 
 Before a frame the mouse moves to (40, 40): the engine only draws when something changes, and closer than 15 px to an edge it scrolls the map.
 
-## The test save
+## The test saves
+
+They are listed in `saves.txt`; `serve.sh` seeds the test backup from `tests/saves/` (frozen copies) or else from `ja2-saves-backup/`. Neither is in git.
+
+`2026-12-22t12-52-08z-wire-cutters.sav` (in `tests/saves/`, the player's quick save of 2026-12-22, 13:52): day 1, Drassen airport (B13) in real time, Mud66 selected with wire cutters in hand at the airport fence. It loads on the tactical screen. The session "tablet 1180x706, touch, wire cutters" uses it: a long press on the fence cuts it, the movement menu's action button keeps action mode and two quick taps on the fence cut it. It finds the fence by trying the tiles around Mud66, and copies the save to `QuickSave.sav` so a quick load brings the fence back.
 
 `2026-12-13t21-31-37z-start.sav`: day 1, Drassen airport (B13), five mercs, the player's turn in a battle. Nothing moves until the player acts, which keeps the frames comparable. It was saved on the strategic map and loads there; Escape goes to the tactical screen. The tests remove every other save from the test origin first, so it is the only slot on the load screen.
 

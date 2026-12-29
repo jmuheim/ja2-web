@@ -988,7 +988,12 @@ window.__ja2Toast = function(msg, kind){
   var current = null, busy = true;       // the first poll waits for the initial load
   function get(){
     return fetch('controls.js', { cache:'no-store' })
-      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
+      .then(function(r){
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        window.__ja2ControlsDate = r.headers.get('Last-Modified');   // for the version line on the loading screen
+        if (window.__ja2VerRender) window.__ja2VerRender();
+        return r.text();
+      });
   }
   function run(text, reloaded){
     current = text;
@@ -2295,7 +2300,7 @@ var logView = (function(){
 // pair calls unlinked function pointers → "null function" at boot). Unstamped (local/git) → flat paths.
 // The default is our own build (engine/README.md); ?engine=<hash> starts another one from e/<hash>/,
 // e.g. to test it before switching. Not remembered.
-var __ENGINE_VER = (location.search.match(/[?&]engine=([0-9a-f]{12})\b/) || [])[1] || "79688134546e";
+var __ENGINE_VER = (location.search.match(/[?&]engine=([0-9a-f]{12})\b/) || [])[1] || "ddc5e424b0e9";
 var __ENGINE_DIR = (__ENGINE_VER.charAt(0) === "_") ? "" : ("e/" + __ENGINE_VER + "/");
 // The engine's memory, made here instead of in ja2.js. The build asks for 512 MB that may grow to 4 GB,
 // and shared memory cannot move, so WebKit reserves the whole maximum up front. On the iPad that
@@ -3116,7 +3121,10 @@ if (/[?&]diag\b/.test(location.search)) (function(){
     var notes = {};             // problems reported later, one line per kind (__ja2VerNote)
     function render(){
       var extra = Object.keys(notes).map(function(k){ return notes[k]; });
-      if (el) el.textContent = parts.concat(extra, window.__ja2SaveNote || []).join(' · ') + ' · ↻ reload';
+      var all = parts.slice(), page = all.findIndex(function(p){ return p.indexOf('Page ') === 0; });
+      // controls.js usually arrives after the first render; its fetch renders again (controlsHost)
+      if (window.__ja2ControlsDate) all.splice(page + 1, 0, 'Controls ' + when(new Date(window.__ja2ControlsDate)));
+      if (el) el.textContent = all.concat(extra, window.__ja2SaveNote || []).join(' · ') + ' · ↻ reload';
     }
     window.__ja2VerRender = render;
     window.__ja2VerNote = function(key, t){ notes[key] = t; render(); };

@@ -22,3 +22,7 @@ The loading screen shows one line, for example:
 ## Fix that came with it
 
 Once hidden, the line no longer takes clicks. It lay over "Continue Saved Game" and reloaded the page when tapped slightly too high.
+
+## 2026-12-22: the date of controls.js
+
+"Page" is the date of `index.html` only. After a change to `controls.js` alone the line looked unchanged, and on the iPad it seemed the change had not arrived. The line now also shows "Controls <date>", from the `Last-Modified` header of the `controls.js` the page loaded. The line is usually drawn before that fetch has finished (with the service worker already in control it is drawn at once), so the fetch draws it again.

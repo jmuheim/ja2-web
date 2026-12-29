@@ -26,3 +26,12 @@ On 2026-12-20 the user asked for the panel of a conversation with a person to op
 - Whether 170 px is long enough for fine steps with a thumb.
 - Speech zoom: one more reload of the page, the engine `bce0c05f4ff2` and `index.html` changed; a very short quote zooms out and back at once, which may be restless: say so if it is.
 - This change needs one reload of the page, because `index.html` lost the old buttons; after that `?dev` takes slider changes live.
+
+## 2026-12-21: zoom out for conversations, not for every quote
+
+Found in a review of the changes: `DialogueActive()` is also true for every short call of a merc in combat ("enemy spotted", a hit), so the view zoomed out and back again and again during a battle, also while the player aimed. And a tap during a quote did not count as "moved": the view glided back after the quote, and the tile tapped at 1x moved away from under the second tap.
+
+- Engine patch 0020 (build `9df9ea48e1b3`): `talking` is `"panel"` while a talk panel is open, `"quote"` while someone speaks without one, else `false`; the new field `subtitles` says whether the subtitles option is on.
+- `controls.js` (`speaks()`): a talk panel always zooms out; a quote only with subtitles on and not in turn-based combat (`battle`). An older engine's `true` zooms out as before.
+- `controls.js` (`hold()`): a finger on the battlefield while zoomed out for a quote keeps the view as it is (nothing put back); taps on a talk panel do not count, so after a conversation the zoom comes back.
+- Not run: tests (`suite-engine.js` has no speech test yet); check on the iPad: zoomed in, talk to someone (out and back), a fight with calls (stays zoomed), a quote outside combat with subtitles on, then a tap during it (stays at 1x).

@@ -1,6 +1,6 @@
 # Long press on the battlefield
 
-- **Status:** implemented in engine patches 0012 and 0013 and `controls.js`; the tests of 0013 not run yet (the user saves credits), iPad test pending
+- **Status:** implemented in engine patches 0012 and 0013 and `controls.js`; since 2026-12-22 a tool in hand is used at once (patch 0022, below); the tests of 0013 not run yet (the user saves credits), iPad test pending
 - **Date:** 2026-12-20
 - **Changes:** the open question of [No arrow pad, no long press to center the map](2026-12-20-no-arrow-pad-no-long-press.md)
 
@@ -30,6 +30,23 @@ Alternatives put to the user: always "Do in the current mode" (no assignment men
 - `suite-controls.js`: ring after 0.2 s and not before, down - hook - up while the finger rests and nothing at the lift, a press under 0.2 s stays a tap, no hook means a tap, move before 0.2 s draws the band and after it nothing.
 - `suite-engine.js` (phone): the movement menu on the selected merc (`uiMode` 4) and a tap beside it closes it; the assignment menu on another merc; on open ground and with a gun in the action mode a long press is a plain tap (the touch menu comes up, no shot, the merc stays); there is no touch menu any more (patch 0013). The tests are rewritten but have not run yet.
 - Not tested yet: bandaging with a first aid kit (the test save has none in a hand), on the iPad.
+
+## 2026-12-22: a tool in hand is used at once
+
+Asked for by the user ("whenever something usable is in the hand, a long press does it at once"), after the wire cutters needed the movement menu and two taps. Engine patch 0022 (`Touch_UI.cc`, `UseToolInHand`): a long press on a spot that fits the tool in the selected merc's hand does what a click in action mode and its confirmation do (`CA_MERC_SHOOT`): the merc walks there and uses it.
+
+| In hand | On |
+|---|---|
+| wire cutters | a fence that can be cut |
+| tool kit | a vehicle (or what else can be repaired) |
+| gas can | a vehicle |
+| jar | a corpse |
+| tin can | a door |
+| first aid kit | someone who is not one of ours (ours: as before) |
+
+Weapons and explosives are left out on purpose: a long press must not fire, stab or throw without the shot's menu; a grenade in hand would otherwise be thrown by any long press on open ground. On a spot that does not fit the tool, the up stays a plain tap. Without enough action points nothing happens.
+
+Tried in desktop Chrome with synthetic touch events on the user's quick save: a long press on the fence beside Mud66, she cut it ([screenshot](../screenshots/long-press-wire-cutters-cut-the-fence.png), not in git); a long press on open ground with the wire cutters stayed a tap (move target). The other tools are not tried. Tests: written for the wire cutters (`suite-engine.js`, session "tablet 1180x706, touch, wire cutters", on a frozen copy of the player's quick save in `tests/saves/`), not run yet: the user wants to save credits (2026-12-22).
 
 ## Open
 

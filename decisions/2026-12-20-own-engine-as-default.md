@@ -19,7 +19,7 @@
 
 ## Later builds
 
-- 2026-12-20: `0e09913446df` (patches 0001–0011, at most 1 GB of memory) was the default until the long press, then `9fd7fc055a95` (patches 0001–0012, [long press](2026-12-20-long-press-on-the-battlefield.md)), then `6518ba232765` (patch 0013, no touch menu), then `177d31afbc2e` (patch 0014, [music volume starts at 0](2026-12-20-music-volume-starts-at-zero.md)), then `aaf9554457b7` (patch 0015, shot menu back, no X), then `bce0c05f4ff2` (patch 0016, game state `talking`), then `5d6a135c7274` (patch 0017, self bandage), then `79688134546e` (patch 0018, the double tap always runs); see [engine/README.md](../engine/README.md).
+- 2026-12-20: `0e09913446df` (patches 0001–0011, at most 1 GB of memory) was the default until the long press, then `9fd7fc055a95` (patches 0001–0012, [long press](2026-12-20-long-press-on-the-battlefield.md)), then `6518ba232765` (patch 0013, no touch menu), then `177d31afbc2e` (patch 0014, [music volume starts at 0](2026-12-20-music-volume-starts-at-zero.md)), then `aaf9554457b7` (patch 0015, shot menu back, no X), then `bce0c05f4ff2` (patch 0016, game state `talking`), then `5d6a135c7274` (patch 0017, self bandage), then `79688134546e` (patch 0018, the double tap always runs); 2026-12-21: `9df9ea48e1b3` (patches 0019, sneaking stops running, and 0020, `talking` says who speaks); 2026-12-22: `999e3709d08f` (patch 0021, the movement menu's action button keeps action mode), then `ddc5e424b0e9` (patch 0022, a long press with a tool in hand uses it); see [engine/README.md](../engine/README.md).
 
 ## Going back
 

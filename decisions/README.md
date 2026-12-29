@@ -65,17 +65,18 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-13 | [Keep the controls in `controls.js` with live reload](2026-12-13-controls-js-live-reload.md) | implemented |
 | 2026-12-13 | [Extend Stracciatella's touch mode with synthetic mouse events](2026-12-13-touch-input-through-synthetic-mouse.md) | implemented |
 | 2026-12-13 | [Drag draws the selection rubber band](2026-12-13-drag-draws-rubber-band.md) | implemented; band left open fixed 2026-12-20, iPad test pending |
-| 2026-12-13 | [Double tap makes mercs run](2026-12-13-double-tap-runs.md) | implemented |
+| 2026-12-13 | [Double tap makes mercs run](2026-12-13-double-tap-runs.md) | implemented; since 2026-12-21 at the first tap's spot, and sneaking stops running (patch 0019); tests not run yet, iPad test pending |
 | 2026-12-13 | [Long press centers the map on that spot](2026-12-13-long-press-centers-map.md) | removed 2026-12-20 |
 | 2026-12-20 | [Pinch zoom of the battlefield](2026-12-20-pinch-zoom.md) | implemented; the pinch gesture replaced by a slider the same day |
-| 2026-12-20 | [Zoom with a slider, not a pinch](2026-12-20-zoom-buttons.md) | implemented, tests not run yet, iPad test pending |
+| 2026-12-20 | [Zoom with a slider, not a pinch](2026-12-20-zoom-buttons.md) | implemented; since 2026-12-21 zooms out for conversations, not for every quote (patch 0020); tests not run yet, iPad test pending |
 | 2026-12-20 | [Stance and stealth buttons for the selected mercs](2026-12-20-stance-buttons.md) | implemented, test not run yet, iPad test pending |
 | 2026-12-20 | [No arrow pad, no long press to center the map](2026-12-20-no-arrow-pad-no-long-press.md) | implemented, iPad test pending; the long press's new use: next row |
-| 2026-12-20 | [Long press on the battlefield: movement menu, bandage or assignment menu; after 0.2 s, at once](2026-12-20-long-press-on-the-battlefield.md) | implemented, iPad test pending |
+| 2026-12-20 | [Long press on the battlefield: movement menu, bandage or assignment menu; after 0.2 s, at once; a tool in hand is used at once](2026-12-20-long-press-on-the-battlefield.md) | implemented, iPad test pending |
 | 2026-12-20 | [Touch menu drawn after 300 ms (no flash at a double tap)](2026-12-20-touch-menu-delay.md) | superseded by the next row |
 | 2026-12-20 | [No touch menu for moves: a second tap on the same tile is Do; the shot keeps its menu](2026-12-20-no-touch-menu.md) | implemented, tests not run yet, iPad test pending |
 | 2026-12-20 | [The bottom panel over the map, with a × to hide it](2026-12-20-panel-over-the-map.md) | implemented, browser and iPad test pending |
 | 2026-12-20 | [Flight recorder for the 15 s hangs, shown in the log view](2026-12-20-flight-recorder.md) | implemented, iPad test pending |
+| 2026-12-22 | [The movement menu's action button keeps action mode (wire cutters on the iPad)](2026-12-22-movement-menu-action-keeps-action-mode.md) | implemented (patch 0021), tried in desktop Chrome, iPad test pending |
 | 2026-12-14 | [Two-finger tap closes the touch menu](2026-12-14-two-finger-tap-closes-touch-menu.md) | implemented, iPad test pending |
 | 2026-12-13 | [Scroll the map through simulated arrow keys](2026-12-13-map-scrolling-through-arrow-keys.md) | implemented; arrow pad removed 2026-12-20 |
 | 2026-12-13 | [iOS keyboard button for text fields](2026-12-13-ios-keyboard-button.md) | implemented |
@@ -107,6 +108,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-15 | [Floating panel pieces: portraits, radar and buttons over the battlefield](2026-12-15-floating-panel-pieces-idea.md) | idea, deferred |
 | 2026-12-19 | [A "god mode" for the guide: live facts from the engine](2026-12-19-god-mode-guide-from-engine-data-idea.md) | implemented |
 | 2026-12-19 | [Live game data in the guide: people, quests, secret places, enemies, items](2026-12-19-live-game-data-in-the-guide.md) | implemented, iPad test pending |
+| 2026-12-22 | [Later: Back button stays in the game, better item marks, faster press and hold, two-finger tap keeps the main merc, MB counter on the loading screen](2026-12-22-touch-todos-idea.md) | idea, deferred |
 | 2026-12-15 | [Walkthroughs and guides one tap away, with tips for the current sector](2026-12-15-walkthroughs-in-game-idea.md) | in progress, guide drafted, overlay built |
 
 ## Wildfire

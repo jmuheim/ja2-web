@@ -352,15 +352,17 @@
   //                  a second tap on the same tile is Do: Touch_UI.cc; only a shot has its menu)
   //  • drag        → mouse drag: the engine's rubber band selects several mercs. Real time only:
   //                  Real_Time_Input.cc keeps the rubber band in the mouse path.
-  //  • double tap  → mouse double click: sets fUIMovementFast, so standing mercs run, crouched or
+  //  • double tap  → mouse double click at the first tap's spot: sets fUIMovementFast, so standing mercs run, crouched or
   //                  prone ones keep their stance (the Run button / R key would stand them up), and a
   //                  multi-selection runs together. Also in turn-based combat, where like a mouse
-  //                  double click it moves at once. Not on a shot's target: there it stays a plain tap.
+  //                  double click it moves at once. Not on a shot's or an action's target (wire cutters on a
+  //                  fence, say): there it stays a plain tap, so the second tap does it.
   //  • long press  → (0.2 s, a ring shows it is taken; it acts at once, the lift does nothing more) the engine does what a long press
   //                  means on that spot (ja2_long_press, Touch_UI.cc): on the selected merc the
   //                  movement menu (stances, look, action, talk, hand); on another merc of ours his
-  //                  bandage with a first aid kit in hand, else his assignment menu; anywhere else it stays a
-  //                  plain tap. Without that engine hook it is a tap.
+  //                  bandage with a first aid kit in hand, else his assignment menu; with a tool in hand on a
+  //                  spot that fits it (wire cutters on a fence, tool kit on a vehicle) the tool is used at once;
+  //                  anywhere else it stays a plain tap. Without that engine hook it is a tap.
   //  • two fingers → the map follows their midpoint, once one of them has moved (zoomed: first what
   //                  is shown, then the map at the frame's edge). The zoom has + and - buttons
   //                  (index.html, window.__ja2Zoom.step); no pinch.
@@ -518,9 +520,11 @@
           last = null; passAll = true; return;
         }
         swallow(e);
+        if (zoomCtl) zoomCtl.hold();                   // zoomed out for a quote: stays so
         if (scroller.active()){ note('touch ignored: map still scrolling'); g = { mode:'wait', id:t.identifier }; return; }   // map still scrolling: ignored
         if (e.touches.length > 1){ startPan(e); return; }
-        var second = !!last && e.timeStamp - last.t <= TAP_MS && near(t.clientX, t.clientY, last.x, last.y, TAP_SLOP);
+        // second: the first tap of a double tap, {x, y}, or null.
+        var second = !!last && e.timeStamp - last.t <= TAP_MS && near(t.clientX, t.clientY, last.x, last.y, TAP_SLOP) ? last : null;
         var held = g = { mode:'hold', id:t.identifier, start:e, t0:e.timeStamp, x0:t.clientX, y0:t.clientY, x:t.clientX, y:t.clientY,
               second:second, pressed:false, dragging:false, ended:false };
         later(function(){
@@ -553,8 +557,13 @@
       var h = g; g = null;
       if (e.type === 'touchcancel') return;          // the engine never saw it - nothing to undo
       var gs = window.__ja2GameState;
-      // On a shot's target a second tap is a plain tap: the shot is fired with the menu's Do, never by a double click.
-      if (h.second && !(gs && gs.touchTarget === 'shoot')){ doubleClick(h.x0, h.y0); return; }
+      // On a shot's or an action's target (wire cutters on a fence, a first aid kit, a tool kit, a bomb) a second tap
+      // is a plain tap: the engine's second tap does it (Touch_UI.cc), the shot is fired with the menu's Do, never by
+      // a double click, and running means nothing there.
+      // The double click goes where the first tap was, whose target the player saw and touchTarget describes: the
+      // second may land up to TAP_SLOP beside it, on the next tile or an enemy's sprite, where the click would fire.
+      var target = gs && gs.touchTarget;
+      if (h.second && target !== 'shoot' && target !== 'action'){ doubleClick(h.second.x, h.second.y); return; }
       replay(h.start);                               // plain tap
       later(function(){ replay(e); }, TAP_UP_MS);
       last = { t:h.t0, x:h.x0, y:h.y0 };
@@ -681,9 +690,23 @@
       })(t0);
     }
     // The speech box and its subtitles are drawn at fixed places of the frame, which a zoomed view does not
-    // show: zoom out while the game state says someone talks (engine patch 0016), and back afterwards.
+    // show: zoom out while the game state says someone talks (engine patches 0016, 0020), and back afterwards.
+    // Always for a talk panel; for a quote only with subtitles on and not in turn-based combat, where the calls
+    // are short and many and the player is busy with the battle. An engine before 9df9ea48e1b3 says true for both.
+    function speaks(st){
+      if (!st || !st.talking) return false;
+      if (st.talking === true || st.talking === 'panel') return true;
+      return !!st.subtitles && !st.battle;
+    }
+    // A finger on the battlefield while zoomed out for a quote: the player acts on what is shown now, so nothing
+    // is put back afterwards (a target tapped at 1x would move away from under the next tap). Taps on a talk panel
+    // do not count.
+    function hold(){
+      var st = window.__ja2GameState;
+      if (talking && !(st && st.talking === 'panel')) touched = true;
+    }
     function speech(){
-      var st = window.__ja2GameState, now = !!(st && st.talking), zm = Z();
+      var st = window.__ja2GameState, now = speaks(st), zm = Z();
       if (now === talking || !zm) return;
       talking = now;
       if (now){
@@ -729,7 +752,7 @@
     ['mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(function(t){ on(box, t, function(e){ e.stopPropagation(); }); });   // SDL listens on document
     on(window, 'ja2view', update);
     on(window, 'ja2state', update);
-    return { update: update, stop: stop };
+    return { update: update, stop: stop, hold: hold };
   })();
 
   // Stance and stealth for the mercs selected, as the engine's keys do (Turn_Based_Input.cc): S stands, C

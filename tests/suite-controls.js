@@ -140,8 +140,21 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     await s.tap(405, 303);
     await sleep(400);
     t.eq(s.types(), ['mousemove', 'mousedown', 'mouseup', 'mousedown', 'mouseup'], 'the second tap becomes a double click');
-    t.ok(s.events.every((e) => e.x === 405 && e.y === 303), 'where the second tap landed');
+    t.ok(s.events.every((e) => e.x === 400 && e.y === 300), 'where the first tap landed, whose target the player saw');
   });
+
+  // The engine's second tap on the target does it (Touch_UI.cc); a double click would bypass it.
+  for (const target of ['shoot', 'action']) {
+    stubTest(test, 'a quick second tap on a target "' + target + '" stays a plain tap', async (t, s) => {
+      await s.tap(400, 300);
+      s.win.__ja2GameState = { touchMenu: null, touchTarget: target };   // what the engine reports after the first
+      await sleep(150);
+      s.clear();
+      await s.tap(405, 303);
+      await sleep(400);
+      t.eq(s.types(), ['touchstart', 'touchend'], 'the second tap reaches SDL as a tap, no double click');
+    });
+  }
 
   stubTest(test, 'two taps far apart stay two taps', async (t, s) => {
     await s.tap(200, 200);
