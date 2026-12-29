@@ -7,12 +7,12 @@ summary: Salaries and orders are paid from your account, not from a merc's pocke
 ### money-pay-in · essential
 1. How do cash and silver get into the account?
 2. In a merc's pocket they do not pay anyone yet. Pay them in on the battlefield, with the $ button in the merc's inventory. Silver and gold nuggets count as cash. On the strategic map the balance is only a display.
-3. Select the merc, tap the cash or the nuggets in his pocket so that they hang on the pointer, then tap the $ at the bottom right of his inventory, beside the key. The game names the amount; confirm. Do this for each stack. It also works while you trade.
+3. Select the merc, pick the cash or the nuggets up from his pocket so that they hang on the pointer, then choose the $ at the bottom right of his inventory, beside the key. The game names the amount; confirm. Do this for each stack. It also works while you trade.
 sources: SRC Interface_Panels.cc; SRC items.json; P §3.3
 
 ### money-withdraw · mechanic
 1. How do you take cash out, for example to pay someone in person?
-2. Tap the $ with nothing on the pointer, choose the amount with $1000, $100 and $10, confirm, and put the cash into a pocket. One withdrawal is $20,000 at most.
+2. Choose the $ with nothing on the pointer, set the amount with $1000, $100 and $10, confirm, and put the cash into a pocket. One withdrawal is $20,000 at most.
 sources: SRC Interface_Items.cc
 
 ## topic:repairs · Repairs
@@ -22,7 +22,7 @@ summary: Worn weapons jam and worn armour protects less. A merc with a tool kit 
 ### repairs-how · essential
 1. How do you repair weapons and armour?
 2. Give a merc with mechanical skill a tool kit, in any pocket, assign him to Repair, then Items, and let time pass.
-3. The assignment is in the merc list of the strategic map, or on the battlefield with a long press on a merc who is not selected. It does not work with enemies in the sector or on the march. Work is counted once an hour, and only for a merc who has been at it for about 45 minutes.
+3. The assignment is in the merc list of the strategic map, or on the battlefield in the merc's assignment menu. It does not work with enemies in the sector or on the march. Work is counted once an hour, and only for a merc who has been at it for about 45 minutes.
 sources: SRC Assignments.cc; M p.39
 
 ### repairs-order · mechanic
@@ -44,7 +44,7 @@ sources: SRC Weapons.cc; SRC SkillCheck.cc; SRC Assignments.cc
 
 ### repairs-vehicles · mechanic
 1. Can vehicles and the robot be repaired?
-2. Yes. The Repair menu lists vehicles and the robot in the sector. Or take the tool kit in hand and press long on the vehicle.
+2. Yes. The Repair menu lists vehicles and the robot in the sector. Or take the tool kit in hand and use it on the vehicle.
 3. The helicopter can never be repaired. The robot takes twice as long as other work, and four times as long without the electronics skill.
 sources: SRC Assignments.cc
 
@@ -67,7 +67,7 @@ sources: SRC Explosion_Control.cc; SRC PathAI.cc
 ### traps-disarm-mine · essential
 1. How do you disarm a mine?
 2. Save, move the others away, and send your best explosives expert to the blue flag with the hand.
-3. Press long on the selected merc and choose the hand at the bottom of the menu, then tap the flag twice and confirm. Success gives you the mine to use yourself, failure sets it off. Explosives skill counts most, then experience, dexterity and wisdom; a beginner practically always fails. If you answer No, the game offers to take the flag away.
+3. Choose the hand, a button in the merc's panel and in the movement menu, use it on the flag and confirm. Success gives you the mine to use yourself, failure sets it off. Explosives skill counts most, then experience, dexterity and wisdom; a beginner practically always fails. If you answer No, the game offers to take the flag away.
 sources: SRC Handle_Items.cc; SRC SkillCheck.cc
 
 ### traps-items · warning
@@ -111,7 +111,7 @@ sources: SRC Keys.cc; SRC SkillCheck.cc
 
 ### locks-fences · mechanic
 1. How do you get through a fence?
-2. Take wire cutters in hand and press long on a wire fence: the merc walks there and cuts a hole.
+2. Take wire cutters in hand and use them on a wire fence: the merc walks there and cuts a hole.
 sources: SRC Handle_Items.cc
 
 ## topic:healing · Healing
@@ -120,7 +120,7 @@ summary: A bandage stops the bleeding; only a doctor or a hospital brings health
 
 ### healing-bandage · essential
 1. How do you stop the bleeding?
-2. Put a first aid kit or a medical kit into the medic's hand and press long on the wounded merc. After a won battle the game offers to bandage everyone.
+2. Put a first aid kit or a medical kit into the medic's hand and use it on the wounded merc. After a won battle the game offers to bandage everyone.
 3. A bandage only stops the bleeding and brings a dying merc back to 15 health. A medical kit works one and a half times as fast as a first aid kit and is used up half as quickly.
 sources: SRC Soldier_Control.cc; M p.32
 

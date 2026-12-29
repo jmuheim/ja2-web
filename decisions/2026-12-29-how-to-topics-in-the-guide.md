@@ -10,9 +10,9 @@ The user could not find out how to pay cash and silver into the account. The gui
 
 ## Decision
 
-Five topics that say which button or gesture does what: **Money and your account**, **Repairs**, **Traps and mines**, **Locks and doors**, **Healing**.
+Five topics that say step by step what to do: **Money and your account**, **Repairs**, **Traps and mines**, **Locks and doors**, **Healing**.
 
-- **Gestures of this version:** the steps name our touch controls (long press, two taps), not only the mouse.
+- **No gestures of ours in the text.** The steps say what to do ("use it on the wounded merc", "the merc's assignment menu") and name the game's own buttons and menus. Our gestures can be switched off ("Touch: Original") and do not exist with a mouse, so a tip that says "long press" would be wrong there. The first version did say so; the user objected on the same day. The rule for all tips is in [walkthrough/README.md](../walkthrough/README.md), "Authoring".
 - **Facts from the engine source** where the sources are silent or vague, because it decides what happens in this version. Tags such as `SRC Keys.cc` name the file.
 - **What must not be missed is on by default** (`essential`, `warning`): paying in, starting repairs, mines, traps, the menu of a locked door, bandaging, doctors. So every topic shows something without a change of the categories. The rest is `mechanic`, `recommended` or `secret`, off by default like everywhere in the guide.
 - **A file of its own**, `how-to.md`, because these topics belong to no region or screen. It comes first in the build script's order, so its topics head the Topics tab: whoever looks for a how-to should not have to scroll past the quests.
@@ -26,4 +26,4 @@ Five topics that say which button or gesture does what: **Money and your account
 
 ## Checked
 
-In the headless Chrome with touch events: paying $1000 in with the $ button, the assignment menu by long press on another merc, the hand from the movement menu and two taps on a spot. The guide's tests pass (15 of 15). The rest was read in the source and not played: silver and gold, disarming a mine, traps on doors and items, the repair times.
+In the headless Chrome with touch events: paying $1000 in with the $ button, the assignment menu by long press on another merc, the hand from the movement menu and two taps on a spot. The hand button in the merc's panel, with our gestures and with the original touch controls. The guide's tests pass (15 of 15). The rest was read in the source and not played: silver and gold, disarming a mine, traps on doors and items, the repair times.
