@@ -225,8 +225,8 @@ var flight = (function(){
 // decisions/2026-12-29-clock-cursor-freeze.md. Restart: the page is loaded again (the game data stays in the
 // browser, so it takes seconds), and the quick save is loaded from the main menu without a tap.
 var RESUME = 'ja2_resume';
-var resuming = false;
-try { resuming = sessionStorage.getItem(RESUME) === 'quick'; sessionStorage.removeItem(RESUME); } catch(e){}
+var resuming = false;                                   // the note stays until the game runs: "Try again" loads the page once more
+try { resuming = sessionStorage.getItem(RESUME) === 'quick'; } catch(e){}
 function quickSaveTime(){ try { return FS.stat('/userdata/.ja2/SavedGames/QuickSave.sav').mtime; } catch(e){ return null; } }
 window.__ja2Restart = function(why){
   var gone = false;
@@ -246,6 +246,7 @@ window.__ja2Restart = function(why){
 function resumeQuickSave(){
   if (!resuming) return;
   resuming = false;
+  try { sessionStorage.removeItem(RESUME); } catch(e){}   // before the quick load: one that crashes is not tried again
   var menuAt = 0;
   (function next(){
     if (window.__ja2Screen !== 15 || !Module._ja2_quick_load){

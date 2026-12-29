@@ -29,7 +29,7 @@ In the engine:
 
 On the page:
 
-- **Restart**: Load asks "Load?" as before, and then "Restart" stands below it. It loads the page again and, from the main menu, the quick save, without Play or any other tap. The game data stays in the browser. In the headless Chrome this takes 1.6 s. While the engine refuses a quick load, Load is dim but still offers the restart.
+- **Restart**: Load asks "Load?" as before, and then "Restart" stands below it. It loads the page again and, from the main menu, the quick save, without Play or any other tap. The game data stays in the browser. In the headless Chrome this takes 1.6 s. While the engine refuses a quick load, Load is dim but still offers the restart. The page keeps the note about the quick save until the game runs, so it also loads after "Try again" on the [loading screen](2026-12-29-page-files-as-one-set.md), which loads the page once more (fixed 2026-12-29; before, the game then stayed on the main menu).
 - **A bar "The game seems to be stuck"** offers the same when a lock or the fade-out has not changed for 12 s in anything `ja2_diag` knows. "Wait" hides it until the next time.
 - **The flight recorder** notes `lock`, and after 5 s without a change the whole output of `ja2_diag` as `stuck` (and `unstuck` when it goes on).
 

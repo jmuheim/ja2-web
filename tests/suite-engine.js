@@ -963,6 +963,27 @@ session('quit and restart', { w: 800, h: 600 }, (test) => {
     t.ok(!g.doc.body.innerText.includes('Game exited'), 'no restart loop message');
     t.eq(seriousErrors(g), [], 'no serious errors after the restart');
   }, { timeout: 240000 });
+
+  // "Try again" on the loading screen, or a tap there, loads the page once more before the game runs
+  // (askOlder in page/data-package.js, the message for missing files in index.html).
+  test('Restart loads the quick save, also when the page is loaded again on the way', async (t) => {
+    const g = t.game, KEY = 'ja2_resume';
+    await g.waitScreen(SCREEN.MAINMENU, 60000);
+    g.FS.writeFile(SAVES + '/QuickSave.sav', g.FS.readFile(SAVES + '/' + TOOLS_SAVE.file));
+    t.expectReload();
+    g.win.__ja2Restart('test');
+    await waitFor(() => !g.alive() && typeof g.win.resumeQuickSave === 'function', 20000, 'the page to load again');
+    t.ok(!g.win.__ja2Booted, 'the game does not run yet');
+    g.win.__firstLoad = true;
+    g.win.location.reload();
+    await waitFor(() => !g.win.__firstLoad && typeof g.win.resumeQuickSave === 'function', 20000, 'the page to load a second time');
+    g.instrument();
+    await waitFor(() => g.win.__ja2Booted, 60000, 'the game to start');
+    await waitFor(() => g.screen() === SCREEN.GAME && g.win.__ja2GameState && g.win.__ja2GameState.sector, 20000, 'the quick save to load by itself');
+    t.eq(g.win.__ja2GameState.sector, TOOLS_SAVE.sector, 'the sector of the quick save');
+    t.eq(g.win.sessionStorage.getItem(KEY), null, 'done once: the next start is a normal one');
+    t.eq(seriousErrors(g), [], 'no serious errors');
+  }, { timeout: 120000 });
 });
 
 // Tools in hand (decisions/2026-12-20-long-press-on-the-battlefield.md, 2026-12-22-movement-menu-action-keeps-action-mode.md).
