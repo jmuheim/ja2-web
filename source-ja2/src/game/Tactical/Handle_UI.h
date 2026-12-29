@@ -269,6 +269,9 @@ void SetUIBusy(const SOLDIERTYPE* s);
 void UnSetUIBusy(const SOLDIERTYPE* s);
 // How long the lock for our own turn has been on, in ms; 0 when it is off
 UINT32 UIBusyFor();
+// How often the safety net had to take a lock away
+extern UINT32 guiUILocksReleased;
+void ResetUILocks();
 
 ScreenID UIHandleLUIEndLock(UI_EVENT*);
 

@@ -658,6 +658,7 @@ void LoadSavedGame(const ST::string &saveName)
 		}
 		DoDeadIsDeadSave();
 	}
+	ResetUILocks();
 	TrashAllSoldiers();
 	RemoveAllGroups();
 

@@ -330,6 +330,7 @@ std::string buildDiag()
 	field(j, "turnLock", gfUserTurnRegionActive);
 	field(j, "uiLock", gfDisableRegionActive);
 	field(j, "lockAge", UIBusyFor());
+	field(j, "released", guiUILocksReleased);
 	field(j, "team", gTacticalStatus.ubCurrentTeam);
 	field(j, "flags", gTacticalStatus.uiFlags);
 	field(j, "attackBusy", gTacticalStatus.ubAttackBusyCount);

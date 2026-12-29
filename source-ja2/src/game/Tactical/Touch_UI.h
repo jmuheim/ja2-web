@@ -1,5 +1,6 @@
 #pragma once
 
+#include "JA2Types.h"
 #include "Types.h"
 
 enum class TacticalTouchUIMode {
@@ -34,6 +35,9 @@ bool HandleTouchLongPressUp();
 // a second tap the engine's own down handling is skipped, and the up does it.
 bool HandleTouchSecondTapDown();
 bool HandleTouchSecondTapUp();
+
+// Whether the merc may set out for the tile of a confirmed tap in turn-based combat; says why not.
+bool CanConfirmMove(SOLDIERTYPE const& s, GridNo pos);
 
 // The mode of the tap's target (move, action, shoot) while the touch UI stands, with or without buttons.
 bool GetTacticalTouchUITarget(TacticalTouchUIMode& mode);

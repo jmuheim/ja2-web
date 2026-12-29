@@ -379,6 +379,24 @@ bool HandleTouchLongPressUp() {
 	return false;                                // anywhere else the up stays a plain tap
 }
 
+// Turn-based: may the merc set out for the tile the first tap chose? The mouse checks this when its button
+// goes down and changes to confirm move mode only then; a finger changes to it with every tap, so the check
+// comes with the confirmation: the second tap, the menu's Do, and the click the page's double tap ends with
+// (Turn_Based_Input.cc). Says why not. Vehicles, doors and items under the finger are used here too.
+bool CanConfirmMove(SOLDIERTYPE const& s, GridNo const pos) {
+	INT8 const click = HandleMoveModeInteractiveClick(pos);
+	if (click == -2) return SelectedMercCanAffordMove();
+	if (click != 0) return false;
+	if (gsCurrentActionPoints == 0) {
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[NO_PATH]);
+		return false;
+	}
+	if (!SelectedMercCanAffordMove()) return false;
+	BOOLEAN const ok = UIOKMoveDestination(&s, pos);
+	if (ok == 2) ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[NOBODY_USING_REMOTE_STR]);
+	return ok == 1;
+}
+
 void TacticalTouchUIConfirmCallback(GUI_BUTTON*, UINT32 reason) {
 	if (reason & MSYS_CALLBACK_REASON_POINTER_UP) {
 		auto const& selected = GetSelectedMan();
@@ -397,44 +415,10 @@ void TacticalTouchUIConfirmCallback(GUI_BUTTON*, UINT32 reason) {
 			switch( gCurrentUIMode )
 			{
 				case CONFIRM_MOVE_MODE: {
-					auto returnCode = HandleMoveModeInteractiveClick(guiCurrentCursorGridNo);
 					if (gTacticalStatus.uiFlags & INCOMBAT) {
-						if ( returnCode == -2 )
-						{
-							if ( SelectedMercCanAffordMove(  )  )
-							{
-								guiPendingOverrideEvent = C_MOVE_MERC;
-							}
-						}
-						else if ( returnCode == 0 )
-						{
-							if ( gsCurrentActionPoints == 0 )
-							{
-								ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[ NO_PATH ] );
-							}
-							else if ( SelectedMercCanAffordMove(  )  )
-							{
-								const BOOLEAN fResult = UIOKMoveDestination(selected, guiCurrentCursorGridNo);
-								if (fResult == 1)
-								{
-									// ATE: CHECK IF WE CAN GET TO POSITION
-									// Check if we are not in combat
-									if ( gsCurrentActionPoints == 0 )
-									{
-										ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[NO_PATH]);
-									}
-									else
-									{
-										guiPendingOverrideEvent = C_MOVE_MERC;
-									}
-								}
-								else if (fResult == 2)
-								{
-									ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[NOBODY_USING_REMOTE_STR]);
-								}
-							}
-						}
+						if (CanConfirmMove(*selected, guiCurrentCursorGridNo)) guiPendingOverrideEvent = C_MOVE_MERC;
 					} else {
+						auto returnCode = HandleMoveModeInteractiveClick(guiCurrentCursorGridNo);
 						if (returnCode == -2) {
 							BeginDisplayTimedCursor(GetInteractiveTileCursor( guiCurrentUICursor, TRUE ), 300);
 

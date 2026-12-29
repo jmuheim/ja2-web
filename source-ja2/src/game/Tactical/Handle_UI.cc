@@ -54,6 +54,12 @@
 #include "MessageBoxScreen.h"
 #include "Text.h"
 #include "Dialogue_Control.h"
+#include "Bullets.h"
+#include "Explosion_Control.h"
+#include "GameScreen.h"
+#include "Meanwhile.h"
+#include "TeamTurns.h"
+#include "Logger.h"
 #include "GameSettings.h"
 #include "LOS.h"
 #include "Campaign_Types.h"
@@ -194,6 +200,9 @@ static SOLDIERTYPE* gpRequesterTargetMerc  = NULL;
 static INT16        gsRequesterGridNo;
 static INT16        gsOverItemsGridNo      = NOWHERE;
 static INT16        gsOverItemsLevel       = 0;
+static void ReleaseIdleUILock();
+
+UINT32              guiUILocksReleased     = 0;
 static BOOLEAN      gfUIInterfaceSetBusy   = FALSE;
 static UINT32       guiUIInterfaceBusyTime = 0;
 
@@ -402,10 +411,16 @@ ScreenID HandleTacticalUI(void)
 	UIEventKind uiNewEvent = guiCurrentEvent;
 	guiOldEvent            = uiNewEvent;
 
-	if ( gfUIInterfaceSetBusy )
+	ReleaseIdleUILock();
+
+	// Not while another team has an interrupt: UnSetUIBusy does nothing then, and with the flag cleared
+	// this never tried again.
+	if ( gfUIInterfaceSetBusy && gTacticalStatus.ubCurrentTeam == OUR_TEAM )
 	{
 		if ( ( GetJA2Clock( ) - guiUIInterfaceBusyTime ) > 25000 )
 		{
+			SLOGW("The interface was locked for 25 s in our turn, unlocking it");
+			++guiUILocksReleased;
 			gfUIInterfaceSetBusy = FALSE;
 
 			//UNLOCK UI
@@ -487,7 +502,10 @@ ScreenID HandleTacticalUI(void)
 	}
 
 	// Set Current event to new one!
-	guiCurrentEvent = uiNewEvent;
+	// A lock is begun once and then stands (LA/LU_ON_TERRAIN do nothing). The mouse's position made it so
+	// in the next frame; with a finger there is no position while the lock is on, the event stayed the
+	// current one and began the lock again every frame, also right after a quick load had removed it.
+	guiCurrentEvent = uiNewEvent == LA_BEGINUIOURTURNLOCK ? LA_ON_TERRAIN : uiNewEvent == LU_BEGINUILOCK ? LU_ON_TERRAIN : uiNewEvent;
 
 	// Check if current event has changed and clear event if so, to prepare it for execution
 	// Clearing it does things like set first time flag, param variavles, etc
@@ -1786,7 +1804,13 @@ static ScreenID UIHandleCMoveMerc(UI_EVENT* pUIEvent)
 
 				Soldier{sel}.removePendingAction();
 
-				EVENT_InternalGetNewSoldierPath(sel, sDestGridNo, sel->usUIMovementMode, TRUE, sel->fNoAPToFinishMove);
+				if (!EVENT_InternalGetNewSoldierPath(sel, sDestGridNo, sel->usUIMovementMode, TRUE, sel->fNoAPToFinishMove))
+				{
+					// He stays where he is, so nothing would ever unlock the interface again
+					ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[NO_PATH]);
+					UnSetUIBusy(sel);
+					return GAME_SCREEN;
+				}
 
 				if (sel->ubPathDataSize > 5)
 				{
@@ -4094,6 +4118,20 @@ ScreenID UIHandleLUIEndLock(UI_EVENT* pUIEvent)
 }
 
 
+// The locks of the game that is about to be replaced by a savegame: gone with everything that would have
+// ended them (a quick load works while the interface is locked).
+void ResetUILocks()
+{
+	bool const locked = gfDisableRegionActive || gfUserTurnRegionActive;
+	CheckForDisabledRegionRemove();
+	if (!locked && gCurrentUIMode != LOCKUI_MODE && gCurrentUIMode != LOCKOURTURN_UI_MODE) return;
+	gCurrentUIMode          = MOVE_MODE;
+	guiCurrentEvent         = M_ON_TERRAIN;
+	guiPendingOverrideEvent = I_DO_NOTHING;
+	RefreshMouseRegions();
+}
+
+
 void CheckForDisabledRegionRemove( )
 {
 	if ( gfDisableRegionActive )
@@ -4301,6 +4339,7 @@ static BOOLEAN HandleMultiSelectionMove(INT16 sDestGridNo)
 				else
 				{
 					ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_INTERFACE, st_format_printf(TacticalStr[ NO_PATH_FOR_MERC ], pSoldier->name) );
+					UnSetUIBusy(pSoldier); // the lock waits for the selected merc only
 				}
 
 				fAtLeastOneMultiSelect = TRUE;
@@ -4892,6 +4931,45 @@ void SetUIBusy(const SOLDIERTYPE* const s)
 UINT32 UIBusyFor()
 {
 	return gfUserTurnRegionActive ? std::max(1u, GetJA2Clock() - guiUIInterfaceBusyTime) : 0;
+}
+
+
+// Whether something is still going on that a lock may be waiting for in our turn of a battle
+static bool IsUILockIdle()
+{
+	TacticalStatusType const& ts = gTacticalStatus;
+	if (!(ts.uiFlags & INCOMBAT) || ts.ubCurrentTeam != OUR_TEAM) return false;
+	if (gfHiddenInterrupt || ts.ubAttackBusyCount != 0 || guiNumBullets != 0) return false;
+	if (ts.uiFlags & ENGAGED_IN_CONV || ts.fAutoBandageMode || ts.fEnemySightingOnTheirTurn) return false;
+	if (gfExplosionQueueActive || gfTacticalIsModal || AreInMeanwhile() || DialogueActive()) return false;
+	SOLDIERTYPE const* const s = GetSelectedMan();
+	if (!s) return true;
+	return (gAnimControl[s->usAnimState].uiFlags & ANIM_STATIONARY || s->fNoAPToFinishMove) &&
+		s->usPendingAnimation == NO_PENDING_ANIMATION &&
+		!s->fTurningUntilDone && !s->fDelayedMovement && !s->fPauseAllAnimation &&
+		s->bDirection == s->bDesiredDirection;
+}
+
+
+// The safety net under the locks: in our turn, with nothing going on for a while, the clock cursor is a
+// lock somebody forgot to end. The player gets the game back instead of waiting 25 s, or for ever: the
+// lock of the other side's turn had no limit at all.
+static void ReleaseIdleUILock()
+{
+	static UINT32 idle_since = 0;
+	if ((!gfUserTurnRegionActive && !gfDisableRegionActive) || !IsUILockIdle())
+	{
+		idle_since = 0;
+		return;
+	}
+	UINT32 const now = GetJA2Clock();
+	if (idle_since == 0 || now < idle_since) idle_since = std::max(1u, now);
+	if (now - idle_since < 2500) return;
+	idle_since = 0;
+	SLOGW("The interface was locked with nothing going on, unlocking it");
+	++guiUILocksReleased;
+	if (gfUserTurnRegionActive) UIHandleLAEndLockOurTurn(NULL);
+	if (gfDisableRegionActive)  UIHandleLUIEndLock(NULL);
 }
 
 

@@ -443,7 +443,15 @@ static void QueryTBLeftButton(UIEventKind* const puiNewEvent)
 
 												case CONFIRM_MOVE_MODE:
 
-														*puiNewEvent = C_MOVE_MERC;
+														// A click after a tap: the tap came here without the checks (Touch_UI.cc)
+														if (gfUIAllMoveOn || (GetSelectedMan() && CanConfirmMove(*GetSelectedMan(), usMapPos)))
+														{
+															*puiNewEvent = C_MOVE_MERC;
+														}
+														else
+														{
+															*puiNewEvent = A_CHANGE_TO_MOVE;
+														}
 														break;
 
 												case HANDCURSOR_MODE:
