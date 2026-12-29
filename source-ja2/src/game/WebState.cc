@@ -242,7 +242,9 @@ bool onView(FLOAT const cellX, FLOAT const cellY, bool const roof, INT32& x, INT
 	FLOAT sx, sy;
 	FloatFromCellToScreenCoordinates(cellX - gsRenderCenterX, cellY - gsRenderCenterY, &sx, &sy);
 	x = g_ui.m_tacticalMapCenterX + (INT32)sx;
-	y = g_ui.m_tacticalMapCenterY + (INT32)sy - (roof ? ROOF_LEVEL_HEIGHT : 0);
+	// gsRenderHeight: with the roofs shown (Tab) the engine draws everything one storey lower.
+	y = g_ui.m_tacticalMapCenterY + (INT32)sy - (roof ? ROOF_LEVEL_HEIGHT : 0) + gsRenderHeight
+		- gpWorldLevelData[GETWORLDINDEXFROMWORLDCOORDS(cellY, cellX)].sHeight;
 	return x >= gsVIEWPORT_START_X && x < gsVIEWPORT_END_X && y >= gsVIEWPORT_WINDOW_START_Y && y < gsVIEWPORT_WINDOW_END_Y;
 }
 
