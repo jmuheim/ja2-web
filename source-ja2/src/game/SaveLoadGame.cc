@@ -660,6 +660,10 @@ void LoadSavedGame(const ST::string &saveName)
 		DoDeadIsDeadSave();
 	}
 	ResetUILocks();
+	// A menu on the battlefield belongs to the game that ends here. ClearInterface only marks the movement menu
+	// as done, for an event that never comes: it stayed on the picture, and its region over the battlefield took the taps.
+	PopDownMovementMenu();
+	PopDownOpenDoorMenu();
 	TrashAllSoldiers();
 	RemoveAllGroups();
 
