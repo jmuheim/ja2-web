@@ -39,8 +39,16 @@ bool HandleTouchSecondTapUp();
 // Whether the merc may set out for the tile of a confirmed tap in turn-based combat; says why not.
 bool CanConfirmMove(SOLDIERTYPE const& s, GridNo pos);
 
+// Stracciatella's own touch controls (the page's option): its menu beside the target for every tap (Do, Run,
+// Item, Aim, Mode, X), and no second tap that does it.
+void SetOriginalTouchControls(bool on);
+bool AreTouchControlsOriginal();
+
 // The mode of the tap's target (move, action, shoot) while the touch UI stands, with or without buttons.
 bool GetTacticalTouchUITarget(TacticalTouchUIMode& mode);
+
+// Whether the pointer is on a vehicle a merc can get into (a second tap there is no double click).
+bool IsPointerOnEnterableVehicle();
 
 // Makes the mercs about to move run (not crouched or prone ones); returns how many. The page calls it
 // before the mouse double click of its double tap (ja2_run_next in WebState.cc).

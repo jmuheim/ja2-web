@@ -412,6 +412,7 @@ ScreenID HandleTacticalUI(void)
 	guiOldEvent            = uiNewEvent;
 
 	ReleaseIdleUILock();
+	SendWaitingBoarders();
 
 	// Not while another team has an interrupt: UnSetUIBusy does nothing then, and with the flag cleared
 	// this never tried again.
@@ -657,6 +658,9 @@ void UpdateCurrentCursorTarget() {
 void TacticalViewPortMovementCallback(MOUSE_REGION* region, UINT32 reason) {
 	if (reason & MSYS_CALLBACK_REASON_MOVE && !(reason & MSYS_CALLBACK_REASON_LOST_MOUSE)) {
 		RegisterViewPortPointerPosition(region->MouseXPos, region->MouseYPos);
+		// A mouse takes over from the finger (also the page's right click and rubber band): the last tap's
+		// target no longer pins the pointer.
+		if (!gfIsUsingTouch) HideTacticalTouchUI();
 	}
 	// Update cursor state
 	if (reason & MSYS_CALLBACK_REASON_LOST_MOUSE) {
@@ -4122,6 +4126,7 @@ ScreenID UIHandleLUIEndLock(UI_EVENT* pUIEvent)
 // ended them (a quick load works while the interface is locked).
 void ResetUILocks()
 {
+	ForgetWaitingBoarders();
 	bool const locked = gfDisableRegionActive || gfUserTurnRegionActive;
 	CheckForDisabledRegionRemove();
 	if (!locked && gCurrentUIMode != LOCKUI_MODE && gCurrentUIMode != LOCKOURTURN_UI_MODE) return;
@@ -5175,6 +5180,27 @@ static bool UIHandleInteractiveTilesAndItemsOnTerrain(SOLDIERTYPE* const pSoldie
 		}
 	}
 	return false;
+}
+
+
+bool UseHandAtPointer()
+{
+	SOLDIERTYPE* const sel = GetSelectedMan();
+	GridNo       const pos = guiCurrentCursorGridNo;
+	if (!sel || pos == NOWHERE || gpItemPointer || gUIFullTarget) return false;
+	if (sel->uiStatusFlags & (SOLDIER_VEHICLE | SOLDIER_ROBOT | SOLDIER_DRIVER | SOLDIER_PASSENGER)) return false;
+
+	bool             const tile = PickInteractiveTileForHand(pos);
+	ITEM_POOL const* const pool = GetItemPool(pos, sel->bLevel);
+	if (!tile && !(pool && IsItemPoolVisible(pool))) return false;
+
+	// As if the hand had been chosen in the movement menu: its mode, the way there with its APs, the click.
+	// The event it leaves is handled later in this frame, before the tile is picked anew.
+	gCurrentUIMode = HANDCURSOR_MODE;
+	DrawUIMovementPath(sel, pos, tile ? MOVEUI_TARGET_INTTILES : MOVEUI_TARGET_ITEMS);
+	HandleHandCursorClick(pos, &guiPendingOverrideEvent);
+	if (guiPendingOverrideEvent == I_DO_NOTHING) guiPendingOverrideEvent = A_CHANGE_TO_MOVE;
+	return true;
 }
 
 

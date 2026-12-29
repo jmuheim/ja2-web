@@ -279,6 +279,18 @@ void BeginDisplayTimedCursor(UICursorID, UINT32 uiDelay);
 
 void HandleHandCursorClick(UINT16 usMapPos, UIEventKind* puiNewEvent);
 
+// The hand cursor's click at the pointer, without choosing the hand first: opens and closes doors and
+// containers, pulls switches, takes items. False where there is nothing for a hand.
+bool UseHandAtPointer();
+
+// The selected merc gets into the vehicle at the pointer, or every merc of a multi-selection while there are
+// seats. False when no vehicle is there that can be entered.
+bool EnterVehicleAtPointer();
+
+// Sends those of them again who found the place beside the vehicle taken. Call it once per frame.
+void SendWaitingBoarders();
+void ForgetWaitingBoarders();
+
 ScreenID UIHandleChangeLevel(UI_EVENT*);
 BOOLEAN UIHandleOnMerc( BOOLEAN fMovementMode );
 

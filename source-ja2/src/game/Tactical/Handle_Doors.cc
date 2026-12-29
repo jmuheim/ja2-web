@@ -29,6 +29,9 @@
 #include "Soldier_Macros.h"
 #include "Debug.h"
 #include "GameRes.h"
+#include "Handle_UI.h"
+#include "Input.h"
+#include "Touch_UI.h"
 
 #include <string_theory/string>
 
@@ -189,6 +192,25 @@ static bool DoTrapCheckOnStartingMenu(SOLDIERTYPE& s, DOOR& d)
 }
 
 
+// Closing an open door or container: the menu for it offers nothing else (every other icon is disabled), and
+// its icons are 20 px small. A finger closes at once.
+static void CloseOpenableStruct(SOLDIERTYPE& s, bool const is_door)
+{
+	if (!gfIsUsingTouch || AreTouchControlsOriginal())
+	{
+		InitDoorOpenMenu(&s, TRUE);
+	}
+	else if (EnoughPoints(&s, doorAPs[HANDLE_DOOR_OPEN], BP_OPEN_DOOR, TRUE))
+	{
+		ChangeSoldierState(&s, GetAnimStateForInteraction(s, is_door, CLOSE_DOOR), 0, FALSE);
+	}
+	else
+	{
+		UnSetUIBusy(&s);
+	}
+}
+
+
 void InteractWithOpenableStruct(SOLDIERTYPE& s, STRUCTURE& structure, UINT8 const direction)
 {
 	STRUCTURE& base    = *FindBaseStructure(&structure);
@@ -224,7 +246,7 @@ void InteractWithOpenableStruct(SOLDIERTYPE& s, STRUCTURE& structure, UINT8 cons
 			}
 			DOOR* const d = FindDoorInfoAtGridNo(base.sGridNo);
 			if (!d || !DoTrapCheckOnStartingMenu(s, *d))
-				InitDoorOpenMenu(&s, TRUE);
+				CloseOpenableStruct(s, is_door);
 		}
 		else
 		{ // Easily close door

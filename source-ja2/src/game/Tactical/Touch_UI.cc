@@ -25,6 +25,8 @@
 #include "Structure.h"
 #include "Message.h"
 #include "Text.h"
+#include "Soldier_Macros.h"
+#include "Vehicles.h"
 
 #include <algorithm>
 #include <memory>
@@ -70,7 +72,17 @@ class TacticalTouchUI {
 		void rebuiltButtons();
 };
 
-// Only the shot menu (Do, Aim, Mode, X) still shows buttons: the gestures took over the rest
+static bool gOriginalControls = false;
+
+void SetOriginalTouchControls(bool const on) {
+	if (gOriginalControls == on) return;
+	HideTacticalTouchUI();
+	gOriginalControls = on;
+}
+
+bool AreTouchControlsOriginal() { return gOriginalControls; }
+
+// Only the shot menu (Do, Aim, Mode) still shows buttons: the gestures took over the rest
 // (decisions/2026-12-20-no-touch-menu.md). For a move or an action the object stays without buttons: it
 // keeps the tap's target and tile, pins the cursor there, and says what a second tap there means.
 
@@ -140,11 +152,12 @@ void TacticalTouchUI::rebuiltButtons() {
 		RemoveButton(button);
 	}
 	buttons.clear();
-	if (mode != TacticalTouchUIMode::ConfirmShoot) return;
+	if (mode != TacticalTouchUIMode::ConfirmShoot && !gOriginalControls) return;
 	// A column beside the target: right of it, or left where the viewport ends; centred on it
 	// across, kept inside the viewport. Do at the bottom, Mode at the top.
 	INT32 const size = TACTICAL_TOUCH_UI_BUTTON_SIZE;
-	INT32 const count = 3;   // Do, Aim, Mode
+	INT32 const count = !gOriginalControls ? 3 :   // Do, Aim, Mode
+		mode == TacticalTouchUIMode::ConfirmAction ? 3 : 4;   // Do, Run, X; the others have two between Do and X
 	INT32 const left = gViewportRegion.RegionTopLeftX, top = gViewportRegion.RegionTopLeftY;
 	INT32 const right = gViewportRegion.RegionBottomRightX, bottom = gViewportRegion.RegionBottomRightY;
 	INT32 bx = target.iX + TACTICAL_TOUCH_UI_GAP;
@@ -180,7 +193,10 @@ void TacticalTouchUI::rebuiltButtons() {
 		default:
 			break;
 	}
-	// No X: the two-finger tap closes it, and so does a tap anywhere else (it moves the target).
+	// Else no X: the page's Esc closes it, and so does a tap anywhere else (it moves the target).
+	if (gOriginalControls) {
+		buttons.push_back(CreateTextButton("X", FONT12POINT1, FONT_BLACK, FONT_BLACK, x, y, TACTICAL_TOUCH_UI_BUTTON_SIZE, TACTICAL_TOUCH_UI_BUTTON_SIZE, MSYS_PRIORITY_HIGH, TacticalTouchUICancelCallback));
+	}
 }
 
 std::unique_ptr<TacticalTouchUI> gTacticalTouchUI = nullptr;
@@ -235,6 +251,11 @@ bool GetTacticalTouchUITarget(TacticalTouchUIMode& mode) {
 	return true;
 }
 
+bool IsPointerOnEnterableVehicle() {
+	SOLDIERTYPE const* const tgt = gUIFullTarget;
+	return tgt && OK_ENTERABLE_VEHICLE(tgt) && tgt->bVisible != -1 && OKUseVehicle(tgt->ubProfile);
+}
+
 void RegisterViewPortPointerPosition(INT16 x, INT16 y) {
 	gLastViewPortCursorPosition.iX = x;
 	gLastViewPortCursorPosition.iY = y;
@@ -249,6 +270,8 @@ void RegisterViewPortPointerPosition(INT16 x, INT16 y) {
 //    assignment menu opens, as with the right button held on him;
 //  • with a tool in hand on a spot that fits it (a fence for wire cutters ...): it is used at once
 //    (UseToolInHand);
+//  • on a vehicle: the selected mercs get in, also when somebody already sits in it (a tap selects it then);
+//  • on a door, open or closed, a container, a switch or items: the hand is used on it;
 //  • anywhere else the up is a plain tap (its touch menu comes up).
 // A second tap on the tile of the first one (the touch UI stands there): Do. Not for a shot, which has its
 // menu. The first finger's down is read in HandleTouchSecondTapDown, which keeps the
@@ -257,7 +280,7 @@ static bool gSecondTap = false;
 static GridNo gSecondTapGrid = NOWHERE;                      // the tile at the down: the frames in between may move the touch UI's own
 
 bool HandleTouchSecondTapDown() {
-	gSecondTap = gUIFingersDown == 0 && gTacticalTouchUI && guiCurrentCursorGridNo != NOWHERE &&
+	gSecondTap = !gOriginalControls && gUIFingersDown == 0 && gTacticalTouchUI && guiCurrentCursorGridNo != NOWHERE &&
 		gTacticalTouchUI->getMode() != TacticalTouchUIMode::ConfirmShoot &&   // a shot has its menu
 		gTacticalTouchUI->getGridNo() == guiCurrentCursorGridNo && GetSelectedMan() != NULL;
 	if (gSecondTap) gSecondTapGrid = guiCurrentCursorGridNo;
@@ -376,6 +399,8 @@ bool HandleTouchLongPressUp() {
 		}
 	}
 	if (gpItemPointer == NULL && UseToolInHand(sel, tgt)) return true;
+	if (EnterVehicleAtPointer()) return true;
+	if (UseHandAtPointer()) return true;
 	return false;                                // anywhere else the up stays a plain tap
 }
 

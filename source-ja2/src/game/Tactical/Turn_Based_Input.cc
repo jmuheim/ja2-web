@@ -84,6 +84,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <vector>
 
 static BOOLEAN gfFirstCycleMovementStarted = FALSE;
 
@@ -2949,6 +2950,9 @@ static void CreatePlayerControlledMonster(void)
 }
 
 
+static bool SendIntoVehicle(SOLDIERTYPE& s, SOLDIERTYPE const& vehicle, bool say_ok);
+
+
 static bool CheckForAndHandleHandleVehicleInteractiveClick(SOLDIERTYPE& s, BOOLEAN const fMovementMode)
 {
 	SOLDIERTYPE const* const tgt = gUIFullTarget;
@@ -2957,8 +2961,16 @@ static bool CheckForAndHandleHandleVehicleInteractiveClick(SOLDIERTYPE& s, BOOLE
 	if (tgt->bVisible == -1)           return false;
 	if (!OKUseVehicle(tgt->ubProfile)) return false;
 
+	if (GetNumberInVehicle(GetVehicle(tgt->bVehicleID)) != 0 && fMovementMode) return false;
+
+	return SendIntoVehicle(s, *tgt, true);
+}
+
+
+static bool SendIntoVehicle(SOLDIERTYPE& s, SOLDIERTYPE const& vehicle, bool const say_ok)
+{
+	SOLDIERTYPE const* const tgt = &vehicle;
 	VEHICLETYPE& v = GetVehicle(tgt->bVehicleID);
-	if (GetNumberInVehicle(v) != 0 && fMovementMode) return false;
 
 	// Find a gridno closest to sweetspot
 	GridNo const action_pos = FindGridNoFromSweetSpotWithStructDataFromSoldier(&s, s.usUIMovementMode, 5, 0, tgt);
@@ -2968,7 +2980,7 @@ static bool CheckForAndHandleHandleVehicleInteractiveClick(SOLDIERTYPE& s, BOOLE
 	INT16 const ap_cost = PlotPath(&s, action_pos, NO_COPYROUTE, FALSE, s.usUIMovementMode, s.bActionPoints);
 	if (!EnoughPoints(&s, ap_cost, 0, TRUE)) return false;
 
-	DoMercBattleSound(&s, BATTLE_SOUND_OK1);
+	if (say_ok) DoMercBattleSound(&s, BATTLE_SOUND_OK1);
 
 	// Check if we are at this gridno now
 	if (s.sGridNo != action_pos)
@@ -2984,6 +2996,98 @@ static bool CheckForAndHandleHandleVehicleInteractiveClick(SOLDIERTYPE& s, BOOLE
 		PutSoldierInVehicle(s, v);
 	}
 	return true;
+}
+
+
+// The mercs who were sent to a vehicle together. They head for the same tile beside it, and whoever finds
+// that tile taken stops for good (HandleNextTile), so he is sent again once he stands still.
+struct Boarder
+{
+	SoldierID id;
+	UINT8     profile;
+	INT32     vehicle;
+	UINT32    asked;
+	UINT8     tries;
+};
+static std::vector<Boarder> gBoarders;
+
+
+void ForgetWaitingBoarders()
+{
+	gBoarders.clear();
+}
+
+
+void SendWaitingBoarders()
+{
+	if (gBoarders.empty()) return;
+	if (gTacticalStatus.uiFlags & INCOMBAT) { gBoarders.clear(); return; }
+
+	UINT32 const now = GetJA2Clock();
+	gBoarders.erase(std::remove_if(gBoarders.begin(), gBoarders.end(), [now](Boarder& b)
+	{
+		SOLDIERTYPE& s = GetMan(b.id);
+		if (!s.bActive || s.ubProfile != b.profile || !s.bInSector || s.bLife < OKLIFE || s.bCollapsed) return true;
+		if (s.uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER))                                     return true;
+		if (s.ubPendingAction == MERC_ENTER_VEHICLE && s.sFinalDestination != s.sGridNo)               return false;
+		// On the way to somewhere else: the player changed his mind
+		if (s.sFinalDestination != s.sGridNo || !(gAnimControl[s.usAnimState].uiFlags & ANIM_STATIONARY)) return true;
+		if (now - b.asked < 400) return false;
+		if (b.tries-- == 0)      return true;
+		b.asked = now;
+
+		CFOR_EACH_SOLDIER(vehicle)
+		{
+			if (vehicle->bVehicleID != b.vehicle || !OK_ENTERABLE_VEHICLE(vehicle)) continue;
+			return !IsEnoughSpaceInVehicle(GetVehicle(b.vehicle)) || !SendIntoVehicle(s, *vehicle, false);
+		}
+		return true;
+	}), gBoarders.end());
+}
+
+
+bool EnterVehicleAtPointer()
+{
+	SOLDIERTYPE*       const sel = GetSelectedMan();
+	SOLDIERTYPE const* const tgt = gUIFullTarget;
+	if (!sel || !tgt || gpItemPointer)                                   return false;
+	if (!OK_ENTERABLE_VEHICLE(tgt) || tgt->bVisible == -1)               return false;
+	if (!OKUseVehicle(tgt->ubProfile))                                   return false;
+
+	auto const on_foot = [](SOLDIERTYPE const& s)
+	{
+		return s.bInSector && s.bLife >= OKLIFE && !s.bCollapsed &&
+			!(s.uiStatusFlags & (SOLDIER_VEHICLE | SOLDIER_DRIVER | SOLDIER_PASSENGER));
+	};
+
+	VEHICLETYPE const& v = GetVehicle(tgt->bVehicleID);
+	INT32 seats = GetVehicleSeats(v) - GetNumberInVehicle(v);
+	if (seats <= 0)
+	{
+		if (!on_foot(*sel)) return false;
+		DoMercBattleSound(sel, BATTLE_SOUND_NOTHING);
+		return true;
+	}
+
+	bool any = false;
+	if (on_foot(*sel))
+	{
+		any = true;
+		// The selected merc first: the interface waits for him
+		if (CheckForAndHandleHandleVehicleInteractiveClick(*sel, FALSE)) --seats;
+	}
+	if (gTacticalStatus.fAtLeastOneGuyOnMultiSelect)
+	{
+		FOR_EACH_IN_TEAM(s, OUR_TEAM)
+		{
+			if (s == sel || !(s->uiStatusFlags & SOLDIER_MULTI_SELECTED) || !on_foot(*s)) continue;
+			any = true;
+			if (seats > 0 && CheckForAndHandleHandleVehicleInteractiveClick(*s, FALSE)) --seats;
+			else continue;
+			gBoarders.push_back({ s->ubID, s->ubProfile, tgt->bVehicleID, GetJA2Clock(), 10 });
+		}
+	}
+	return any;
 }
 
 

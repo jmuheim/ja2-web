@@ -198,7 +198,9 @@ std::string buildState()
 	}
 	else j += "null";
 	j += ",\"touchTarget\":";
-	if (guiCurrentScreen == GAME_SCREEN && GetTacticalTouchUITarget(mode)) str(j, touchMode(mode)); else j += "null";
+	if (guiCurrentScreen == GAME_SCREEN && GetTacticalTouchUITarget(mode))
+		str(j, mode == TacticalTouchUIMode::ConfirmMove && IsPointerOnEnterableVehicle() ? "vehicle" : touchMode(mode));
+	else j += "null";
 	j += ",\"talking\":";
 	j += guiCurrentScreen != GAME_SCREEN ? "false" : gfInTalkPanel ? "\"panel\"" : DialogueActive() ? "\"quote\"" : "false";
 	j += ",\"subtitles\":";
@@ -659,6 +661,12 @@ extern "C" EMSCRIPTEN_KEEPALIVE int ja2_long_press()
 	if (guiCurrentScreen != GAME_SCREEN) return 0;
 	ArmTouchLongPress();
 	return 1;
+}
+
+// The page's option: Stracciatella's own touch controls, or the page's gestures (Touch_UI.cc).
+extern "C" EMSCRIPTEN_KEEPALIVE void ja2_original_touch(int const on)
+{
+	SetOriginalTouchControls(on != 0);
 }
 
 void ReportWebGameState()

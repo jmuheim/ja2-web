@@ -302,7 +302,49 @@ static bool RefineLogicOnStruct(GridNo, LEVELNODE const&);
 static BOOLEAN RefinePointCollisionOnStruct(INT16 sTestX, INT16 sTestY, INT16 sSrcX, INT16 sSrcY, LEVELNODE const&);
 
 
+static void LogPointOverInteractiveTile(INT16 sGridNo, SGPPoint cursorPosition);
+
+
 void LogMouseOverInteractiveTile(INT16 const sGridNo)
+{
+	LogPointOverInteractiveTile(sGridNo, GetCursorPos());
+}
+
+
+bool PickInteractiveTileForHand(GridNo const near)
+{
+	// An open door is seen edge-on and only a few pixels wide: where nothing is right under the finger, the
+	// spots around it count too, the closer ones first.
+	static INT8 const offset[][2] = { { 0, 0 }, { 0, -8 }, { -8, 0 }, { 8, 0 }, { 0, 8 }, { -7, -7 }, { 7, -7 }, { -7, 7 }, { 7, 7 }, { 0, -14 }, { -14, 0 }, { 14, 0 }, { 0, 14 } };
+	int const REACH = 7;   // tiles: a door stands up to about 70 px above its tile
+
+	UI_MODE const mode = gCurrentUIMode;
+	gCurrentUIMode = HANDCURSOR_MODE;             // RefineLogicOnStruct() asks for it
+	SGPPoint const at = GetCursorPos();
+	for (auto const& o : offset)
+	{
+		SGPPoint p;
+		p.iX = at.iX + o[0];
+		p.iY = at.iY + o[1];
+		BeginCurInteractiveTileCheck();
+		for (int row = -REACH; row <= REACH; ++row)
+		{
+			for (int col = -REACH; col <= REACH; ++col)
+			{
+				int const x = near % WORLD_COLS + col, y = near / WORLD_COLS + row;
+				if (x < 0 || x >= WORLD_COLS || y < 0 || y >= WORLD_ROWS) continue;
+				LogPointOverInteractiveTile(y * WORLD_COLS + x, p);
+			}
+		}
+		EndCurInteractiveTileCheck();
+		if (gfOverIntTile) break;
+	}
+	gCurrentUIMode = mode;
+	return gfOverIntTile;
+}
+
+
+static void LogPointOverInteractiveTile(INT16 const sGridNo, SGPPoint const cursorPosition)
 {
 	// OK, for now, don't allow any interactive tiles on higher interface level!
 	if (gsInterfaceLevel > 0) return;
@@ -315,9 +357,6 @@ void LogMouseOverInteractiveTile(INT16 const sGridNo)
 	INT16 sXMapPos;
 	INT16 sYMapPos;
 	ConvertGridNoToCellXY(sGridNo, &sXMapPos, &sYMapPos);
-
-	// Set mouse stuff
-	auto const cursorPosition{ GetCursorPos() };
 
 	for (LEVELNODE const* n = gpWorldLevelData[sGridNo].pStructHead; n; n = n->pNext)
 	{

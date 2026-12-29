@@ -20,6 +20,9 @@ void HandleStructChangeFromGridNo(SOLDIERTYPE*, GridNo);
 void BeginCurInteractiveTileCheck(void);
 void EndCurInteractiveTileCheck(void);
 void LogMouseOverInteractiveTile( INT16 sGridNo );
+// What the hand cursor would find at the pointer (near), also open doors, which no other cursor takes. Makes
+// it the current interactive tile. For a finger (Handle_UI.cc UseHandAtPointer).
+bool PickInteractiveTileForHand(GridNo near);
 BOOLEAN ShouldCheckForMouseDetections(void);
 
 void CycleIntTileFindStack( UINT16 usMapPos );
