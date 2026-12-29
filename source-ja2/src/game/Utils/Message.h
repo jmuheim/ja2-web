@@ -6,6 +6,8 @@
 
 #include <string_theory/string>
 
+#include <vector>
+
 
 extern UINT8 gubCurrentMapMessageString;
 
@@ -59,5 +61,12 @@ void DisableScrollMessages( void );
 void EnableScrollMessages( void );
 
 extern UINT8 gubStartOfMapScreenMessageList;
+
+#ifdef __EMSCRIPTEN__
+// Draw the tactical messages lift px higher than usual, those on the screen included.
+void SetTacticalMessageLift(INT16 lift);
+// The lines of tactical messages on the screen now, oldest first; none while an NPC talks.
+std::vector<ST::string> GetTacticalMessages();
+#endif
 
 #endif

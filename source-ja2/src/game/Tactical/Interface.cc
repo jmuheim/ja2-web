@@ -239,6 +239,11 @@ void InitializeTacticalInterface()
 }
 
 
+#ifdef __EMSCRIPTEN__
+// ja2_view_cut (WebState.cc): rows the tactical view ends above the team panel.
+INT16 gsWebViewCut = 0;
+#endif
+
 void InitializeCurrentPanel()
 {
 	MoveRadarScreen( );
@@ -256,6 +261,9 @@ void InitializeCurrentPanel()
 
 		case TEAM_PANEL:
 			gsVIEWPORT_WINDOW_END_Y = INTERFACE_START_Y;
+#ifdef __EMSCRIPTEN__
+			gsVIEWPORT_WINDOW_END_Y -= gsWebViewCut;
+#endif
 			// Render full
 			SetRenderFlags(RENDER_FLAG_FULL);
 			InitializeTEAMPanel();

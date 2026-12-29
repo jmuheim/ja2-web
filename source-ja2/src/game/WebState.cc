@@ -8,6 +8,7 @@
 //   battle    turn-based combat (INCOMBAT); ourTurn: the player's team is to move
 //   enemies   enemies are in the loaded sector (tactical status)
 //   uiMode    the tactical UI mode (Handle_UI.h UI_MODE)
+//   panel     which bottom panel the engine draws: "team" (the squad) or "sm" (one merc's inventory)
 //   lock      what holds the interface behind the clock cursor: "turn" the player's own order that is still
 //             being carried out (Handle_UI.cc SetUIBusy), "ui" the other side's turn, an explosion, a talk,
 //             ...; else null. Not the same as uiMode, which can be another one while the lock is on.
@@ -21,8 +22,9 @@
 //   minute    the game clock (GetWorldTotalMin)
 //   canSave   a quick save is possible now (ja2_quick_save); canLoad: a quick load (ja2_quick_load)
 //   mercs     the player's mercs in the loaded sector: profile id, name, selected, in the multi-
-//             selection, action points, and on the tactical screen where they stand, in framebuffer px (null when
-//             off screen)
+//             selection, action points, and on the tactical screen where they stand, in framebuffer
+//             px (null when off screen)
+//   messages  the lines of tactical messages on the screen now, oldest first
 //   itemMarks while ja2_mark_items is on, on the tactical screen: the items not seen yet and the
 //             traps, one per tile, in framebuffer px, with their kind (trap, hidden, buried, box,
 //             unseen); else null
@@ -42,13 +44,20 @@
 #include "Items.h"
 #include "ItemModel.h"
 #include "Interface.h"
+#include "Interface_Control.h"
+#include "Interface_Panels.h"
+#include "Soldier_Macros.h"
+#include "Faces.h"
+#include "HImage.h"
 #include "Isometric_Utils.h"
 #include "Laptop.h"
 #include "Map_Information.h"
 #include "Map_Screen_Interface.h"
 #include "Map_Screen_Interface_Bottom.h"
 #include "Map_Screen_Interface_Map.h"
+#include "Local.h"
 #include "MercProfile.h"
+#include "Message.h"
 #include "MainMenuScreen.h"
 #include "Options_Screen.h"
 #include "Overhead_Map.h"
@@ -73,11 +82,14 @@
 #include "World_Items.h"
 #include "Touch_UI.h"
 #include "UILayout.h"
+#include "VObject.h"
+#include "VSurface.h"
 
 #include <emscripten.h>
 #include <algorithm>
 #include <map>
 #include <string>
+#include <vector>
 
 extern ScreenID guiCurrentScreen;
 
@@ -100,15 +112,64 @@ bool canQuickLoad()
 	return false;
 }
 
-enum class Pending { None, Save, Load };
+enum class Pending { None, Save, Load, Select };
 Pending gPending = Pending::None;
 bool gMarkItems = false;
+int gSelectProfile = -1;      // Pending::Select: whom (profile id), -1 for nobody new
+bool gSelectOnly = false;     // Pending::Select: first drop everyone else from the multi-selection
+int gPanelWant = -1;          // ja2_panel: -1 nothing, 0 the team panel, 1 the single-merc panel
+
+// Switch the bottom panel at the end of the frame, with the guards of the portrait's right click
+// (Interface_Panels.cc MercFacePanelCallbackSecondary): never for the dead, an EPC or somebody in a
+// vehicle, and not while a talk panel or the assignment menu is up, whose panels are their own.
+void runPanel()
+{
+	int const want = gPanelWant;
+	gPanelWant = -1;
+	if (guiCurrentScreen != GAME_SCREEN || gfInTalkPanel || fShowAssignmentMenu) return;
+	if (want == 1 && gsCurInterfacePanel != SM_PANEL)
+	{
+		SOLDIERTYPE* const sel = GetSelectedMan();
+		if (sel && !(sel->uiStatusFlags & SOLDIER_DEAD) && !AM_AN_EPC(sel) &&
+				!(sel->uiStatusFlags & (SOLDIER_DRIVER | SOLDIER_PASSENGER)))
+			SetNewPanel(sel);
+	}
+	else if (want == 0 && gsCurInterfacePanel != TEAM_PANEL) SetNewPanel(0);
+}
 
 void runPending()
 {
 	Pending const p = gPending;
 	gPending = Pending::None;
-	if (p == Pending::Save && canQuickSave())
+	if (p == Pending::Select)
+	{
+		if (guiCurrentScreen != GAME_SCREEN) return;
+		if (gSelectOnly) ResetMultiSelection();
+		if (gSelectProfile >= 0)
+		{
+			FOR_EACH_IN_TEAM(s, OUR_TEAM)
+			{
+				if (s->ubProfile != gSelectProfile || !s->bInSector || s->sSector != gWorldSector) continue;
+				// HandleLocateSelectMerc ends the multi-selection (so does the portrait click it
+				// stands for). A tap on an avatar chip only hands the lead to another merc of the
+				// group, so it is put back.
+				std::vector<SOLDIERTYPE*> multi;
+				if (!gSelectOnly)
+				{
+					FOR_EACH_IN_TEAM(m, OUR_TEAM)
+						if (m->bInSector && (m->uiStatusFlags & SOLDIER_MULTI_SELECTED)) multi.push_back(m);
+				}
+				HandleLocateSelectMerc(s, false);
+				if (!multi.empty())
+				{
+					for (SOLDIERTYPE* const m : multi) m->uiStatusFlags |= SOLDIER_MULTI_SELECTED;
+					gTacticalStatus.fAtLeastOneGuyOnMultiSelect = TRUE;
+				}
+				break;
+			}
+		}
+	}
+	else if (p == Pending::Save && canQuickSave())
 	{
 		guiPreviousOptionScreen = guiCurrentScreen;
 		DoQuickSave();
@@ -180,6 +241,10 @@ std::string buildState()
 	j += gTacticalStatus.fEnemyInSector ? "true" : "false";
 	j += ",\"uiMode\":";
 	num(j, gCurrentUIMode);
+	// Which bottom panel the engine draws: the whole team, or one merc with his inventory. The page
+	// switches them with ja2_panel.
+	j += ",\"panel\":";
+	j += gsCurInterfacePanel == SM_PANEL ? "\"sm\"" : "\"team\"";
 	j += ",\"lock\":";
 	j += gfUserTurnRegionActive ? "\"turn\"" : gfDisableRegionActive ? "\"ui\"" : "null";
 
@@ -253,6 +318,19 @@ std::string buildState()
 			}
 			else j += "null";
 			j += '}';
+		}
+	}
+	j += ']';
+
+	j += ",\"messages\":[";
+	if (guiCurrentScreen == GAME_SCREEN)
+	{
+		first = true;
+		for (ST::string const& line : GetTacticalMessages())
+		{
+			if (!first) j += ',';
+			first = false;
+			str(j, line.c_str());
 		}
 	}
 	j += ']';
@@ -669,8 +747,84 @@ extern "C" EMSCRIPTEN_KEEPALIVE void ja2_original_touch(int const on)
 	SetOriginalTouchControls(on != 0);
 }
 
+// The page's panel strip covers the bottom of the tactical view: the tactical messages ("not enough
+// action points") draw px higher than usual, so they stay readable above it. 0 puts them back.
+extern "C" EMSCRIPTEN_KEEPALIVE void ja2_messages_up(int const px)
+{
+	SetTacticalMessageLift((INT16)std::clamp(px, 0, 400));
+}
+
+// The tactical view ends px rows above the team panel. The single-merc panel is 20 px taller, so with
+// 20 the view ends at the same row under both, and the page can show it without a black gap beside the
+// taller one. Takes effect when a panel comes up next.
+extern INT16 gsWebViewCut;   // Interface.cc
+extern "C" EMSCRIPTEN_KEEPALIVE void ja2_view_cut(int const px)
+{
+	gsWebViewCut = (INT16)std::clamp(px, 0, 100);
+}
+
+// A merc's portrait for the page's avatar chips, 48x43 RGBA in window.__ja2Face. Taken from his face
+// itself: the panel shows it only while his panel is up, and dark while the screen fades in. Returns 0
+// without one.
+extern "C" EMSCRIPTEN_KEEPALIVE int ja2_face(int const profile)
+{
+	constexpr int W = 48, H = 43;
+	FOR_EACH_IN_TEAM(s, OUR_TEAM)
+	{
+		if (s->ubProfile != profile || !s->face || !s->face->uiVideoObject) continue;
+		SGPVSurface surface(W, H, PIXEL_DEPTH);
+		surface.Fill(0);
+		// RenderAutoFace sets the shade anew each time it draws, so this does not stay.
+		s->face->uiVideoObject->CurrentShade(FLASH_PORTRAIT_NOSHADE);
+		BltVideoObject(&surface, s->face->uiVideoObject, 0, 0, 0);
+
+		std::vector<UINT8> rgba(W * H * 4);
+		{
+			SGPVSurface::Lock l(&surface);
+			UINT16 const* const px = l.Buffer<UINT16>();
+			UINT32 const pitch = l.Pitch() / sizeof(UINT16);
+			for (int i = 0; i < W * H; ++i)
+			{
+				UINT32 const c = GetRGBColor(px[i / W * pitch + i % W]);
+				rgba[i * 4]     = SGPGetRValue(c);
+				rgba[i * 4 + 1] = SGPGetGValue(c);
+				rgba[i * 4 + 2] = SGPGetBValue(c);
+				rgba[i * 4 + 3] = 255;
+			}
+		}
+		EM_ASM({ window.__ja2Face = new Uint8ClampedArray(HEAPU8.slice($0, $0 + $1)); }, rgba.data(), (int)rgba.size());
+		return 1;
+	}
+	return 0;
+}
+
+// The bottom panel the page wants: 1 the single-merc panel (his inventory), 0 the team panel - the
+// page keeps the selected merc's inventory in view (controls.js panelCtl). Runs at the end of the
+// frame (runPanel), with the guards of the portrait's right click. Returns 1 on the tactical screen.
+extern "C" EMSCRIPTEN_KEEPALIVE int ja2_panel(int const single)
+{
+	if (guiCurrentScreen != GAME_SCREEN) return 0;
+	gPanelWant = single ? 1 : 0;
+	return 1;
+}
+
+// Select a merc as a tap on his team panel portrait would (HandleLocateSelectMerc: locate him, or
+// continue his move), for the page's avatar chips, whose portraits are drawn only while the other
+// panel is up. only != 0 first drops everyone else from the multi-selection ("keep only the active
+// merc"); profile -1 does only that. Runs at the end of the frame (runPending), like the quick save.
+// Returns 1 on the tactical screen.
+extern "C" EMSCRIPTEN_KEEPALIVE int ja2_select(int const profile, int const only)
+{
+	if (guiCurrentScreen != GAME_SCREEN) return 0;
+	gSelectProfile = profile;
+	gSelectOnly = only != 0;
+	gPending = Pending::Select;
+	return 1;
+}
+
 void ReportWebGameState()
 {
+	if (gPanelWant >= 0) runPanel();
 	if (gPending != Pending::None) runPending();
 	static std::string last;
 	std::string state = buildState();

@@ -39,7 +39,14 @@ struct ScrollStringSt
 
 #define MAX_LINE_COUNT 6
 #define X_START 2
+#ifdef __EMSCRIPTEN__
+// The page draws its own panel strip over the bottom of the tactical view; it lifts the tactical
+// messages above that strip with ja2_messages_up (WebState.cc).
+static INT16 gsWebMessageLift = 0;
+#define Y_START (SCREEN_HEIGHT - 150 - gsWebMessageLift)
+#else
 #define Y_START (SCREEN_HEIGHT - 150)
+#endif
 #define MAX_AGE 10000
 #define LINE_WIDTH 320
 #define MAP_LINE_WIDTH 300
@@ -121,6 +128,34 @@ void ClearDisplayedListOfTacticalStrings(void)
 		}
 	}
 }
+
+
+#ifdef __EMSCRIPTEN__
+void SetTacticalMessageLift(INT16 const lift)
+{
+	INT16 const up = lift - gsWebMessageLift;
+	if (up == 0) return;
+	gsWebMessageLift = lift;
+	// ScrollString() places the lines only when a new one arrives.
+	for (ScrollStringSt const* const s : gpDisplayList)
+	{
+		if (s == NULL || s->video_overlay == NULL) continue;
+		SetVideoOverlayPos(s->video_overlay, s->video_overlay->sX, s->video_overlay->sY - up);
+	}
+}
+
+
+std::vector<ST::string> GetTacticalMessages()
+{
+	std::vector<ST::string> lines;
+	if (fScrollMessagesHidden) return lines;
+	for (INT32 i = MAX_LINE_COUNT - 1; i >= 0; --i)
+	{
+		if (gpDisplayList[i] != NULL) lines.push_back(gpDisplayList[i]->pString);
+	}
+	return lines;
+}
+#endif
 
 
 static INT32 GetMessageQueueSize(void);
