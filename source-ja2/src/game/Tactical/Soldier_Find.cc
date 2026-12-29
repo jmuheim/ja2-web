@@ -14,6 +14,8 @@
 #include "Soldier_Find.h"
 #include "Vehicles.h"
 #include "GameSettings.h"
+#include "Input.h"
+#include "Touch_UI.h"
 #include "UI_Cursors.h"
 #include "UILayout.h"
 
@@ -141,7 +143,11 @@ SOLDIERTYPE* FindSoldier(GridNo const gridno, UINT32 flags)
 			bool in_screen_rect = IsPointInScreenRect(screen_x, screen_y, soldier_rect);
 
 			// ATE: If we are an enemy
-			if (!gGameSettings.fOptions[TOPTION_SMART_CURSOR] && IsOnOurTeam(s))
+			// A finger goes for the figure, not for the tile below it: with it our mercs are found like
+			// everybody else. Not the selected one, whose body would hide the tiles right behind him from a
+			// tap; a long press means him anywhere.
+			bool const by_finger = gfIsUsingTouch && (&s != GetSelectedMan() || IsTouchLongPressArmed());
+			if (!gGameSettings.fOptions[TOPTION_SMART_CURSOR] && IsOnOurTeam(s) && !by_finger)
 			{
 				// ATE: NOT if we are in action or comfirm action mode
 				if ((gCurrentUIMode != ACTION_MODE && gCurrentUIMode != CONFIRM_ACTION_MODE) || gUIActionModeChangeDueToMouseOver)

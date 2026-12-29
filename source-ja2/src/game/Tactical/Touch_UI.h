@@ -29,6 +29,7 @@ void MarkTacticalTouchUIDirty();
 // viewport is a long press. HandleTouchLongPressUp() runs at that up and returns true when the long
 // press took it instead of the tap.
 void ArmTouchLongPress();
+bool IsTouchLongPressArmed();                      // between the arming and that up
 bool HandleTouchLongPressUp();
 
 // A second tap on the tile of the first one: Do (not for a shot, which has its menu). The down is asked first; if it is

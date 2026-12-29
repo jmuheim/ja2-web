@@ -344,6 +344,10 @@ void ArmTouchLongPress() {
 	gLongPressTime = GetJA2Clock();
 }
 
+bool IsTouchLongPressArmed() {
+	return gLongPress == LongPress::Armed && GetJA2Clock() - gLongPressTime <= LONG_PRESS_TIMEOUT;
+}
+
 bool HandleTouchLongPressUp() {
 	if (gLongPress != LongPress::Armed) return false;
 	gLongPress = LongPress::None;
@@ -361,11 +365,22 @@ bool HandleTouchLongPressUp() {
 	SOLDIERTYPE* const tgt = gUIFullTarget;
 	bool const ours = gpItemPointer == NULL && tgt != NULL && guiUIFullTargetFlags & OWNED_MERC &&
 		guiUIFullTargetFlags & VISIBLE_MERC && !(guiUIFullTargetFlags & DEAD_MERC);
+	bool const kit = GCM->getItem(sel->inv[HANDPOS].usItem)->getItemClass() == IC_MEDKIT;
+	if (ours && !(tgt->uiStatusFlags & SOLDIER_VEHICLE) && tgt->sGridNo != guiCurrentCursorGridNo &&
+			!(kit && (tgt != sel || (sel->bBleeding > 0 && sel->bMedical > 0)))) {
+		// Only his figure is under the finger, on the picture of another tile: a door, a container or items
+		// there, or a spot for the tool in hand, come before his menu.
+		SoldierFindFlags const flags = guiUIFullTargetFlags;
+		gUIFullTarget        = NULL;
+		guiUIFullTargetFlags = NO_MERC;
+		if (UseToolInHand(sel, NULL) || UseHandAtPointer()) return true;
+		gUIFullTarget        = tgt;
+		guiUIFullTargetFlags = flags;
+	}
 	if (ours && tgt == sel) {
 		// A medic who bleeds and holds a first aid kit bandages himself (user, 2026-12-20); else the movement
 		// menu. The checks of a click in action mode say why not (no APs ...).
-		if (sel->bBleeding > 0 && sel->bMedical > 0 &&
-				GCM->getItem(sel->inv[HANDPOS].usItem)->getItemClass() == IC_MEDKIT) {
+		if (sel->bBleeding > 0 && sel->bMedical > 0 && kit) {
 			if (UIMouseOnValidAttackLocation(sel) && SelectedMercCanAffordAttack()) {
 				sel->sStartGridNo       = guiCurrentCursorGridNo;
 				guiPendingOverrideEvent = CA_MERC_SHOOT;
@@ -381,7 +396,7 @@ bool HandleTouchLongPressUp() {
 		return true;
 	}
 	if (ours && !(tgt->uiStatusFlags & SOLDIER_VEHICLE)) {
-		if (GCM->getItem(sel->inv[HANDPOS].usItem)->getItemClass() == IC_MEDKIT) {
+		if (kit) {
 			// As a click in action mode: the checks say why not (no medical skill, no wound, no APs).
 			if (UIMouseOnValidAttackLocation(sel) && SelectedMercCanAffordAttack()) {
 				sel->sStartGridNo       = guiCurrentCursorGridNo;
