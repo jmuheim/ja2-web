@@ -10,11 +10,12 @@
 //                          interrupted download resumes at the first missing part. ?from=N starts
 //                          the stream at byte N, for a page whose download broke.
 //  • the page's files      index.html, the page/ files and guide.js it loads, controls.js and
-//                          data-worker.js: one set, always of one version. Opening index.html asks
+//                          the two workers: one set, always of one version. Opening index.html asks
 //                          the server for all of them; a set replaces the last one only when every
 //                          file is there, otherwise the last complete one starts. See "The page's
 //                          files" below. ?live on a file asks the server directly (?dev, tests).
-//  • everything else       network-first with a short timeout, cache as fallback (settings, guide.json).
+//  • everything else       network-first with a short timeout, cache as fallback (settings, guide.json,
+//                          data-manifests.json).
 //
 // Responses are re-wrapped without Content-Encoding/-Length (server.py serves .gz siblings), and
 // keep COOP/COEP/CORP so a page served from the cache is still crossOriginIsolated (threads).
@@ -26,8 +27,8 @@ const ROOT = self.registration.scope;
 const INDEX = new URL('index.html', ROOT).href;
 const LAUNCHER = new URL('launcher.html', ROOT).href;
 const SETS = new URL('page-sets', ROOT).href;           // the one cache entry with the sets
-const SET_EXTRA = ['controls.js', 'data-worker.js'];    // in the set, but not in a tag of index.html
-const OTHER_FILES = ['settings.html', 'manifest.webmanifest', 'guide.json'];
+const SET_EXTRA = ['controls.js', 'data-worker.js', 'import-worker.js'];    // in the set, but not in a tag of index.html
+const OTHER_FILES = ['settings.html', 'manifest.webmanifest', 'guide.json', 'data-manifests.json'];
 const ENGINE_FILES = ['ja2.js', 'ja2.wasm', 'ja2.data'];
 const DATA_JS = new URL('ja2-gamedata.js', self.registration.scope).href;
 const DATA_BIN = new URL('ja2-gamedata.data', self.registration.scope).href;

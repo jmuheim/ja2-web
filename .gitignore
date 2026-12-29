@@ -106,3 +106,9 @@ tests/out/
 # Headless Chrome for the tests: npm packages and the browser (see decisions/)
 tests/node_modules/
 tests/.browsers/
+
+# The public site as deploy/uberspace/deploy.sh builds it
+deploy/uberspace/site/
+
+# The address for the upload to Uberspace (see decisions/)
+deploy/uberspace/target

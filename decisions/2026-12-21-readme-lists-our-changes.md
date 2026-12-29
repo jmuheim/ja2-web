@@ -1,6 +1,6 @@
 # A README.md that lists our changes
 
-- **Status:** implemented
+- **Status:** superseded on 2026-12-29 by [A start page and a README of our own](2026-12-29-start-page-and-readme-of-our-own.md): the list is in `CHANGES.md` now
 - **Date:** 2026-12-21
 
 ## Request

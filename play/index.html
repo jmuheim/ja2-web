@@ -7,20 +7,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="JA2">
-<meta name="description" content="Play Jagged Alliance 2 in your browser - the JA2 Stracciatella engine compiled to WebAssembly. Bring your own JA2 Gold data; nothing is uploaded. Desktop Chrome/Chromium.">
-<link rel="canonical" href="https://ja2.virtastic.app/">
+<meta name="description" content="Jagged Alliance 2 in the browser of an iPad or iPhone: touch controls, a walkthrough built in, and it plays offline. Bring your own copy of the game.">
+<link rel="canonical" href="https://ja2.josh.ch/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="ja2-web">
-<meta property="og:title" content="Jagged Alliance 2 in your browser">
-<meta property="og:description" content="The JA2 Stracciatella engine compiled to WebAssembly. Play at ja2.virtastic.app - bring your own game data, nothing uploaded.">
-<meta property="og:url" content="https://ja2.virtastic.app/">
-<meta property="og:image" content="https://ja2.virtastic.app/og.png">
+<meta property="og:title" content="Jagged Alliance 2 for iPad and iPhone">
+<meta property="og:description" content="Touch controls, a walkthrough built in, and it plays offline. Bring your own copy of the game.">
+<meta property="og:url" content="https://ja2.josh.ch/">
+<meta property="og:image" content="https://ja2.josh.ch/shots/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Jagged Alliance 2 in your browser">
-<meta name="twitter:description" content="The JA2 Stracciatella engine compiled to WebAssembly. Play at ja2.virtastic.app.">
-<meta name="twitter:image" content="https://ja2.virtastic.app/og.png">
+<!-- server.py keeps a copy of the savegames (page/saves.js). The public site keeps nothing: deploy/uberspace/deploy.sh takes this line out. -->
+<meta name="ja2-saves-backup" content="server.py">
 <title>Jagged Alliance 2</title><script>/* Lock the tab title: the engine calls SDL_SetWindowTitle (document.title=...) on boot; shadow the property so those writes are ignored and the tab always reads Jagged Alliance 2. */(function(){var LOCK="Jagged Alliance 2";try{Object.defineProperty(document,"title",{configurable:true,get:function(){return LOCK},set:function(){}});}catch(e){}try{var t=document.getElementsByTagName("title")[0];if(t)t.textContent=LOCK;}catch(e){}})();</script>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -181,6 +179,7 @@ document.addEventListener('DOMContentLoaded', function(){ if (__ja2Missing.lengt
 <script src="page/hosts.js"></script>
 <script src="page/resolution.js"></script>
 <script src="page/own-data.js"></script>
+<script src="page/own-zip.js"></script>
 <script src="page/cloud.js"></script>
 <script src="page/saves.js"></script>
 <script src="page/options.js"></script>

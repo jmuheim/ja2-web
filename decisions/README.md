@@ -25,11 +25,13 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-13 | [Keep game data and savegames out of git](2026-12-13-git-history-without-game-data.md) | implemented |
 | 2026-12-20 | [Rename the working branch to `touch-devices-and-walkthrough`](2026-12-20-branch-touch-devices-and-walkthrough.md) | implemented |
 | 2026-12-14 | [Knowledge lives in the repository](2026-12-14-knowledge-in-repository.md) | active |
-| 2026-12-21 | [A README.md that lists our changes](2026-12-21-readme-lists-our-changes.md) | implemented |
+| 2026-12-21 | [A README.md that lists our changes](2026-12-21-readme-lists-our-changes.md) | superseded, the list is in `CHANGES.md` |
+| 2026-12-29 | [The public website: ja2.josh.ch on Uberspace](2026-12-29-public-website-on-uberspace.md) | online since 2026-12-29 |
+| 2026-12-29 | [A start page and a README of our own](2026-12-29-start-page-and-readme-of-our-own.md) | implemented, tests pass, not yet looked at on the iPad |
 | 2026-12-29 | [The page's scripts and styles in files by topic, not in index.html](2026-12-29-page-in-files-by-topic.md) | implemented and tested, iPad test pending |
 | 2026-12-29 | [The page's files start as one set of one version](2026-12-29-page-files-as-one-set.md) | implemented, tests pass, iPad and iPhone test pending |
-| 2026-12-14 | [Turn the work into a public fork of ja2-web](2026-12-14-public-fork-of-ja2-web.md) | converted, not published yet |
-| 2026-12-14 | [Test the current version thoroughly first](2026-12-14-test-current-version-first.md) | active |
+| 2026-12-14 | [Turn the work into a public fork of ja2-web](2026-12-14-public-fork-of-ja2-web.md) | implemented, published 2026-12-29 as [jmuheim/ja2-web](https://github.com/jmuheim/ja2-web) |
+| 2026-12-14 | [Test the current version thoroughly first](2026-12-14-test-current-version-first.md) | active for Wildfire; the public fork is published |
 | 2026-12-14 | [Remove the unused video `ja2-mov.mp4`](2026-12-14-remove-unused-video.md) | implemented |
 
 ## Game data, offline play and memory
@@ -48,7 +50,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-15 | [Read archives on demand instead of keeping them in memory](2026-12-15-read-archives-on-demand.md) | implemented for speech, works on the iPad |
 | 2026-12-20 | [Read all big archives on demand, not only speech](2026-12-20-read-all-big-archives-on-demand.md) | works on the iPad (395 MB less memory) |
 | 2026-12-20 | [The page makes the engine's memory, with a 1 GB maximum instead of 4 GB](2026-12-20-engine-memory-maximum.md) | implemented, iPad test pending |
-| 2026-12-16 | [Import the player's own game ZIP in the browser, without MP3 conversion](2026-12-16-import-own-game-zip-in-browser.md) | planned as a long-term goal, on hold |
+| 2026-12-16 | [Import the player's own game ZIP in the browser, without MP3 conversion](2026-12-16-import-own-game-zip-in-browser.md) | implemented on 2026-12-29, tests pass; original installation and iPad test pending |
 | 2026-12-13 | [Show a version and status line on the loading screen](2026-12-13-loading-screen-version-line.md) | implemented |
 
 ## Savegames
@@ -56,7 +58,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | Date | Decision | Status |
 |---|---|---|
 | 2026-12-13 | [Back up savegames to the Mac](2026-12-13-savegame-backup-to-mac.md) | implemented |
-| 2026-12-13 | [Savegame export and import on the main menu](2026-12-13-savegame-export-import.md) | implemented |
+| 2026-12-13 | [Savegame export and import on the main menu](2026-12-13-savegame-export-import.md) | implemented; asks before it replaces a savegame since 2026-12-29 |
 | 2026-12-20 | [Reopen the savegame database when a flush fails](2026-12-20-reopen-savegame-database.md) | implemented, iPad test pending |
 | 2026-12-29 | [Savegames on several devices: quick saves per device, conflicts kept twice](2026-12-29-savegames-on-several-devices.md) | implemented (patch 0026), iPad and iPhone test pending |
 | 2026-12-29 | [Incomplete savegames are refused, and not stored in the backup](2026-12-29-incomplete-savegames.md) | implemented (patch 0032), tests pass |
@@ -67,6 +69,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 |---|---|---|
 | 2026-12-13 | [Enlarge the game with `?scale`](2026-12-13-scale-parameter.md) | implemented |
 | 2026-12-14 | [Set the scale on the options screen](2026-12-14-scale-setting-on-options-screen.md) | implemented |
+| 2026-12-29 | [Full screen on the iPad, as a switch](2026-12-29-full-screen-on-the-ipad.md) | implemented, iPad test pending |
 | 2026-12-20 | [A Play button after loading, and no restart on quit](2026-12-20-play-button-and-no-restart-on-quit.md) | implemented, iPad test pending |
 | 2026-12-20 | [Resume the audio after an app switch, on touches too](2026-12-20-resume-audio-after-app-switch.md) | implemented, iPad test pending |
 | 2026-12-20 | [The music volume starts at 0](2026-12-20-music-volume-starts-at-zero.md) | implemented in patch 0014, tests not run yet, iPad test pending |
@@ -103,7 +106,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-19 | [The engine reports the game state to the page](2026-12-19-game-state-to-javascript.md) | implemented |
 | 2026-12-19 | [Quick save and quick load hooks in the engine](2026-12-19-quick-save-and-load-hooks.md) | implemented |
 | 2026-12-20 | [Quick save and quick load buttons](2026-12-20-quick-save-buttons.md) | implemented, iPad test pending |
-| 2026-12-19 | [Two small engine fixes: militia at mines, multi-selection in pan mode](2026-12-19-small-engine-fixes.md) | implemented |
+| 2026-12-19 | [Small engine fixes: militia at mines, multi-selection in pan mode, the splash](2026-12-19-small-engine-fixes.md) | implemented |
 | 2026-12-14 | [A JA2 icon for the browser tab and the home screen](2026-12-14-ja2-icon.md) | implemented, iPad test pending |
 | 2026-12-15 | [Side panel on wide screens: the merc panel beside the battlefield](2026-12-15-side-panel-on-wide-screens.md) | implemented |
 | 2026-12-15 | [Play the sound when the iPhone is set to silent](2026-12-15-sound-in-silent-mode.md) | implemented |

@@ -1,0 +1,2 @@
+# In e/: a folder there is one build of the engine and never changes, so browsers keep it (not a missing one).
+Header set Cache-Control "public, max-age=31536000, immutable" "expr=%{REQUEST_STATUS} == 200"

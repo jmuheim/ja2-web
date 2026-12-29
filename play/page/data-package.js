@@ -5,7 +5,10 @@
 //    upload wizard runs first if it is empty). Also NO bundled package: asking for
 //    one here 404s on an upload-only deployment and bounces to the chooser, which
 //    is exactly what used to make the Cloud Locker look like it did nothing.
-//  • default - load the bundled data package (see loadDataPackage below).
+//  • default - the player's own game, imported from a ZIP into this browser's storage (own-zip.js,
+//    import-worker.js), or the bundled data package (see loadDataPackage below). The package comes
+//    first when the server has one, unless the player chose the own game. With neither, the page asks
+//    for the ZIP.
 (function(){
   function load(src, cb, errCb){ var s=document.createElement('script'); s.src=src; if(cb) s.onload=cb; if(errCb) s.onerror=errCb; document.body.appendChild(s); }
   var s = location.search;
@@ -20,16 +23,37 @@
   if (/[?&]src=(local|cloud)\b/.test(s)){ if (!__ja2Missing.length) loadEngine(); }   // mounted in preRun
   else withOfflineCache(function(){
     if (__ja2Missing.length) return;
-    if (window.__ja2NewerIncomplete) askOlder(startPackage); else startPackage();
+    if (window.__ja2NewerIncomplete) askOlder(startGame); else startGame();
   });
-  function startPackage(){
-    loadDataPackage(function(){
-      // Production is upload-only: no bundled data package is deployed, so any
-      // non-src=local entry can't boot. Send the visitor to the chooser instead
-      // of hanging forever on the loading screen.
-      var el = document.getElementById('ld-status');
-      if (el) el.textContent = 'No bundled game data here - taking you to the chooser…';
-      setTimeout(function(){ location.href = 'launcher.html'; }, 1800);
+  function startGame(){
+    ownZip.found.then(function(own){
+      if (ownZip.asked() || !own && ownZip.wanted()) return askZip(own);
+      if (own && ownZip.wanted()) return startOwn(own);
+      loadDataPackage(own);
+    });
+  }
+  function askZip(own){ ownZip.choose({ own: own, play: startOwn, package: function(){ loadDataPackage(null); } }); }
+  // The game from the player's own ZIP: small.bin goes into memory like the package, the archives are
+  // read on demand. Asks the server for nothing.
+  function startOwn(own){
+    ownZip.running = own;
+    var files = own.files.map(function(f){
+      return { filename: '/game/gamedata/data/' + f.path, start: f.start, end: f.end, onDemand: f.onDemand };
+    });
+    startWith(files, own.resversion, function(){
+      return lazyArchives.prepareOwn(files.filter(function(f){ return f.onDemand; }), own.dir)
+        .then(function(){ return ownZip.small(own); })
+        .then(function(b){ return { buf: new Uint8Array(b), layout: { at: function(p){ return p; } } }; });
+    }).catch(function(e){
+      console.error('own game failed', e);
+      boot.end();
+      if (e.taken) return dataError('The game is open in another window', 'Close it there, then tap here to reload.', true);
+      dataError('The imported game could not be read', String(e && e.message || e) + '. Your savegames are not affected.');
+      showPlayButton('Try again', function(){ location.reload(); });
+      var zip = document.getElementById('ld-older');
+      zip.textContent = 'Choose the ZIP again';
+      zip.hidden = false;
+      zip.onclick = function(){ ownZip.askNext(true); location.reload(); };
     });
   }
   // sw.js has a newer version whose engine did not arrive, the server does not answer, and this page is
@@ -39,8 +63,8 @@
     function wait(t){ older.hidden = true; statusEl.classList.add('indet'); ldStatusEl.textContent = t; subEl.textContent = ''; }
     statusEl.classList.remove('indet');
     ldStatusEl.textContent = 'The new version is not complete';
-    subEl.textContent = 'Its engine is missing here, and the Mac does not answer.';
-    showPlayButton('Try again', function(){ wait('Asking the Mac again…'); location.reload(); });
+    subEl.textContent = 'Its engine is missing here, and the server does not answer.';
+    showPlayButton('Try again', function(){ wait('Asking the server again…'); location.reload(); });
     older.hidden = false;
     older.onclick = function(){ document.getElementById('ld-play').hidden = true; wait('Starting the cached version…'); go(); };
   }
@@ -50,41 +74,30 @@
   // current) and take only its file list, stream the .data into one buffer, and create the files in
   // MEMFS as slices of it, without copying. The archives that lazyArchives reads on demand stay out
   // of the buffer. The engine loads meanwhile; a run dependency holds main() until the files are there.
-  function loadDataPackage(missing){
-    // null: the Mac has no package. false: it is unreachable, also when a gateway answers for it with
+  function loadDataPackage(own){
+    // null: the server has no package. false: it is unreachable, also when a gateway answers for it with
     // a 5xx (tailscale serve without server.py), and the package is not cached.
     fetch('ja2-gamedata.js').then(function(r){ return r.ok ? r.text() : r.status >= 500 ? false : null; }, function(){ return false; }).then(function(js){
-      // Offline the chooser is this page again, so going there would loop.
-      if (js === false) return dataError('The game data is not on this device yet',
-                                         'Connect to the Mac and start the game once. After that it also starts offline.');
-      var pkg = packageFiles(js);
-      if (!pkg) return missing();
-      window.__ja2PackageResversion = packageResversion(pkg.files);   // read in preRun for ja2.json
-      var ready = false, held = false, layout;
-      boot.start();
-      boot.wait('data', 'game data');
-      Module.preRun.push(function(){
-        if (!ready){ held = true; addRunDependency('ja2-gamedata-read'); boot.wait('data', 'game data', true); }
-      });
-      loadEngine();
-      // Every start copies the package into memory, also from the cache, so the bar always counts to
-      // the full size. Say where it comes from: reading it from the device takes seconds.
-      cachedVersion().then(function(ver){
-        return lazyArchives.prepare(pkg.files, ver).then(function(mode){
-          layout = packageLayout(pkg.size, mode === 'lazy' ? lazyArchives.files() : []);
-          return readPackage(pkg.size, ver ? 'Loading game data from this device…' : 'Downloading game data…',
-                             layout, mode === 'lazy' ? ver : null);
-        });
-      }).then(function(b){
-        var buf = new Uint8Array(b);
-        function install(){ installPackage(pkg.files, buf, layout); }
-        if (Module.FS_createPath) install(); else Module.preRun.push(install);
-        ready = true;
-        boot.done('data');
-        boot.dataReady();
-        if (held) removeRunDependency('ja2-gamedata-read');
-        lazyArchives.fillLater(buf, cachedVersion);
-      }).catch(function(e){
+      var pkg = js && packageFiles(js);
+      if (!pkg && own) return startOwn(own);
+      if (js === false){
+        dataError('The game data is not on this device yet',
+                  'Connect to the server and start the game once. After that it also starts offline.');
+        return showPlayButton('Choose your own ZIP', function(){ askZip(null); });
+      }
+      if (!pkg) return ownZip.choose({ play: startOwn });
+      var layout;
+      startWith(pkg.files, packageResversion(pkg.files), function(){
+        // Every start copies the package into memory, also from the cache, so the bar always counts to
+        // the full size. Say where it comes from: reading it from the device takes seconds.
+        return cachedVersion().then(function(ver){
+          return lazyArchives.prepare(pkg.files, ver).then(function(mode){
+            layout = packageLayout(pkg.size, mode === 'lazy' ? lazyArchives.files() : []);
+            return readPackage(pkg.size, ver ? 'Loading game data from this device…' : 'Downloading game data…',
+                               layout, mode === 'lazy' ? ver : null);
+          });
+        }).then(function(b){ return { buf: new Uint8Array(b), layout: layout }; });
+      }).then(function(buf){ lazyArchives.fillLater(buf, cachedVersion); }).catch(function(e){
         console.error('game data failed', e);
         boot.end();
         dataError('Could not load the game data', (e instanceof RangeError ? 'Not enough memory - close other apps and tabs'
@@ -92,11 +105,33 @@
       });
     });
   }
-  function dataError(title, detail){
+  // Loads the engine and, meanwhile, the game's files: read() resolves to { buf, layout } for
+  // installPackage. Resolves to buf once they are in place.
+  function startWith(files, resversion, read){
+    window.__ja2PackageResversion = resversion;                       // read in preRun for ja2.json
+    var ready = false, held = false;
+    boot.start();
+    boot.wait('data', 'game data');
+    Module.preRun.push(function(){
+      if (!ready){ held = true; addRunDependency('ja2-gamedata-read'); boot.wait('data', 'game data', true); }
+    });
+    loadEngine();
+    return read().then(function(got){
+      function install(){ installPackage(files, got.buf, got.layout); }
+      if (Module.FS_createPath) install(); else Module.preRun.push(install);
+      ready = true;
+      boot.done('data');
+      boot.dataReady();
+      if (held) removeRunDependency('ja2-gamedata-read');
+      return got.buf;
+    });
+  }
+  function dataError(title, detail, reload){
     statusEl.classList.remove('hide', 'indet');
     statusEl.classList.add('err');
     if (ldStatusEl) ldStatusEl.textContent = title;
     subEl.textContent = detail;
+    if (reload) statusEl.addEventListener('click', function(){ location.reload(); });
   }
   // The version of the cached package (sw.js: Content-Length|Last-Modified), null when none is cached.
   function cachedVersion(){
@@ -168,7 +203,7 @@
   // starts read them from there. ?nolazy keeps everything in memory.
   var lazyArchives = (function(){
     var NAMES = /\/(speech|npc_speech|maps|tilesets|anims|loadscreens)\.slf$/i, AREA = 1 << 20, CHUNK = 4 << 20, EIO = 29;
-    var mode = 'off', list = [], worker = null, ctl, area, seq = 0, calls = {}, broken = false;
+    var mode = 'off', why = '', list = [], worker = null, ctl, area, seq = 0, calls = {}, broken = false;
     function base(f){ return f.filename.slice(f.filename.lastIndexOf('/') + 1); }
     function mb(){ return Math.round(list.reduce(function(n, f){ return n + f.end - f.start; }, 0) / 1048576); }
     function note(t){ if (window.__ja2VerNote) window.__ja2VerNote('lazy', t); }
@@ -179,17 +214,33 @@
         worker.postMessage(msg, transfer || []);
       });
     }
-    function stop(why){
+    function stop(reason){
       if (worker) worker.terminate();
       worker = null;
-      if (why) note('Archives in memory (' + why + ')');
+      why = reason || why;
+      if (reason) note('Archives in memory (' + reason + ')');
     }
     // Resolves to 'lazy' (the copies belong to package `ver` and are open), 'fill' (keep everything in
     // memory, copy after the start) or 'off' (keep everything in memory).
     function prepare(files, ver){
       list = files.filter(function(f){ return NAMES.test(f.filename); });
-      if (!list.length || /[?&]nolazy\b/.test(location.search) || !self.crossOriginIsolated
-          || !(navigator.storage && navigator.storage.getDirectory)) return Promise.resolve(mode = 'off');
+      if (!list.length || /[?&]nolazy\b/.test(location.search)) return Promise.resolve(mode = 'off');
+      return openFiles(ver, null);
+    }
+    // The archives of the player's own ZIP, in the folder `dir`. They are too big for memory, so there
+    // is no way without them: rejects, with `taken` when another window has them open.
+    function prepareOwn(files, dir){
+      list = files;
+      return openFiles(null, dir).then(function(){
+        if (mode === 'lazy') return;
+        var e = new Error(mode === 'fill' ? 'Files are missing' : why || 'This browser cannot read them');
+        e.taken = /^NoModificationAllowedError/.test(why);
+        stop();
+        throw e;
+      });
+    }
+    function openFiles(ver, dir){
+      if (!self.crossOriginIsolated || !(navigator.storage && navigator.storage.getDirectory)) return Promise.resolve(mode = 'off');
       var sab = new SharedArrayBuffer(16 + AREA);
       ctl = new Int32Array(sab, 0, 4);
       area = new Uint8Array(sab, 16);
@@ -206,10 +257,10 @@
       };
       var files = list.map(function(f){ return { name: base(f), size: f.end - f.start }; });
       return Promise.race([
-        call({ open: { sab: sab, version: ver || '', files: files } }),
+        call({ open: { sab: sab, version: ver || '', dir: dir, files: files } }),
         new Promise(function(_, reject){ setTimeout(function(){ reject(new Error('no answer')); }, 10000); }),
       ]).then(function(r){
-        mode = r.ready && ver ? 'lazy' : r.supported ? 'fill' : 'off';
+        mode = r.ready && (ver || dir) ? 'lazy' : r.supported ? 'fill' : 'off';
         if (mode === 'lazy') note('Archives read from this device (' + mb() + ' MB less memory)');
         if (mode === 'off') stop(r.error || 'no storage for it');
         return mode;
@@ -318,6 +369,7 @@
     }
     return {
       prepare: prepare,
+      prepareOwn: prepareOwn,
       files: function(){ return mode === 'lazy' ? list : []; },
       index: function(filename){
         if (mode === 'lazy') for (var i = 0; i < list.length; i++) if (list[i].filename === filename) return i;
@@ -331,7 +383,7 @@
   // or the app goes to the background, and a dead Wi-Fi connection can stall without an error. Each
   // retry asks only for the rest (through sw.js ?from=, without the worker a Range request) and keeps
   // what `buf` has; a response that starts earlier is skipped up to there. Only a different package
-  // on the Mac, or a server that does not have it, stops it. `layout` (packageLayout) says where the
+  // on the server, or a server that does not have it, stops it. `layout` (packageLayout) says where the
   // bytes go in `buf`; with `expect`, a response of another package version stops it too.
   // The archives read on demand (the gaps of `layout`, 414 of 500 MB) are not read at all: the read
   // stops where one begins and asks again from where it ends, the same way a broken download goes on.
@@ -339,7 +391,7 @@
   function readPackage(size, label, layout, expect){
     var mb = function(n){ return (n / 1048576) | 0; };
     function fatal(msg){ var e = new Error(msg); e.fatal = true; return e; }
-    var changed = 'The game data on the Mac has changed';
+    var changed = 'The game data on the server has changed';
     return new Promise(function(resolve, reject){
       var buf = new Uint8Array(layout.size), got = 0, fails = 0, ver = expect || null;
       // What is in memory so far, of what goes there.
@@ -469,13 +521,13 @@
                      .catch(function(){});
     })).then(function(){ parts[pageAt(parts)] = 'Page ' + when(new Date(newest)); render(); });
     // A home-screen web app has no reload button: tapping the line reloads (sw.js asks the server first).
-    if (el){ el.style.cursor = 'pointer'; el.addEventListener('click', function(){ location.reload(); }); }
-    // sw.js is never served from the cache, so this probe says whether the Mac answers right now
+    if (el){ el.style.cursor = 'pointer'; el.addEventListener('click', function(){ if (!ownZip.busy) location.reload(); }); }
+    // sw.js is never served from the cache, so this probe says whether the server answers right now
     // (a cached page loads instantly; this tells "offline copy" apart from "current page").
     var probe = new AbortController(); setTimeout(function(){ probe.abort(); }, 6000);
     fetch('sw.js', { method: 'HEAD', cache: 'no-store', signal: probe.signal })
       .then(function(r){ return r.ok; }, function(){ return false; })
-      .then(function(ok){ parts.push(ok ? 'Mac reachable' : 'Mac NOT reachable'); render(); });
+      .then(function(ok){ parts.push(ok ? 'Server reachable' : 'Server NOT reachable'); render(); });
     if (!sw || !window.caches) return;
     caches.keys().then(function(keys){
       console.log('[sw] controller:', !!sw.controller, 'caches:', keys.join(', ') || '-');
@@ -490,6 +542,7 @@
         render();
         return;
       }
+      if (ownZip.running) return;                      // no package needed: page/own-zip.js says what runs
       // Not cached: show the storage quota, so a quota too small for the package is visible.
       parts.push('Data not cached');
       render();

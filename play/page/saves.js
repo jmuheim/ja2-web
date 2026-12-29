@@ -7,8 +7,10 @@
 // belong to the device, on the Mac they are "QuickSave-from-iPad.sav" etc.; another device gets that quick
 // save under this name, for its load screen. Of any other save __macSynced knows the version last seen by
 // both sides; when both have changed it since, both are kept, the one here as "<name>-from-<device>.sav".
+// Only where the page says so (index.html): the public site has no server.py, and is asked for nothing.
+var __macBackup = !!document.querySelector('meta[name="ja2-saves-backup"]');
 var __macSaves = false, __macBusy = false, __macAgain = false;
-var MAC_OWN = /^(QuickSave|Auto\d+)\.sav$/i, MAC_OTHERS = /^(QuickSave|Auto\d+)-from-.+\.sav$/i;
+var MAC_OWN = /^(QuickSave|Auto\d+)\.sav$/i, MAC_OTHERS = /^(QuickSave|Auto\d+)-from-(?!import(\.\d+)?\.sav$).+\.sav$/i;   // "-from-import": saveTransfer
 var __macSynced = {}, __macDevice = {};
 try { __macSynced = JSON.parse(localStorage.getItem('ja2_synced')) || {}; } catch(e){}
 try { __macDevice = JSON.parse(localStorage.getItem('ja2_device')) || {}; } catch(e){}
@@ -60,6 +62,7 @@ function macFetch(url, init, ms){
 function macNote(t){ window.__ja2SaveNote = t; try { window.__ja2VerRender && window.__ja2VerRender(); } catch(e){} }
 async function setupMacSaves(){
   try { FS.mkdirTree(__JA2_SAVES); } catch(e){}
+  if (!__macBackup) return;
   __macSaves = true;
   var list;
   try {
@@ -124,13 +127,13 @@ async function mirrorSavesToMac(){
 // --- Savegame export / import (main menu) ------------------------------------------------------------
 // "Exportieren" packs every file in the saves folder - savegames and IMP profiles (mercprofile.*) -
 // into one ZIP: through the share sheet on a touch device (iPad: save to Files, AirDrop), else as a
-// download. "Importieren" takes such a ZIP, any other ZIP of saves, or single files. A file here is
-// only replaced by one that isn't older, so an old backup can't undo newer saves. Only on the main
-// menu: "Continue saved game" reads the save list afresh, and nothing is being saved meanwhile.
+// download. "Importieren" takes such a ZIP, any other ZIP of saves, or single files. Nothing here is
+// replaced without asking: where a savegame of that name is there with another content, the player
+// chooses (ask) - keep both, replace, or leave those out. Only on the main menu: "Continue saved game"
+// reads the save list afresh (and wakes up with the first one), and nothing is being saved meanwhile.
 // Flat, like the other mirrors (Mac, folder, cloud): files at the top of the saves folder.
 var saveTransfer = (function(){
   var MAINMENU = 15;                                   // ScreenIDs.h MAINMENU_SCREEN
-  var DOS_SLACK = 2000;                                // ms: a ZIP's DOS time has 2 s steps
   var bar = null, input = null, busy = false;
 
   function isSave(name){ return /\.sav$/i.test(name) || /^mercprofile\./i.test(name); }
@@ -250,21 +253,88 @@ var saveTransfer = (function(){
       else got.push({ name:f.name, data:new Uint8Array(buf), mtime:f.lastModified || Date.now() });
     }
     try { FS.mkdirTree(__JA2_SAVES); } catch(e){}
-    var added = 0, kept = 0;
+    var fresh = [], differ = [], same = 0;
     got.forEach(function(f){
       if (!isSave(f.name) || f.name.charAt(0) === '.'){ ignored++; return; }
-      var p = __JA2_SAVES + '/' + f.name, local = null;
-      try { local = FS.stat(p).mtime.getTime(); } catch(e){}
-      if (local !== null && local >= f.mtime - DOS_SLACK){ kept++; return; }   // same or newer here
-      FS.writeFile(p, f.data);
-      FS.utime(p, f.mtime, f.mtime);
-      added++;
+      f.here = mtimeOf(f.name);
+      if (f.here === null) fresh.push(f);
+      else if (equal(f.data, FS.readFile(__JA2_SAVES + '/' + f.name))) same++;
+      else differ.push(f);
+    });
+    var how = differ.length ? await ask(differ) : null;
+    if (how === 'cancel'){ window.__ja2Toast('Nothing imported'); return; }
+    var added = 0, replaced = 0, both = 0, left = 0;
+    fresh.forEach(function(f){ write(f.name, f.data, f.mtime); added++; });
+    differ.forEach(function(f){
+      if (how === 'skip'){ left++; return; }
+      // An older one counts as saved now: else the backup on the Mac would bring the replaced one back.
+      if (how === 'replace'){ write(f.name, f.data, f.mtime > f.here ? f.mtime : Date.now()); replaced++; return; }
+      var name = freeName(f);
+      if (name === null) same++; else { write(name, f.data, f.mtime); both++; }
     });
     try { window.__ja2Sync(); } catch(e){}
-    var msg = added + (added === 1 ? ' file' : ' files') + ' imported';
-    if (kept) msg += ', ' + kept + ' skipped (same or newer here)';
+    var n = added + replaced + both, msg = n + (n === 1 ? ' file' : ' files') + ' imported';
+    if (both) msg += ', ' + both + ' beside the one here';
+    if (replaced) msg += ', ' + replaced + ' replaced';
+    if (left) msg += ', ' + left + ' left out';
+    if (same) msg += ', ' + same + ' already here';
     if (ignored) msg += ', ' + ignored + ' ignored (not a savegame)';
-    window.__ja2Toast(msg, added || kept ? '' : 'err');
+    window.__ja2Toast(msg, n || same || left ? '' : 'err');
+  }
+  function mtimeOf(name){ try { return FS.stat(__JA2_SAVES + '/' + name).mtime.getTime(); } catch(e){ return null; } }
+  function write(name, data, mtime){
+    var p = __JA2_SAVES + '/' + name;
+    FS.writeFile(p, data);
+    FS.utime(p, mtime, mtime);
+  }
+  function equal(a, b){
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+  // "Drassen.sav" → "Drassen-from-import.sav": the load screen then shows it as "Drassen (import)", like one
+  // from another device (SaveLoadScreen.cc, OtherDevice). Null when an earlier import brought the same one.
+  function freeName(f){
+    var m = /^(.*?)(?:-from-[^/]*)?(\.sav)$/i.exec(f.name) || [0, f.name, ''], name, n = 1;
+    for (;; n++){
+      name = m[1] + '-from-import' + (n > 1 ? '.' + n : '') + m[2];
+      if (mtimeOf(name) === null) return name;
+      if (equal(f.data, FS.readFile(__JA2_SAVES + '/' + name))) return null;
+    }
+  }
+  function when(ms){ return new Date(ms).toLocaleString('en-GB', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }); }
+  // Which of the savegames with the same name to keep: 'both', 'replace', 'skip' or 'cancel'.
+  function ask(files){
+    return new Promise(function(done){
+      var d = document.createElement('div'), one = files.length === 1;
+      d.className = 'ja2-box'; d.id = 'ja2-same';
+      d.innerHTML = '<div class="box" role="dialog" aria-modal="true" aria-labelledby="ja2-same-h"><h2 id="ja2-same-h"></h2><ul></ul>' +
+        '<button type="button" data-how="both">Keep both<small></small></button>' +
+        '<button type="button" data-how="replace">Replace<small></small></button>' +
+        '<button type="button" data-how="skip">Leave out<small></small></button>' +
+        '<button type="button" class="close" data-how="cancel">Cancel the import</button></div>';
+      d.querySelector('h2').textContent = one ? 'This savegame is already here, in another version' : files.length + ' savegames are already here, in another version';
+      files.forEach(function(f){
+        var li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('small');
+        b.textContent = f.name.replace(/\.sav$/i, '');
+        s.textContent = 'Here: ' + when(f.here) + (f.here > f.mtime ? ' (newer)' : '') + '\nImport: ' + when(f.mtime) + (f.mtime > f.here ? ' (newer)' : '');
+        li.append(b, s);
+        d.querySelector('ul').appendChild(li);
+      });
+      function note(how, t){ d.querySelector('[data-how="' + how + '"] small').textContent = t; }
+      note('both', one ? 'The imported one gets "(import)" in its name' : 'The imported ones get "(import)" in their names');
+      note('replace', one ? 'The one here is lost' : 'The ones here are lost');
+      note('skip', one ? 'Keeps the one here' : 'Keeps the ones here, imports only the others');
+      ['mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(function(n){ d.addEventListener(n, function(e){ e.stopPropagation(); }); });
+      d.addEventListener('click', function(e){
+        var b = e.target.closest('button');
+        if (!b) return;
+        b.blur();                                      // Space/Enter belong to the game, not this button
+        d.remove();
+        done(b.dataset.how);
+      });
+      document.body.appendChild(d);
+    });
   }
 
   function build(){

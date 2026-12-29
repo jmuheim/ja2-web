@@ -1,6 +1,6 @@
 # Test the current version thoroughly first
 
-- **Status:** active since 2026-12-14
+- **Status:** active for Wildfire; the public fork no longer waits, the user [published it](2026-12-14-public-fork-of-ja2-web.md) on 2026-12-29
 - **Date:** 2026-12-14
 
 ## Decision
@@ -22,5 +22,5 @@ Wildfire ([via the Stracciatella mod](2026-12-14-wildfire-via-stracciatella-mod.
 ## When to decide again
 
 Once the version has run stably for a longer time and playing is fun:
-- The work moves into a public fork (see [Turn the work into a public fork of ja2-web](2026-12-14-public-fork-of-ja2-web.md)).
+- The work moves into a public fork (see [Turn the work into a public fork of ja2-web](2026-12-14-public-fork-of-ja2-web.md)). Done on 2026-12-29.
 - Wildfire gets picked up again. Then first buy Wildfire and check its data (see [Wildfire content in stages](2026-12-14-wildfire-content-in-stages.md), "Before starting").

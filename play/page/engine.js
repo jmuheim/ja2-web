@@ -91,7 +91,7 @@ var Module = {
           // The bundled package decides the language, not a resversion left in ja2.json by
           // settings.html or an earlier package (decisions/2026-12-20-german-edition.md).
           cfg.resversion = window.__ja2PackageResversion || 'ENGLISH';
-          boot.wait('saves', 'saves on the Mac', true);
+          if (__macBackup) boot.wait('saves', 'saves on the Mac', true);
           try { await setupMacSaves(); } catch(e){ console.warn('[mac-saves] setup skipped', e); }
         }
 

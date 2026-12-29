@@ -1,5 +1,9 @@
 # Self-hosting ja2-web
 
+> This is the original's guide. In this fork the start page (`launcher.html`) has no folder picker and no
+> Cloud Locker: players choose a ZIP of their game, or play the data package on the server. See
+> [the decision](decisions/2026-12-29-start-page-and-readme-of-our-own.md).
+
 Grab `ja2-web-<tag>.zip` from
 [Releases](https://github.com/Virtastic/ja2-web/releases) - it contains the
 prebuilt engine and everything below. No compiler needed.

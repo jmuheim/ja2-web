@@ -54,23 +54,14 @@ RUN nginx -t
 # Static web files straight from the build context (editing them = a fast runtime-only rebuild).
 COPY play/index.html play/launcher.html play/settings.html play/privacy.html /usr/share/nginx/html/
 # The page's scripts and styles, the touch controls, the guide, the service worker and the web app's icons.
-COPY play/controls.js play/guide.js play/guide.json play/data-worker.js play/sw.js play/manifest.webmanifest /usr/share/nginx/html/
+COPY play/controls.js play/guide.js play/guide.json play/data-worker.js play/import-worker.js play/sw.js play/manifest.webmanifest /usr/share/nginx/html/
 COPY play/page  /usr/share/nginx/html/page
 COPY play/icons /usr/share/nginx/html/icons
+# The start page's pictures (README.md shows them too).
+COPY play/shots /usr/share/nginx/html/shots
 
-# Cloud Locker on/off for this deployment. It is a deployment fact, not something the page should
-# discover at runtime, so the tile is simply removed when the feature is off. Build with
-# --build-arg CLOUD_LOCKER=0 for a static-only site (no /api backend, no sign-in tile).
-ARG CLOUD_LOCKER=1
-RUN if [ "$CLOUD_LOCKER" != "1" ]; then \
-      sed -i 's|<div class="card actionable reveal d3" id="card-cloud" role="button" tabindex="0">|<div class="card actionable reveal d3" id="card-cloud" role="button" tabindex="0" hidden>|' \
-        /usr/share/nginx/html/launcher.html; \
-      echo "Cloud Locker tile disabled (CLOUD_LOCKER=$CLOUD_LOCKER)"; \
-    fi
 # Gameplay trailer (web-optimized 1080p H.264, faststart; converted from ja2-mov.mov).
 COPY play/ja2-mov.mp4 /usr/share/nginx/html/
-# Social/OG preview image referenced by the pages' og:image / twitter:image meta.
-COPY play/og.png /usr/share/nginx/html/
 # Data-verification manifests (per-edition file sizes) for the Cloud Locker upload check.
 COPY play/data-manifests.json /usr/share/nginx/html/
 # Built engine artifacts from the builder stage, with their .gz siblings for

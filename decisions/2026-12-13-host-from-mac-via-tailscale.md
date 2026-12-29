@@ -12,7 +12,7 @@
 ## Alternatives
 
 - **`tailscale funnel`:** rejected. Public, slow (about 1 MB/s), and the connection broke. After trying it, `tailscale funnel reset`.
-- **Public hosting without game data** (e.g. Cloudflare Pages with a `_headers` file): mentioned in the original plan, not done. Players would then need another way to bring their own data.
+- **Public hosting without game data** (e.g. Cloudflare Pages with a `_headers` file): mentioned in the original plan, not done then. Since 2026-12-29 there is a [public website](2026-12-29-public-website-on-uberspace.md), where players bring their own game as a ZIP.
 
 ## Practical notes
 

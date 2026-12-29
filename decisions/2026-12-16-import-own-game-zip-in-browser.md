@@ -1,6 +1,6 @@
 # Import the player's own game ZIP in the browser
 
-- **Status:** planned, on hold until the [public fork](2026-12-14-public-fork-of-ja2-web.md) and until the big archives are [read on demand](2026-12-15-read-archives-on-demand.md)
+- **Status:** implemented on 2026-12-29 for the own server, tests pass; not yet tried with an original installation and on the iPad. The public website comes later
 - **Date:** 2026-12-16
 
 ## Context
@@ -82,7 +82,57 @@ It would save about 320 MB of storage on the device (about 480 MB instead of 800
 
 ## 2026-12-29: the long-term goal
 
-The user named it as a long-term goal: a website like f2touch.com where players bring their own game file as a ZIP, perhaps also Wildfire and Unfinished Business. Reading the big archives on demand, one of the two things this waited for, has been done since 2026-12-20; the [public fork](2026-12-14-public-fork-of-ja2-web.md) is still open.
+The user named it as a long-term goal: a website like f2touch.com where players bring their own game file as a ZIP, perhaps also Wildfire and Unfinished Business. The two things this waited for are done: reading the big archives on demand since 2026-12-20, the [public fork](2026-12-14-public-fork-of-ja2-web.md) since 2026-12-29.
 
-- **Wildfire** has decisions of its own (on hold): [through the Stracciatella mod](2026-12-14-wildfire-via-stracciatella-mod.md).
-- **Unfinished Business** is not looked into: whether the engine can run its data at all has to be checked first.
+## 2026-12-29: implemented
+
+Where the sections above differ from this one, this one is right. The engine is unchanged.
+
+**What the player sees**
+
+- Without a data package on the server, `index.html` asks for the ZIP, instead of going to `launcher.html`. It explains how to make one. In a Safari tab on the iPad or iPhone it asks to add the page to the home screen first, because that app has its own storage.
+- The import shows its progress and can be cancelled. After it the game starts, and later starts need neither the ZIP nor a network.
+- With a package on the server, that stays the default. **Game data** on the options screen changes to the own ZIP and back, for the next start (user, 2026-12-29). Both have the same savegames.
+- "Choose another ZIP, or remove the game" on the options screen makes the next start ask.
+
+**How it works**
+
+- `play/import-worker.js` reads the ZIP's directory (with ZIP64), unpacks with the browser's `DecompressionStream` and checks every file's checksum. No library. The ZIP is read 1 MB at a time.
+- One import is one folder `ja2-own/<time>/` in OPFS: the archives read on demand as files, everything else in one `small.bin`, and `manifest.json`, written last. A folder without it is an import that broke off; the next start removes it. An import from before stays until the new one is complete, so it also needs the space for both, or the old one removed first.
+- `play/page/own-zip.js` has the screen, the messages and the choice; `play/page/data-package.js` decides what starts. The files are mounted at the same place as the package's, `/game/gamedata/data`.
+- `ja2-lazy/`, the package's copy of its archives, is not touched.
+
+**Which ZIPs**
+
+- The whole game folder, only `Data`, or only what is in it. The folder is found by its archives, at any depth.
+- All 21 archives that the five editions in `data-manifests.json` have in common must be there, without `intro.slf`.
+- Wildfire and Unfinished Business are recognised by names (`WF6.exe`, `JA2UB.exe`, the folder's name), and any other game or big mod by `maps.slf`: it is 78.9 MB in all five editions, and only 70 to 90 MB are accepted. The names come from the original's launcher and from forum posts; no Wildfire or Unfinished Business installation was at hand.
+- The language comes from `<language>.slf`. The French edition has none, so without such a file the edition with the most archives of the same size decides.
+- Everything the ZIP's directory can tell is checked before anything is written. `tests/test_zip.mjs` has all messages.
+
+**Memory and storage**
+
+| | In memory | On demand |
+|---|---|---|
+| The user's package (German, MP3) | 91 MB | 433 MB |
+| GOG English, the package's six archives on demand | 180 MB | 650 MB |
+| GOG English, with `music`, `sounds` and `battlesnds` too (imports) | 40 MB | 790 MB |
+
+- The longer list is only for imports, so the package behaves as before.
+- The engine loads every sound whole into its own memory and keeps it, music too: with the original files up to about 104 MB instead of 18 MB. In the headless Chrome the engine used 29 MB of its 512 MB in the main menu and 49 MB on the battlefield, so this should fit without an engine change. To be checked on the iPad.
+- Unpacking 524 MB took 4 s in the headless Chrome on the Mac. The iPad is not measured; a guess is one minute.
+- Chrome tells pages a round number instead of the space that is really free. Running out in the middle is therefore handled as well: everything written is removed.
+
+**No MP3 conversion, also not as a button** (discussed again with the user on 2026-12-29): it would only save about 320 MB of storage. A ZIP of an already converted `Data` folder can be imported too.
+
+**Unfinished Business,** checked on 2026-12-29: not playable with this engine, and not a question of the data alone. [Stracciatella's issue](https://github.com/ja2-stracciatella/ja2-stracciatella/issues/254) is open since 2016.
+
+- There: its tilesets, and a start sector that can be set. With those a developer got into the game with its data in 2020.
+- Missing: its quests, dialogue and events, which are in the program code. Much of Arulco would have to be switched off: the queen, town loyalty, the strategic AI. Its source code is available, and [the differences are split into almost 200 patches](https://github.com/ja2-derek/ja2-ub-comparison), few of them in Stracciatella. It would be a big project of its own in the engine.
+
+**Wildfire** has [a decision of its own](2026-12-14-wildfire-via-stracciatella-mod.md), on hold.
+
+**Still open**
+
+- The original installation as a ZIP, on the iPad: the file picker, the time, the memory with the original music, sound effects read on demand.
+- ~~For the public website: texts that speak of "the Mac", and the savegame backup, which only the own server has~~: done, see [The public website](2026-12-29-public-website-on-uberspace.md).

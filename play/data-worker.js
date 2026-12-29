@@ -9,12 +9,20 @@
 //
 // Requests with an id are answered with a message: {open} → {supported, ready}, {fillStart},
 // {fillChunk} and {fillEnd} copy the archives in after a new package.
+//
+// {open: {dir}} opens the archives of the player's own ZIP instead (import-worker.js): that folder is
+// only read here, and it is complete or the page would not name it, so no version is asked for.
 
 const DIR = 'ja2-lazy';
 let ctl, area, tmp, dir, handles = [];
 
 async function getDir() {
   return dir || (dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(DIR, { create: true }));
+}
+async function ownDir(path) {
+  let d = await navigator.storage.getDirectory();
+  for (const name of path.split('/')) d = await d.getDirectoryHandle(name);
+  return d;
 }
 // A page that reloads (Quit, or a reload) starts before the old page's worker has let go of the
 // files, so a handle that is still taken is asked for again for up to 4 s.
@@ -41,11 +49,14 @@ async function open(m) {
   ctl = new Int32Array(m.sab, 0, 4);
   area = new Uint8Array(m.sab, 16);
   tmp = new Uint8Array(area.length);
-  const d = await getDir();
-  let have = null;
-  try { have = await (await (await d.getFileHandle('version')).getFile()).text(); } catch (e) {}
-  if (have !== m.version) return { supported: true, ready: false };
+  let d, have = null;
+  if (!m.dir) {
+    d = await getDir();
+    try { have = await (await (await d.getFileHandle('version')).getFile()).text(); } catch (e) {}
+    if (have !== m.version) return { supported: true, ready: false };
+  }
   try {
+    if (m.dir) d = await ownDir(m.dir);
     for (const f of m.files) {
       const h = await syncHandle(d, f.name);
       handles.push(h);

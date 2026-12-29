@@ -51,12 +51,29 @@
   #ja2-log .head div{display:flex;gap:8px}
   #ja2-log pre{flex:1;margin:0;padding:8px 12px;overflow:auto;-webkit-overflow-scrolling:touch;white-space:pre-wrap;word-break:break-all;
    font:12px/1.35 ui-monospace,Menlo,monospace;color:#c9bda0;background:#0c0a08;-webkit-user-select:text;user-select:text}
+  /* A box over the game with choices: which game the next start takes (ownZip.dialog), which of two savegames to
+     keep (saveTransfer). */
+  .ja2-box{position:fixed;z-index:9000;inset:0;display:flex;padding:16px;overflow-y:auto;background:rgba(0,0,0,.6);
+   color:#c9bda0;font:600 16px/1.3 system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none}
+  .ja2-box .box{width:100%;max-width:440px;margin:auto;padding:16px 18px;box-sizing:border-box;border-radius:12px;background:#14100b;border:1px solid rgba(198,154,82,.55)}
+  .ja2-box h2{margin:0 0 12px;font-size:18px;color:#f3e2bd}
+  .ja2-box button{display:block;width:100%;margin-top:8px;padding:11px 14px;border-radius:8px;border:1px solid rgba(201,189,160,.45);background:rgba(43,34,22,.9);
+   color:#f3e2bd;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .ja2-box button[hidden]{display:none}
+  .ja2-box button.on{background:rgba(198,154,82,.35);border-color:#c69a52}
+  .ja2-box small{display:block;margin-top:3px;font-weight:400;font-size:13px;color:#c9bda0}
+  .ja2-box small:empty{display:none}
+  .ja2-box p{margin:12px 0 4px;font-weight:400;font-size:14px;line-height:1.4}
+  .ja2-box ul{margin:0 0 4px;padding:0;list-style:none;max-height:34vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .ja2-box li{padding:7px 0;border-top:1px solid rgba(198,154,82,.25);overflow-wrap:anywhere}
+  .ja2-box li small{white-space:pre-line}
+  .ja2-box .close{text-align:center}
   /* Scale for the next start and the log button, on the options screen only (scaleSetting). */
   #ja2-scale{position:fixed;z-index:50;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 12px);
    display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 12px;border-radius:10px;background:rgba(12,10,8,.78);
    border:1px solid rgba(198,154,82,.55);color:#c9bda0;font:600 14px/1 system-ui,-apple-system,sans-serif;
    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-  #ja2-scale[hidden],#ja2-scale .row[hidden],#ja2-scale .note[hidden]{display:none}
+  #ja2-scale[hidden],#ja2-scale .row[hidden],#ja2-scale .note[hidden],#ja2-scale button[hidden]{display:none}
   #ja2-scale .line,#ja2-scale .row{display:flex;align-items:center;gap:6px}
   #ja2-scale .row span{margin-right:6px}
   #ja2-scale .sep{align-self:stretch;width:1px;margin:0 4px;background:rgba(198,154,82,.35)}
@@ -112,6 +129,24 @@
   #status .ld-play:active{filter:brightness(.9)}
   #status .ld-play[hidden]{display:none}
   #status.err .ld-status{color:#e0836a}
+  /* The screen that asks for the player's own ZIP (page/own-zip.js), on the loading screen. */
+  #status.ask{overflow-y:auto}
+  #status.ask .ld-inner{max-width:600px;margin:auto}
+  #status.ask .ld-glyph,#status.ask .ld-bar{display:none}
+  #status.ask .ld-status{margin-bottom:10px}
+  #status.ask .sub{font:inherit;font-size:16px;line-height:1.5;color:#c9bda0}
+  #ld-zip p{margin:16px 0 0;font-size:14px;line-height:1.5;color:#a5987e}
+  #ld-zip .hint{padding:10px 14px;border:1px solid rgba(238,203,120,.45);border-radius:8px;color:#ece2c8}
+  #ld-zip details{margin-top:14px;font-size:14px;line-height:1.5;color:#c9bda0}
+  #ld-zip summary{display:inline-block;padding:8px;cursor:pointer;color:#d3a84e;text-decoration:underline;text-underline-offset:3px;
+    -webkit-tap-highlight-color:transparent}
+  #ld-zip summary::-webkit-details-marker{display:none}
+  #ld-zip ol{margin:6px 0 0;padding-left:22px;text-align:left}
+  #ld-zip li{margin-bottom:6px}
+  #ld-zip .link{margin-top:10px;padding:10px;border:0;background:none;color:#a5987e;font:inherit;font-size:14px;
+    text-decoration:underline;text-underline-offset:3px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #ld-zip [hidden]{display:none}
+  #status .ld-play:disabled{opacity:.5}
   @media (prefers-reduced-motion:reduce){
     #status::before,#status .ld-glyph{animation:none}
     #status.indet .ld-fill{animation:none;width:100%}

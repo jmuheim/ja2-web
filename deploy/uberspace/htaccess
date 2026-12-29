@@ -1,0 +1,49 @@
+# Serves the public site on Uberspace 7 (Apache behind nginx). deploy.sh puts this file into the site's folder as
+# .htaccess. The same rules as play/server.py and infra/nginx.conf.
+
+# "/" is the start page; index.html is the game.
+DirectoryIndex launcher.html
+Options -Indexes
+
+# Cross-origin isolation, on every answer: without it there is no SharedArrayBuffer, and the engine does not start.
+Header always set Cross-Origin-Opener-Policy "same-origin"
+Header always set Cross-Origin-Embedder-Policy "require-corp"
+Header always set Cross-Origin-Resource-Policy "cross-origin"
+
+AddType application/wasm .wasm
+AddType application/manifest+json .webmanifest
+AddType text/javascript .js
+AddDefaultCharset utf-8
+
+# Pages are never kept, everything else is asked for again each time (a 304 is cheap): the name stays, the content
+# changes. Only the engine in e/<hash>/ is kept for good, see the .htaccess there (htaccess-engine).
+Header set Cache-Control "no-cache"
+<FilesMatch "\.html$">
+  Header set Cache-Control "no-store"
+</FilesMatch>
+
+# The engine is there packed too (ja2.wasm.gz): 3 instead of 10 MB.
+RewriteEngine On
+RewriteBase /
+RewriteCond %{HTTP:Accept-Encoding} \bgzip\b
+RewriteCond %{REQUEST_FILENAME}.gz -f
+RewriteRule ^(e/[0-9a-f]{12}/ja2\.(?:js|wasm|data))$ $1.gz [L]
+# Already packed: no module may pack it once more.
+RewriteRule \.gz$ - [E=no-gzip:1,E=no-brotli:1]
+<FilesMatch "^ja2\.(js|wasm|data)\.gz$">
+  RemoveType .gz
+  RemoveEncoding .gz
+  Header set Content-Encoding gzip
+</FilesMatch>
+<FilesMatch "^ja2\.(js|wasm|data)(\.gz)?$">
+  Header append Vary Accept-Encoding
+</FilesMatch>
+<FilesMatch "^ja2\.wasm\.gz$">
+  ForceType application/wasm
+</FilesMatch>
+<FilesMatch "^ja2\.js\.gz$">
+  ForceType text/javascript
+</FilesMatch>
+<FilesMatch "^ja2\.data\.gz$">
+  ForceType application/octet-stream
+</FilesMatch>

@@ -20,7 +20,7 @@ PRs are welcome. A few ground rules:
   [`WASM_ADAPTATIONS.md`](WASM_ADAPTATIONS.md) for the house style.
 - By contributing you agree your work is licensed under **GPL-3.0-or-later**
   like the rest of the project.
-- Build instructions are in the [README](README.md). A PR that can't be built
+- Build instructions are in the [original's README](ORIGINAL-README.md). A PR that can't be built
   isn't dead on arrival - CI/deploy runs are maintainer-only, so a maintainer
   will build and test your change.
 

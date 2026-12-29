@@ -55,6 +55,8 @@ With the Mac awake, `server.py` stopped and no package on the device, the page s
 - The page now counts every 5xx for `ja2-gamedata.js` as "unreachable" and says "The game data is not on this device yet". Only another error, such as 404, leads to the chooser.
 - `tests/test_sw.mjs` runs the page's loader with the worker for each case. Seen in desktop Chrome before and after the change.
 
+Later the same day the chooser went: without a package `index.html` itself [asks for a ZIP of the player's own game](2026-12-16-import-own-game-zip-in-browser.md), and "The game data is not on this device yet" has a button for it.
+
 ## Alternatives
 
 - **`file_packager --use-preload-cache`:** rejected. It stores the package in 64 MB chunks in IndexedDB, but `packageData.slice()` copies each chunk, so the package is briefly in memory twice (about 1.2 GB extra on the iPad).

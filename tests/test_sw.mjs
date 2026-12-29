@@ -21,7 +21,7 @@ function site(v, engine, extra) {
   put('index.html', '<!-- v' + v + ' --><head><link rel="stylesheet" href="page/style.css">' +
     files.filter((f) => f.endsWith('.js')).map((f) => '<script src="' + f + '"></script>').join('') +
     '<script>var __ENGINE_VER = x || "' + (engine || E1) + '";</script>');
-  for (const f of [...files, 'controls.js', 'data-worker.js', 'settings.html', 'manifest.webmanifest', 'guide.json']) put(f, f + ' v' + v);
+  for (const f of [...files, 'controls.js', 'data-worker.js', 'import-worker.js', 'settings.html', 'manifest.webmanifest', 'guide.json']) put(f, f + ' v' + v);
   out['launcher.html'] = out[''] = { body: 'launcher', modified: out['index.html'].modified };
   return out;
 }
@@ -95,7 +95,7 @@ class Worker {
   async start(client, path = 'index.html') {
     const html = await this.get(path, { navigate: true, client });
     const versions = new Set([/<!-- v(\d+)/.exec(html)[1]]);
-    for (const m of [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((x) => x[1]).concat('controls.js', 'data-worker.js'))
+    for (const m of [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((x) => x[1]).concat('controls.js', 'data-worker.js', 'import-worker.js'))
       versions.add((await this.get(m, { client })).split(' v')[1]);
     return [...versions].join();
   }
@@ -104,19 +104,21 @@ class Worker {
   async problem() { let got = null; await this.event('message', { data: 'ja2-problem?', source: { postMessage: (m) => { got = m.ja2sw; } } }); return got; }
 }
 
-// page/data-package.js in a page whose requests go through the worker: what the loading screen says,
-// and where the page goes.
+// page/data-package.js in a page whose requests go through the worker, without an imported game: what
+// the loading screen says, and whether it asks for the player's own ZIP (page/own-zip.js).
 async function loadingScreen(sw) {
-  const els = {}, location = { search: '', href: 'index.html' };
+  const els = {}, asked = [], location = { search: '', href: 'index.html' };
   const el = (id) => els[id] || (els[id] = { textContent: '', style: {}, classList: { add() {}, remove() {} }, addEventListener() {} });
   const page = { __ja2Missing: [], __ENGINE_VER: E1, isSecureContext: true, navigator: {}, location, AbortController, console,
     document: { lastModified: new Date().toString(), getElementById: el, querySelectorAll: () => [] },
     localStorage: { getItem: () => null, removeItem() {} }, statusEl: el('status'), ldStatusEl: el('ld-status'), subEl: el('substatus'),
+    ownZip: { found: Promise.resolve(null), asked: () => false, wanted: () => false, choose: (o) => asked.push(Object.keys(o).join()) },
+    showPlayButton: (label) => { el('ld-play').textContent = label; },
     setTimeout: (fn, ms) => setTimeout(fn, ms / SPEED), fetch: (url, init) => init && init.method === 'HEAD' ? sw.net.fetch(url, init) : sw.answer(url) };
   page.window = page.self = page;
   vm.runInNewContext(fs.readFileSync(new URL('page/data-package.js', dir), 'utf8'), page);
   await wait(200);
-  return { says: el('ld-status').textContent, at: location.href };
+  return { says: el('ld-status').textContent, button: el('ld-play').textContent, asks: asked.join(' '), at: location.href };
 }
 
 async function installed(v = 1, engine = E1) {
@@ -133,7 +135,7 @@ test('the set is every file index.html loads', async () => {
   const net = new Net({}), caches = new Caches();
   const add = (f) => { net.files[f] = { body: read(f), modified: 'x' }; };
   const page = fs.readdirSync(new URL('page/', dir)).filter((f) => /\.(js|css)$/.test(f)).map((f) => 'page/' + f);
-  ['index.html', 'guide.js', 'controls.js', 'data-worker.js', ...page].forEach(add);
+  ['index.html', 'guide.js', 'controls.js', 'data-worker.js', 'import-worker.js', ...page].forEach(add);
   await new Worker(net, caches).install();
   const { sets } = await (await (await caches.open('ja2-shell-v2')).match('page-sets')).json();
   assert.deepEqual(Object.keys(sets[0].files).sort(), Object.keys(net.files).sort());
@@ -273,12 +275,12 @@ test('the root: the launcher online, the game offline, and never a mix without a
   assert.equal(await sw.start('c', ''), '2');
 });
 
-test('no game data: only the answer that the Mac has none leads to the chooser', async () => {
+test('no game data: only the answer that the Mac has none makes the page ask for a ZIP by itself', async () => {
   const { net, sw } = await installed();
-  assert.deepEqual(await loadingScreen(sw), { says: 'No bundled game data here - taking you to the chooser…', at: 'launcher.html' });
-  for (const mode of ['off', 502, 503]) {  // the chooser would be the game again: a loop
+  assert.deepEqual(await loadingScreen(sw), { says: '', button: '', asks: 'play', at: 'index.html' });
+  for (const mode of ['off', 502, 503]) {
     net.mode = mode;
-    assert.deepEqual(await loadingScreen(sw), { says: 'The game data is not on this device yet', at: 'index.html' }, String(mode));
+    assert.deepEqual(await loadingScreen(sw), { says: 'The game data is not on this device yet', button: 'Choose your own ZIP', asks: '', at: 'index.html' }, String(mode));
   }
 });
 

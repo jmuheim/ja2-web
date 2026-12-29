@@ -29,6 +29,44 @@ async function flush(g) {
 function removeTestFiles(g) {
   g.saves().filter((n) => /^test-/.test(n)).forEach((n) => { try { g.FS.unlink(SAVES + '/' + n); } catch (e) {} });
 }
+// The full screen switch on the options screen, with a browser that only says what it was asked (a frame may not
+// fill the screen). decisions/2026-12-29-full-screen-on-the-ipad.md
+async function fullScreenSwitch(t, g) {
+  const d = g.doc, root = d.documentElement, b = d.querySelector('#ja2-scale [data-act=full]');
+  let full = null, asked = 0, enabled = false;
+  const change = () => d.dispatchEvent(new g.win.Event('fullscreenchange'));
+  const key = () => g.win.localStorage.getItem('ja2_fullscreen');
+  const tap = () => g.win.dispatchEvent(new g.win.Event('touchend'));
+  Object.defineProperty(d, 'fullscreenEnabled', { configurable: true, get: () => enabled });
+  Object.defineProperty(d, 'fullscreenElement', { configurable: true, get: () => full });
+  root.requestFullscreen = () => { asked++; full = root; change(); return Promise.resolve(); };
+  d.exitFullscreen = () => { full = null; change(); return Promise.resolve(); };
+  try {
+    change(); tap();
+    t.ok(!shown(b), 'full screen is not offered where the browser has none');
+    enabled = true; change(); tap();
+    t.ok(shown(b) && !b.classList.contains('on') && !asked, 'offered with one, off at first, and a tap asks for nothing');
+    b.click();
+    t.eq([asked, key(), b.classList.contains('on')], [1, '1', true], 'on: asked for, remembered, marked');
+    full = null; change(); await sleep(800); tap();
+    t.eq([asked, b.classList.contains('on')], [1, false], 'left by the player: a tap does not bring it back');
+    b.click();
+    t.eq(asked, 2, 'the button does');
+    b.click();
+    t.eq([full, key()], [null, null], 'off: left and forgotten');
+  } finally {
+    g.win.localStorage.removeItem('ja2_fullscreen');
+    delete d.fullscreenEnabled; delete d.fullscreenElement; delete root.requestFullscreen; delete d.exitFullscreen;
+    change();
+  }
+}
+// As if the player had chosen these files with Import on the main menu.
+function importSaves(g, files) {
+  const input = g.doc.querySelector('#ja2-saves input[type=file]'), dt = new g.win.DataTransfer();
+  files.forEach((f) => dt.items.add(f));
+  input.files = dt.files;
+  input.dispatchEvent(new g.win.Event('change'));
+}
 // Shown on the page (offsetParent is null for position:fixed, so not that).
 function shown(el) { return !!el && !el.hidden && el.getClientRects().length > 0 && el.ownerDocument.defaultView.getComputedStyle(el).visibility !== 'hidden'; }
 // The game state the engine reports (WebState.cc).
@@ -135,9 +173,9 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
     if (set) {
       const page = Array.from(g.doc.querySelectorAll('script[src]:not([src^="e/"]), link[rel="stylesheet"]')).map((e) => e.getAttribute('src') || e.getAttribute('href'));
       t.ok(page.filter((f) => /^page\//.test(f)).length >= 12, 'index.html loads its files from page/ (' + page.length + ')');
-      t.eq(Object.keys(set.files).sort(), ['index.html', 'controls.js', 'data-worker.js'].concat(page).sort(), 'it has every file index.html loads');
+      t.eq(Object.keys(set.files).sort(), ['index.html', 'controls.js', 'data-worker.js', 'import-worker.js'].concat(page).sort(), 'it has every file index.html loads');
       if (!ENGINE) t.eq(set.engine, ENGINE_ID, 'and knows its engine');
-      const newest = Math.max(...Object.keys(set.files).filter((f) => !/^(controls|data-worker)\.js$/.test(f)).map((f) => Date.parse(set.files[f].modified)));
+      const newest = Math.max(...Object.keys(set.files).filter((f) => !/^(controls|data-worker|import-worker)\.js$/.test(f)).map((f) => Date.parse(set.files[f].modified)));
       const date = new Date(newest).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' });
       t.ok(g.doc.getElementById('ld-ver').textContent.indexOf('Page ' + date) >= 0, 'the version line has the newest date of the page\'s files (' + date + ')');
       t.eq(g.win.__ja2Missing, [], 'no file is missing');
@@ -164,16 +202,26 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
 
   test('main menu frame', async (t) => {
     const g = t.game;
-    // The German edition shows a SirTech/TopWare splash over the whole frame on the main menu screen
-    // first. The menu itself is 640x480 in the middle: wait until the left edge is black.
-    let f = await g.frame();
-    for (let end = Date.now() + 20000; frameStats(f, [0, 300, 150, 300]).lit > 0.01 && Date.now() < end; ) {
-      await sleep(500);
+    // The German edition shows a SirTech/TopWare splash first, while the engine already reports the main menu:
+    // for half a second, then it fades. Wait until the picture stays.
+    let f = await g.frame(), last = null;
+    for (let end = Date.now() + 20000; (!last || frameDiff(f, last).ratio > 0.001) && Date.now() < end; ) {
+      await sleep(1000);
+      last = f;
       f = await g.frame();
     }
     t.ok(frameStats(f).lit > 0.15, 'the main menu is drawn');
-    t.ok(frameStats(f, [0, 300, 150, 300]).lit <= 0.01, 'the splash is gone (left edge black)');
+    t.ok(frameStats(f, [0, 300, 150, 300]).lit <= 0.01, 'nothing beside it (left edge black)');
     await checkFrame(t, f, 'mainmenu');
+  });
+
+  // The page enlarges the 640x480 in the middle to fill the window, as for the main menu. The splash was
+  // stretched over the whole frame, so its edges were off the screen.
+  test('the splash is drawn where the main menu is', async (t) => {
+    const g = t.game, f = g.firstPicture, [x, y] = g.std(0, 0);
+    t.ok(f, 'the first picture was caught');
+    t.ok(frameStats(f, [x, y, 640, 480]).lit > 0.05, 'it is in the 640x480 in the middle');
+    t.eq([[0, 0, x, f.h], [f.w - x, 0, x, f.h], [0, 0, f.w, y], [0, f.h - y, f.w, y]].map((r) => frameStats(f, r).lit), [0, 0, 0, 0], 'and nowhere else');
   });
 
   test('data package and game files', async (t) => {
@@ -231,25 +279,69 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
     t.eq(names, local, 'the ZIP holds every file of the saves folder');
     const e = entries.find((x) => x.name === copy);
     t.ok(e && e.mtime === old, 'the ZIP keeps the exact mtime (' + (e && e.mtime) + ')');
-    // Take the copy out, import the ZIP: it comes back with its date; the others are skipped.
+    // Take the copy out, import the ZIP: it comes back with its date; the others are here already.
     FS.unlink(SAVES + '/' + copy);
     let synced = 0;
     const sync = w.__ja2Sync;
     w.__ja2Sync = function () { synced++; return sync.apply(this, arguments); };
-    const input = g.doc.querySelector('#ja2-saves input[type=file]');
-    const dt = new w.DataTransfer();
-    dt.items.add(new w.File([zipBuf], 'export.zip', { type: 'application/zip' }));
-    input.files = dt.files;
-    input.dispatchEvent(new w.Event('change'));
+    importSaves(g, [new w.File([zipBuf], 'export.zip', { type: 'application/zip' })]);
     await waitFor(() => { try { return FS.stat(SAVES + '/' + copy); } catch (x) { return false; } }, 10000, copy + ' to come back');
     t.eq(FS.stat(SAVES + '/' + copy).mtime.getTime(), old, 'imported with its own mtime');
     t.eq(FS.readFile(SAVES + '/' + copy).length, FS.readFile(SAVES + '/' + SAVE.file).length, 'same size');
     w.__ja2Sync = sync;
     t.ok(synced > 0, 'the import flushes the saves (__ja2Sync)');
     const msg = g.doc.getElementById('toast').textContent;
-    t.ok(/1 file imported/.test(msg) && /skipped/.test(msg), 'the notice says what was imported (' + msg + ')');
+    t.ok(/1 file imported/.test(msg) && /already here/.test(msg), 'the notice says what was imported (' + msg + ')');
+    t.ok(!g.doc.getElementById('ja2-same'), 'and nothing was asked');
     removeTestFiles(g);
     t.eq(await flush(g), null, 'flush after cleanup');
+  });
+
+  // decisions/2026-12-13-savegame-export-import.md: an import never replaces a savegame without asking.
+  test('an import asks before it replaces a savegame', async (t) => {
+    const g = t.game, w = g.win, FS = g.FS, name = 'test-same.sav', beside = 'test-same-from-import.sav';
+    const here = Date.UTC(2026, 0, 5), newer = Date.UTC(2026, 0, 9), older = Date.UTC(2026, 0, 1);
+    const read = (n) => { try { return FS.readFile(SAVES + '/' + n, { encoding: 'utf8' }); } catch (e) { return null; } };
+    const box = () => g.doc.getElementById('ja2-same'), toast = () => g.doc.getElementById('toast').textContent;
+    const come = async (text, mtime, how) => {
+      g.doc.getElementById('toast').textContent = '';
+      importSaves(g, [new w.File([text], name, { lastModified: mtime }), new w.File(['fresh'], 'test-fresh.sav', { lastModified: mtime })]);
+      if (how) {
+        await waitFor(box, 5000, 'the question');
+        t.eq(read(name), 'mine', how + ': nothing is touched before the answer');
+        box().querySelector('[data-how="' + how + '"]').click();
+      }
+      await waitFor(toast, 5000, 'the notice');
+      return toast();
+    };
+    const reset = () => { removeTestFiles(g); FS.writeFile(SAVES + '/' + name, 'mine'); FS.utime(SAVES + '/' + name, here, here); };
+    try {
+      reset();
+      await come('theirs', newer, 'cancel');
+      t.eq([read(name), read('test-fresh.sav')], ['mine', null], 'Cancel imports nothing');
+      await come('theirs', newer, 'skip');
+      t.eq([read(name), read(beside), read('test-fresh.sav')], ['mine', null, 'fresh'], 'Leave out: only the others');
+      await come('theirs', older, 'both');
+      t.eq([read(name), read(beside)], ['mine', 'theirs'], 'Keep both: the imported one beside it');
+      t.eq(FS.stat(SAVES + '/' + beside).mtime.getTime(), older, 'with its own date');
+      const again = await come('theirs', older, 'both');
+      t.eq(g.saves().filter((n) => /^test-same/.test(n)).length, 2, 'the same import again adds nothing (' + again + ')');
+      await come('others', older, 'both');
+      t.eq(read('test-same-from-import.2.sav'), 'others', 'another one gets a number');
+      reset();
+      await come('theirs', newer, 'replace');
+      t.eq([read(name), FS.stat(SAVES + '/' + name).mtime.getTime()], ['theirs', newer], 'Replace: the imported one, with its date');
+      reset();
+      await come('theirs', older, 'replace');
+      t.ok(read(name) === 'theirs' && FS.stat(SAVES + '/' + name).mtime.getTime() > here, 'an older one counts as saved now, so the backup keeps it');
+      reset();
+      await come('mine', newer, null);
+      t.ok(!box() && read(name) === 'mine', 'the same content is not asked about');
+    } finally {
+      if (box()) box().querySelector('[data-how="cancel"]').click();
+      removeTestFiles(g);
+      await flush(g);
+    }
   });
 
   test('options screen: scale setting, log button, frame', async (t) => {
@@ -291,6 +383,40 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
     await g.click(...g.std(469 + 50, 438 + 12));
     await g.waitScreen(SCREEN.MAINMENU);
   });
+
+  // The menu looked for savegames only when it came up: after an import into an empty game "Continue" stayed
+  // grey until a restart. decisions/2026-12-13-savegame-export-import.md
+  test('the first savegame that is imported wakes "Continue" without a restart', async (t) => {
+    const g = t.game, w = g.win, FS = g.FS;
+    await sleep(1000);
+    const all = g.saves().map((n) => ({ n, data: FS.readFile(SAVES + '/' + n), at: FS.stat(SAVES + '/' + n).mtime.getTime() }));
+    const save = all.find((f) => f.n === SAVE.file);
+    try {
+      all.forEach((f) => FS.unlink(SAVES + '/' + f.n));
+      await g.click(...menuButton(g, MENU.PREFERENCES));             // the menu comes up anew, now without savegames
+      await g.waitScreen(SCREEN.OPTIONS);
+      await sleep(500);
+      await g.click(...g.std(469 + 50, 438 + 12));
+      await g.waitScreen(SCREEN.MAINMENU);
+      await sleep(1000);
+      await g.click(...menuButton(g, MENU.LOAD));
+      await sleep(1500);
+      if (!t.eq(w.__ja2Screen, SCREEN.MAINMENU, 'without a savegame, Continue does nothing')) return;
+      importSaves(g, [new w.File([save.data], 'test-first.sav', { lastModified: save.at })]);
+      await waitFor(() => g.saves().includes('test-first.sav'), 5000, 'the import');
+      await sleep(500);
+      await g.click(...menuButton(g, MENU.LOAD));
+      await g.waitScreen(SCREEN.SAVE_LOAD);
+      await sleep(1500);
+      await g.click(...g.std(320 + 100, 438 + 12));                  // Cancel
+      await g.waitScreen(SCREEN.MAINMENU);
+      t.ok(true, 'after the import it opens the load screen');
+    } finally {
+      removeTestFiles(g);
+      all.forEach((f) => { FS.writeFile(SAVES + '/' + f.n, f.data); FS.utime(SAVES + '/' + f.n, f.at, f.at); });
+      await flush(g);
+    }
+  }, { timeout: 60000 });
 
   test('load a savegame with the mouse', async (t) => {
     const g = t.game;
@@ -1495,6 +1621,7 @@ session('tablet 1180x706, touch, doors, vehicle, right click', { w: 1180, h: 706
     t.ok(near(set, [170, 330, 220]), 'effects 170, speech 330, music 220: ' + JSON.stringify(set));
     await press(g, ...g.std(320, 60), 80, 600);          // a tap on the title
     t.ok(near(await knobs(), set), 'a tap elsewhere moves none of them (' + JSON.stringify(await knobs()) + ')');
+    await fullScreenSwitch(t, g);
     await g.press('Escape', 'Escape', 27);
     await g.waitScreen(SCREEN.GAME);
     await sleep(1000);

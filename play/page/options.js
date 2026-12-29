@@ -1,3 +1,39 @@
+// --- Full screen (options screen, off at first) ----------------------------------------------------------
+// iOS keeps its bar with the clock and the battery over a home screen app, whatever the manifest says. On an
+// iPad the browser's own full screen hides it; an iPhone has none for pages (and no bar in landscape). A browser
+// only allows it in a tap, so a start with it on waits for the first one, and so does the way back from another
+// app. Left by the player (iOS has a button and a swipe for it), it stays off until the next start.
+// decisions/2026-12-29-full-screen-on-the-ipad.md.
+var fullScreen = (function(){
+  var KEY = 'ja2_fullscreen', left = false;
+  function wanted(){ try { return localStorage.getItem(KEY) === '1'; } catch(e){ return false; } }
+  function active(){ return !!document.fullscreenElement; }
+  function enter(){
+    try {
+      var p = document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      if (p) p.catch(function(e){ left = true; console.warn('[full screen]', e); });
+    } catch(e){ left = true; console.warn('[full screen]', e); }
+  }
+  window.addEventListener('touchend', function(){ if (wanted() && !left && !active() && document.fullscreenEnabled) enter(); }, true);
+  document.addEventListener('fullscreenchange', function(){
+    // Gone while the app is still in front: that was the player, not a change to another app.
+    if (!active()) setTimeout(function(){ if (!active() && document.visibilityState === 'visible') left = true; scaleSetting.update(); }, 600);
+    scaleSetting.update();
+  });
+  document.addEventListener('visibilitychange', function(){ if (document.hidden && active()) left = false; });
+  return {
+    // Not where the app fills the screen already (Android, from the home screen).
+    offered: function(){ return navigator.maxTouchPoints > 0 && !!document.fullscreenEnabled && (active() || !matchMedia('(display-mode: fullscreen)').matches); },
+    on: function(){ return wanted() && !left; },
+    set: function(on){
+      try { if (on) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch(e){}
+      left = false;
+      if (on && !active()) enter();
+      if (!on && active()) document.exitFullscreen().catch(function(){});
+    }
+  };
+})();
+
 // --- Scale setting (options screen) -----------------------------------------------------------------
 // Picks the ?scale factor for the next start: the engine takes its resolution from ja2.json at boot
 // only, so a change shows after a restart. Offers the factors this display can use (windowRes() never
@@ -29,6 +65,11 @@ var scaleSetting = (function(){
       '<button type="button" data-touch="gestures"' + (orig ? '' : ' class="on"') + '>Gestures</button>' +
       '<button type="button" data-touch="original"' + (orig ? ' class="on"' : '') + '>Original</button>';
   }
+  function renderFull(){
+    var b = box.querySelector('[data-act="full"]');
+    b.hidden = !fullScreen.offered();
+    b.classList.toggle('on', fullScreen.on());
+  }
   // What a choice means, for a while after it: the box is over the game's options, so it stays small otherwise.
   function say(text){
     note.textContent = text; note.hidden = false;
@@ -59,10 +100,11 @@ var scaleSetting = (function(){
     row.className = 'row';
     note = document.createElement('div');
     note.className = 'note'; note.hidden = true;
-    var line = document.createElement('div');          // the scale, then the log (logView) mid-game
+    var line = document.createElement('div');          // the scale, which game data (ownZip), the log (logView) mid-game
     line.className = 'line';
     line.appendChild(row);
-    line.insertAdjacentHTML('beforeend', '<span class="sep"></span><button type="button" data-act="log">Log</button>');
+    line.insertAdjacentHTML('beforeend', '<span class="sep"></span><button type="button" data-act="full" hidden>Full screen</button><button type="button" data-act="data">Game data</button>' +
+      '<button type="button" data-act="log">Log</button>');
     box.appendChild(line);
     // Which touch controls (controls.js): the gestures, or Stracciatella's own with its menu. At once.
     touchRow = document.createElement('div');
@@ -76,6 +118,12 @@ var scaleSetting = (function(){
       if (!b) return;
       b.blur();                                        // Space/Enter belong to the game, not this button
       if (b.dataset.act === 'log') logView.open();
+      else if (b.dataset.act === 'data') ownZip.dialog();
+      else if (b.dataset.act === 'full'){
+        fullScreen.set(!fullScreen.on());
+        renderFull();
+        if (fullScreen.on()) say('Hides the bar with the clock. Tap here again to leave it. The game fits the screen exactly after a restart.');
+      }
       else if (b.dataset.touch) chooseTouch(b.dataset.touch === 'original');
       else choose(+b.dataset.scale);
     });
@@ -85,6 +133,7 @@ var scaleSetting = (function(){
       if (!box) build();
       var show = !!window.__ja2Booted && window.__ja2Screen === OPTIONS;
       if (show && box.hidden){ render(); renderTouch(); note.hidden = true; }
+      if (show) renderFull();
       box.hidden = !show;
     }
   };
