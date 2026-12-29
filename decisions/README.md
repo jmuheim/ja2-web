@@ -4,6 +4,8 @@ The project: ja2-web v1.0.4 (JA2 Stracciatella as WebAssembly), extended into a 
 
 Project decisions, one per file, named `YYYY-MM-DD-short-slug.md` after the date the decision was made. Each file gives the status, the reasons, the alternatives and what comes next. Superseded decisions stay, with their status updated.
 
+Until the fork, the web files were at the repository's root, the engine's changes were patch files in `engine/patches/` and its builds were in git: [what went where](2026-12-14-public-fork-of-ja2-web.md).
+
 Decisions from before 2026-12-14 were written down afterwards from the Claude Code sessions of 2026-12-13 and the handover from an earlier Claude app chat.
 
 ## Platform and hosting
@@ -26,7 +28,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-21 | [A README.md that lists our changes](2026-12-21-readme-lists-our-changes.md) | implemented |
 | 2026-12-29 | [The page's scripts and styles in files by topic, not in index.html](2026-12-29-page-in-files-by-topic.md) | implemented and tested, iPad test pending |
 | 2026-12-29 | [The page's files start as one set of one version](2026-12-29-page-files-as-one-set.md) | implemented, tests pass, iPad and iPhone test pending |
-| 2026-12-14 | [Turn the work into a public fork of ja2-web](2026-12-14-public-fork-of-ja2-web.md) | decided, on hold |
+| 2026-12-14 | [Turn the work into a public fork of ja2-web](2026-12-14-public-fork-of-ja2-web.md) | converted, not published yet |
 | 2026-12-14 | [Test the current version thoroughly first](2026-12-14-test-current-version-first.md) | active |
 | 2026-12-14 | [Remove the unused video `ja2-mov.mp4`](2026-12-14-remove-unused-video.md) | implemented |
 

@@ -1,13 +1,12 @@
 # Engine build
 
-The engine (`e/<hash>/ja2.{js,wasm,data}`) is built from the source of [Virtastic/ja2-web](https://github.com/Virtastic/ja2-web) at tag `v1.0.4`, with our changes on top. See [decisions/2026-12-19-build-engine-from-source.md](../decisions/2026-12-19-build-engine-from-source.md).
+The engine (`play/e/<hash>/ja2.{js,wasm,data}`, not in git) is built from the source in this repository: [Virtastic/ja2-web](https://github.com/Virtastic/ja2-web) at tag `v1.0.4`, with our changes on top. See [decisions/2026-12-19-build-engine-from-source.md](../decisions/2026-12-19-build-engine-from-source.md).
 
 ## Setting up (once)
 
 ```sh
 engine/setup-toolchain.sh      # emsdk 6.0.1, Rust nightly-2026-07-02, cmake, ninja → engine/toolchain (2.5 GB)
 engine/fetch-deps.sh           # the source archives CMake would download → engine/toolchain/downloads
-engine/setup-source.sh         # ja2-web v1.0.4 → engine/src, our patches applied on branch engine-patches
 ```
 
 The first build fetches the Rust crates and the emscripten SDL2 port; after that it needs no network.
@@ -15,26 +14,28 @@ The first build fetches the Rust crates and the emscripten SDL2 port; after that
 ## Building
 
 ```sh
-engine/build.sh                # → e/<hash>/, prints the hash
+engine/build.sh                # → play/e/<hash>/, prints the hash
                                # the hash is over all three files; files in ja2.data come from fsroot/ in the source,
                                # a second copy of source-ja2/assets/: change both
 ```
 
-Then open the game or the tests with `?engine=<hash>`, e.g. http://localhost:8795/index.html?engine=0123456789ab. The game switches to a build only when `__ENGINE_VER` in `index.html` is set to its hash; then set `REF` in `tests/run.html` to it too, so the tests compare frames with it.
+Then open the game or the tests with `?engine=<hash>`, e.g. http://localhost:8795/index.html?engine=0123456789ab. `play/server.py` starts the build named in `play/e/default`, which the first build writes; to switch, put the new hash there, then set `REF` in `tests/run.html` to it too, so the tests compare frames with it.
 
-`ENGINE_SRC` and `ENGINE_BUILD` point elsewhere (Claude's sandbox may not write `.git/config` or `.gitmodules` inside the repository, so it keeps the checkout and the build tree in `/private/tmp/claude-501/ja2-engine/`). The build replaces this Mac's paths in the binary with `/src`, `/build`, `/rustup` and `/cargo`.
+`ENGINE_BUILD` and `ENGINE_TOOLCHAIN` point elsewhere (Claude's sandbox may not write `.gitmodules` inside the repository, so it keeps the build tree in `/private/tmp/claude-501/`). The Docker build (`Dockerfile`, `wasm-build/version-engine.sh`) uses the same flags and names the build the same way. The build replaces this Mac's paths in the binary with `/src`, `/build`, `/rustup` and `/cargo`.
 
 ## Our changes
 
-They are commits on branch `engine-patches` of the checkout, kept here as patch files:
+They are commits on `source-ja2/` and `fsroot/`, the first 40 right after `v1.0.4`:
 
 ```sh
-cd engine/src && git format-patch -N -o ../patches v1.0.4..engine-patches  # after a change
+git log --reverse --oneline v1.0.4.. -- source-ja2 fsroot
 ```
 
-`setup-source.sh` applies them with `git am`. Each patch is one change with its reasons in the commit message; the decisions in `decisions/` say what the change is for.
+Each commit is one change with its reasons in the commit message; the decisions in `decisions/` say what the change is for.
 
 ## Builds
+
+The builds up to the fork, when they were in git. Patch 0001 is the first commit after `v1.0.4`, and so on.
 
 | Build | Source | Status |
 |---|---|---|

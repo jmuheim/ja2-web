@@ -1,22 +1,23 @@
 # ja2-web for touch devices, with a walkthrough built in
 
-This is [ja2-web](https://github.com/Virtastic/ja2-web) v1.0.4 (JA2 Stracciatella as WebAssembly), extended into a web app for the iPad and the iPhone. It plays offline as a web app, has more sophisticated touch controls and an optional in-game guide with tips for every place: quests, secret places, etc.
+This is a fork of [Virtastic/ja2-web](https://github.com/Virtastic/ja2-web), from its v1.0.4 (JA2 Stracciatella as WebAssembly), extended into a web app for the iPad and the iPhone. It plays offline as a web app, has more sophisticated touch controls and an optional in-game guide with tips for every place: quests, secret places, etc.
 
-This file lists what we changed and added compared with the release. The reasons, the alternatives and the details are in [decisions/](decisions/README.md), one file per decision. The original release notes are in [README.txt](README.txt); branch `master` keeps the release unchanged.
+The first part of this file lists what we changed and added; [the original's README](#ja2-web) follows below it. The reasons, the alternatives and the details are in [decisions/](decisions/README.md), one file per decision. Branch `main` stays as the original's. This fork is not affiliated with Virtastic: please report problems with it [here](https://github.com/jmuheim/ja2-web), not there.
 
 ## Running it
 
-- `python3 server.py` serves http://localhost:8795 (see [CLAUDE.md](CLAUDE.md) for the iPad over Tailscale and the iPhone over HTTPS on the local network).
-- The game data (`ja2-gamedata.js`, `ja2-gamedata.data`) is built outside the repository from your own JA2 Gold, see [the data package](decisions/2026-12-13-game-data-as-hosted-package.md). No game data is in git.
+- `engine/build.sh` builds the engine, after a one-time setup ([engine/README.md](engine/README.md)). No built engine is in git.
+- `python3 play/server.py` serves http://localhost:8795 (see [CLAUDE.md](CLAUDE.md) for the iPad over Tailscale and the iPhone over HTTPS on the local network).
+- The game data (`ja2-gamedata.js`, `ja2-gamedata.data`, in `play/`) is built from your own JA2 Gold, see [the data package](decisions/2026-12-13-game-data-as-hosted-package.md). No game data is in git.
 
 ## Platform and hosting
 
 - **Web app for the iPad**, added to the home screen, built on the release ([decision](decisions/2026-12-13-web-app-on-ipad.md)).
 - **Served from the Mac**: to the iPad through Tailscale ([decision](decisions/2026-12-13-host-from-mac-via-tailscale.md)), to the iPhone over HTTPS on the local network, port 8796 ([decision](decisions/2026-12-15-iphone-over-lan-https.md)).
-- **Our own engine**, built from the ja2-web source with our changes as patches ([decision](decisions/2026-12-19-build-engine-from-source.md), [engine/README.md](engine/README.md)). This branch ships only our builds; the release's prebuilt engine (`e/657728f4e689`) was removed here and is still on `master` ([decision](decisions/2026-12-20-own-engine-as-default.md)).
+- **Our own engine**, built from the source in this repository with our changes ([decision](decisions/2026-12-19-build-engine-from-source.md), [engine/README.md](engine/README.md)).
 - **A JA2 icon** for the browser tab and the home screen ([decision](decisions/2026-12-14-ja2-icon.md)).
-- **The page in files by topic**: the scripts and styles of `index.html` are in `page/` ([decision](decisions/2026-12-29-page-in-files-by-topic.md)).
-- **English UI strings** throughout; the unused video `ja2-mov.mp4` removed ([decision](decisions/2026-12-14-remove-unused-video.md)).
+- **The page in files by topic**: the scripts and styles of `index.html` are in [play/page/](play/page/) ([decision](decisions/2026-12-29-page-in-files-by-topic.md)).
+- **English UI strings** throughout; the video `ja2-mov.mp4` is the original's and not used here ([decision](decisions/2026-12-14-remove-unused-video.md)).
 
 ## Game data, offline play and memory
 
@@ -56,7 +57,7 @@ This file lists what we changed and added compared with the release. The reasons
 
 ## Touch controls
 
-All in [controls.js](controls.js), on top of Stracciatella's touch mode, through synthetic mouse and keyboard events ([decision](decisions/2026-12-13-touch-input-through-synthetic-mouse.md), [live reload](decisions/2026-12-13-controls-js-live-reload.md)).
+All in [controls.js](play/controls.js), on top of Stracciatella's touch mode, through synthetic mouse and keyboard events ([decision](decisions/2026-12-13-touch-input-through-synthetic-mouse.md), [live reload](decisions/2026-12-13-controls-js-live-reload.md)).
 
 | Gesture | Does |
 |---|---|
@@ -91,7 +92,7 @@ All in [controls.js](controls.js), on top of Stracciatella's touch mode, through
 
 ## Engine patches
 
-In [engine/patches/](engine/patches/), on ja2-web v1.0.4:
+The first commits after v1.0.4, one for each, in this order (`git log --reverse v1.0.4..`):
 
 | Patch | Change |
 |---|---|

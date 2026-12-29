@@ -14,11 +14,11 @@ node --test tests/test_sw.mjs
 
 `run.mjs` starts the test server when none is running, runs several sessions at a time, each in a browser of its own, and prints the failures. A full run takes about two minutes. Set it up once as in [the decision](../decisions/2026-12-29-headless-chrome-for-the-tests.md).
 
-In a normal tab, or on the iPad: start `tests/serve.sh` (test instance of `server.py` on port 8797), then open http://localhost:8797/tests/run.html?auto. The page shows the results, stores them in `tests/out/results/` (`latest.json` and one file per run), and sets its title to `PASS` or `FAIL`. `tests/results.py` prints the last run.
+In a normal tab, or on the iPad: start `tests/serve.sh` (test instance of `play/server.py` on port 8797), then open http://localhost:8797/tests/run.html?auto. The page shows the results, stores them in `tests/out/results/` (`latest.json` and one file per run), and sets its title to `PASS` or `FAIL`. `tests/results.py` prints the last run.
 
 | Parameter | |
 |---|---|
-| `?engine=<hash>` | the engine under test, from `e/<hash>/` (default: the one `index.html` starts) |
+| `?engine=<hash>` | the engine under test, from `play/e/<hash>/` (default: the one in `play/e/default`) |
 | `?ref=<hash>` | the engine whose frames are the reference (default `459a8a0c854c`, the default engine) |
 | `?only=<regex>` | only tests whose `session: name` matches, e.g. `only=^phone` |
 | `?auto` | start at once |
@@ -30,7 +30,7 @@ There a full run takes a few minutes, and the tab must stay visible: Chrome stop
 
 - **A normal tab:** when the suites were written, Claude's sandbox kept a headless Chrome from starting, so they run in a tab, started through the Chrome extension, or by hand. The page also runs on the iPad. Since 2026-12-29 `run.mjs` opens the same page in [a headless Chrome](../decisions/2026-12-29-headless-chrome-for-the-tests.md); `drive.mjs` is for single scripts.
 - **Port 8797 is another origin** than the game on 8795: its own IndexedDB, service worker and localStorage. The tests never see or change the saves of the game on this Mac.
-- **Its savegame backup is `tests/out/saves`**, seeded by `serve.sh` from `ja2-saves-backup/` with the saves in `saves.txt`. Uploads to the backup are answered by the harness and never sent, so even that folder only changes when `serve.sh` seeds it.
+- **Its savegame backup is `tests/out/saves`**, seeded by `serve.sh` from `play/ja2-saves-backup/` with the saves in `saves.txt`. Uploads to the backup are answered by the harness and never sent, so even that folder only changes when `serve.sh` seeds it.
 
 ## What is tested
 
@@ -46,13 +46,13 @@ There a full run takes a few minutes, and the tab must stay visible: Chrome stop
 
 The harness copies frames from the engine's own upload (`texSubImage2D` of the whole framebuffer), not from the screen. Each frame is stored as `tests/out/frames/<engine>/<name>.png` and compared with the reference engine's frame of the same name; differing pixels are marked in `<name>.diff.png`. Menus must match to 0.1 %, the battle screens to a few percent (blinking, animations).
 
-The frames are game art: `tests/out/` is not in git. To make new references, run the suite with the `?ref` engine (by default the default engine). The prebuilt v1.0.4 engine `657728f4e689` was removed on 2026-12-20; to compare with it, restore `e/657728f4e689/` from the repository history.
+The frames are game art: `tests/out/` is not in git. To make new references, run the suite with the `?ref` engine (by default the default engine). The prebuilt v1.0.4 engine `657728f4e689` was removed on 2026-12-20; to compare with it, copy `e/657728f4e689/` from the original's v1.0.4 release to `play/e/`.
 
 Before a frame the mouse moves to (40, 40): the engine only draws when something changes, and closer than 15 px to an edge it scrolls the map.
 
 ## The test saves
 
-They are listed in `saves.txt`; `serve.sh` seeds the test backup from `tests/saves/` (frozen copies) or else from `ja2-saves-backup/`. Neither is in git.
+They are listed in `saves.txt`; `serve.sh` seeds the test backup from `tests/saves/` (frozen copies) or else from `play/ja2-saves-backup/`. Neither is in git.
 
 `2026-12-22t12-52-08z-wire-cutters.sav` (in `tests/saves/`, the player's quick save of 2026-12-22, 13:52): day 1, Drassen airport (B13) in real time, Mud66 selected with wire cutters in hand at the airport fence. It loads on the tactical screen. The session "tablet 1180x706, touch, wire cutters" uses it: a long press on the fence cuts it, the movement menu's action button keeps action mode and two quick taps on the fence cut it. It finds the fence by trying the tiles around Mud66, and copies the save to `QuickSave.sav` so a quick load brings the fence back.
 

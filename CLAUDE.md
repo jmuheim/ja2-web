@@ -1,30 +1,30 @@
 # Working on this repository
 
-This is the ja2-web v1.0.4 release (JA2 Stracciatella as WebAssembly), extended into a version for touch devices with a walkthrough built in: a web app for the iPad and the iPhone that also plays offline, touch controls, an in-game guide with tips for every place, live game data from the engine for players who want to see everything ("god mode"), and our own engine builds with patches for all that. Read [decisions/README.md](decisions/README.md) first: it explains what was decided and why.
+This is a fork of [Virtastic/ja2-web](https://github.com/Virtastic/ja2-web) (JA2 Stracciatella as WebAssembly), from its v1.0.4, extended into a version for touch devices with a walkthrough built in: a web app for the iPad and the iPhone that also plays offline, touch controls, an in-game guide with tips for every place, live game data from the engine for players who want to see everything ("god mode"), and our own changes to the engine for all that. Read [decisions/README.md](decisions/README.md) first: it explains what was decided and why. The work began in the release bundle, without the source; decisions from before the fork name the files at their old places ([what went where](decisions/2026-12-14-public-fork-of-ja2-web.md)).
 
 ## Conventions
 
 - **Language:** all text in the repository is English (docs, UI strings, comments, file names). Talk to the user in German (Swiss spelling, no ß) unless they write in English.
 - **Decisions:** record every decision in `decisions/` as `YYYY-MM-DD-short-slug.md` and add a row to `decisions/README.md`. When a decision changes, update the old file's status instead of deleting it. A change the player or the developer notices also gets a line in [README.md](README.md), which lists all our changes.
 - **Knowledge:** project knowledge belongs in this repository, not in Claude's memory.
-- **Git:** work on branch `touch-devices-and-walkthrough`; `master` keeps the unchanged ja2-web release (see [decisions/2026-12-20-branch-touch-devices-and-walkthrough.md](decisions/2026-12-20-branch-touch-devices-and-walkthrough.md)). Commit only when the user says "commit". Never push. Never commit game data or savegames.
-- **Engine:** our own build `e/7e8f2dd4684a/` is the default (the prebuilt v1.0.4 build was removed on 2026-12-20, see [decisions/2026-12-20-own-engine-as-default.md](decisions/2026-12-20-own-engine-as-default.md)). Engine changes are patches on the ja2-web source in `engine/patches/`, built with `engine/build.sh` into `e/<hash>/`, see [engine/README.md](engine/README.md). `index.html` starts the build named in `__ENGINE_VER`; `?engine=<hash>` tries another one. Everything else goes into `index.html` (HTML, the engine version and the message for missing files only), `page/`, `controls.js`, `guide.js`, `data-worker.js`, `sw.js`, `server.py` and `manifest.webmanifest`.
-- **The page's code:** `index.html` loads `page/*.js` as classic scripts, in this order; they share globals. Read only the file of your topic. A new file needs only its tag in `index.html`: `sw.js` reads the list there and starts all files as one version (see [decisions/2026-12-29-page-in-files-by-topic.md](decisions/2026-12-29-page-in-files-by-topic.md) and [decisions/2026-12-29-page-files-as-one-set.md](decisions/2026-12-29-page-files-as-one-set.md)).
+- **Git:** work on branch `touch-devices-and-walkthrough`; `main` stays as the original's (see [decisions/2026-12-20-branch-touch-devices-and-walkthrough.md](decisions/2026-12-20-branch-touch-devices-and-walkthrough.md)). Commit only when the user says "commit". Never push. Never commit game data or savegames.
+- **Engine:** its source is `source-ja2/`; files packed into `ja2.data` come from `fsroot/`, a second copy of `source-ja2/assets/`. One change is one commit, with its reasons in the message, apart from changes to the page. `engine/build.sh` builds it into `play/e/<hash>/` (not in git), see [engine/README.md](engine/README.md). `play/server.py` starts the build named in `play/e/default`; `?engine=<hash>` tries another one. Everything of the page is in `play/`: `index.html` (HTML, the engine version and the message for missing files only), `page/`, `controls.js`, `guide.js`, `data-worker.js`, `sw.js`, `server.py` and `manifest.webmanifest`. A new file there also needs a `COPY` in the `Dockerfile`.
+- **The page's code:** `index.html` loads `play/page/*.js` as classic scripts, in this order; they share globals. Read only the file of your topic. A new file needs only its tag in `index.html`: `sw.js` reads the list there and starts all files as one version (see [decisions/2026-12-29-page-in-files-by-topic.md](decisions/2026-12-29-page-in-files-by-topic.md) and [decisions/2026-12-29-page-files-as-one-set.md](decisions/2026-12-29-page-files-as-one-set.md)).
 
   | Topic | File |
   |---|---|
-  | Styles | `page/style.css` |
-  | Loading screen, start-up watch | `page/boot.js` |
-  | Screen constants, side panel, panel over the map | `page/side-panel.js` |
-  | Zoom, canvas layout, screen changes, game state, toast | `page/layout.js` |
-  | Loading `controls.js`, live reload (`?dev`) | `page/hosts.js` |
-  | Start resolution, audio context | `page/resolution.js` |
-  | Own data folder (`?src=local`) | `page/own-data.js` |
-  | Cloud Locker (`?src=cloud`, unused here) | `page/cloud.js` |
-  | Savegame backup, export, import | `page/saves.js` |
-  | Options screen (scale, touch controls), flight recorder, restart and stuck watch, engine log | `page/options.js` |
-  | Engine memory, `Module`, sync, audio resume, frame pump | `page/engine.js` |
-  | Data package, version line, service worker registration | `page/data-package.js` |
+  | Styles | `play/page/style.css` |
+  | Loading screen, start-up watch | `play/page/boot.js` |
+  | Screen constants, side panel, panel over the map | `play/page/side-panel.js` |
+  | Zoom, canvas layout, screen changes, game state, toast | `play/page/layout.js` |
+  | Loading `controls.js`, live reload (`?dev`) | `play/page/hosts.js` |
+  | Start resolution, audio context | `play/page/resolution.js` |
+  | Own data folder (`?src=local`) | `play/page/own-data.js` |
+  | Cloud Locker (`?src=cloud`, unused here) | `play/page/cloud.js` |
+  | Savegame backup, export, import | `play/page/saves.js` |
+  | Options screen (scale, touch controls), flight recorder, restart and stuck watch, engine log | `play/page/options.js` |
+  | Engine memory, `Module`, sync, audio resume, frame pump | `play/page/engine.js` |
+  | Data package, version line, service worker registration | `play/page/data-package.js` |
 
 - **Shell commands:** keep them simple, one command per call, no long `&&` chains: they get through the sandbox's review without asking the user (user, 2026-12-19).
 - **Tests:** run the regression tests on your own when a change needs them (user, 2026-12-29).
@@ -33,11 +33,11 @@ This is the ja2-web v1.0.4 release (JA2 Stracciatella as WebAssembly), extended 
 
 ## Running and testing
 
-- `python3 server.py` in this folder serves http://localhost:8795. The iPad reaches it through `tailscale serve --bg 8795`. The iPhone has no Tailscale and uses https on port 8796 in the same Wi-Fi, see [decisions/2026-12-15-iphone-over-lan-https.md](decisions/2026-12-15-iphone-over-lan-https.md).
-- The game data package (`ja2-gamedata.js`, `ja2-gamedata.data`) is built outside the repository, see [decisions/2026-12-13-game-data-as-hosted-package.md](decisions/2026-12-13-game-data-as-hosted-package.md).
-- Controls: open the game with `?dev` and `controls.js` reloads live. Check syntax with `node --check controls.js`. Test in desktop Chrome with synthetic touch events; the final test happens on the user's iPad.
-- Phone-sized tests: open a page of the same origin (e.g. `50x.html`), put `index.html` into an iframe of the phone's size (an iPhone in landscape is about 734×393 inside the safe area) and script it through `contentWindow`. The game then sees that window size.
+- `python3 play/server.py` serves http://localhost:8795. The iPad reaches it through `tailscale serve --bg 8795`. The iPhone has no Tailscale and uses https on port 8796 in the same Wi-Fi, see [decisions/2026-12-15-iphone-over-lan-https.md](decisions/2026-12-15-iphone-over-lan-https.md).
+- The game data package (`play/ja2-gamedata.js`, `play/ja2-gamedata.data`, ignored by git) is built outside the repository, see [decisions/2026-12-13-game-data-as-hosted-package.md](decisions/2026-12-13-game-data-as-hosted-package.md).
+- Controls: open the game with `?dev` and `controls.js` reloads live. Check syntax with `node --check play/controls.js`. Test in desktop Chrome with synthetic touch events; the final test happens on the user's iPad.
+- Phone-sized tests: open a page of the same origin (e.g. `privacy.html`), put `index.html` into an iframe of the phone's size (an iPhone in landscape is about 734×393 inside the safe area) and script it through `contentWindow`. The game then sees that window size.
 - Headless Chrome for checks and screenshots: `tests/drive.mjs`, see [decisions/2026-12-29-headless-chrome-for-the-tests.md](decisions/2026-12-29-headless-chrome-for-the-tests.md).
-- Regression tests: `node tests/run.mjs` (headless Chrome, Node 22.12 or newer, about two minutes; `--only <regex>`, `--engine <hash>`), or by hand `tests/serve.sh` and http://localhost:8797/tests/run.html?auto in a visible tab; `tests/results.py` prints the last result. `python3 -m unittest tests/test_server.py` for the server, `node --test tests/test_sw.mjs` for `sw.js`. Run them after every change to the engine or the web layer, see [tests/README.md](tests/README.md).
+- Regression tests: `node tests/run.mjs` (headless Chrome, Node 22.12 or newer, about two minutes; `--only <regex>`, `--engine <hash>`), or by hand `tests/serve.sh` and http://localhost:8797/tests/run.html?auto in a visible tab; `tests/results.py` prints the last result. `python3 -m unittest tests/test_server.py` for the server, `node --test tests/test_sw.mjs` for `play/sw.js`. Run them after every change to the engine or the web layer, see [tests/README.md](tests/README.md).
 - `tests/lazy-read.html` checks whether game data can be read synchronously from storage, see [decisions/2026-12-15-read-archives-on-demand.md](decisions/2026-12-15-read-archives-on-demand.md).
 - The sandbox cannot read the user's JA2 install or the prepared Data folder. Give the user the commands to run.

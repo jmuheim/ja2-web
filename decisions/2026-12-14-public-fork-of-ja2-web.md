@@ -1,6 +1,6 @@
 # Turn the work into a public fork of ja2-web
 
-- **Status:** decided, on hold until the current version has proven stable (see [Test the current version thoroughly first](2026-12-14-test-current-version-first.md))
+- **Status:** converted on 2026-12-29: this repository is the result. Publishing waits for the user, who wants the current version proven stable on the iPad first (see [Test the current version thoroughly first](2026-12-14-test-current-version-first.md))
 - **Date:** 2026-12-14
 
 ## Context
@@ -37,24 +37,21 @@ Checked on 2026-12-29 against the full checkout of the original in `/private/tmp
 | `.gitignore` | merged into the original's |
 | Release bundle only: `Dockerfile`, `docker-compose.yml`, `nginx.conf`, `README.txt`, `50x.html`, `index.html.orig` | not carried over: the original has its own (`tests/` and `CLAUDE.md` mention `50x.html`, use another page there) |
 
-## Steps (updated 2026-12-29)
+## How it was converted (2026-12-29)
 
-Claude prepares the fork locally from that checkout, so the user needs no clone first. The conversion is a script: it can run again when more commits arrive here.
+A script, `fork/convert.py` in the old repository, wrote the commits anew, without `git filter-repo` and without a rebase: each of our commits gets the original's files after our engine commits, plus our own files of that commit at their new places. So one commit stays one commit, with its message, dates and parents (the merge too), and nothing can conflict. Our 40 engine commits come first. Commits named in the messages and the decisions got their new names.
 
-1. Claude: clone the checkout to `/private/tmp/claude-501/ja2-fork`, branch `touch-devices-and-walkthrough` from `engine-patches` (`v1.0.4` plus our 40 engine commits).
-2. Claude: rewrite a copy of this repository with `git filter-repo` (paths as above, email through a mailmap, no `e/` and `engine/patches/`), then replay the 82 commits on the engine commits with `git rebase --rebase-merges`; there is one merge commit (`d1ea280`). A replay, not a graft: our commits do not contain the original's source, so a graft would look as if we had deleted it.
-3. Claude: one or more commits that fit our files to the fork:
-   - `Dockerfile`: copy `page/`, `icons/` and the new files in `play/`. `infra/nginx.conf` needs no change, it already sends `no-cache` for everything but the engine.
-   - `index.html`: back to the placeholder `__ENGINE_VERSION__`, which `wasm-build/version-engine.sh` fills in.
-   - The 1 GB memory maximum moves from `engine/build.sh` to `wasm-build/env.sh`, so the Docker build has it too.
-   - Paths in `engine/build.sh`, `tests/`, `walkthrough/build-guide.py`, `CLAUDE.md`, `README.md` and the decisions.
-4. Claude: build the engine from the fork and compare it with `7e8f2dd4684a`, run all tests, check the points below.
-5. User: the fork exists since 2026-12-21 and is still untouched (only `main`, same commit as the original); switch Actions off in its settings, move the prepared folder out of `/private/tmp` (macOS empties it), push.
-6. User: move the ignored files the work needs into the new folder: data package, savegame backup, TLS certificate, `engine/toolchain/`, `walkthrough/raw/`.
+- **`README.md` and `.gitignore`:** ours and the original's, one after the other, in every commit.
+- **`ja2-mov.mp4`, `privacy.html`, `data-manifests.json`, `og.png`:** the original's, untouched.
+- **The engine's version:** `play/index.html` has the original's placeholder `__ENGINE_VERSION__`. The Docker build fills it in, and locally `play/server.py` does, from `play/e/default`, which `engine/build.sh` writes. The hash is over all three engine files in both.
+- **1 GB of memory at most:** now in `wasm-build/env.sh`, so the Docker build has it too. `Dockerfile` copies our files as well; that image has not been built (it needs the original's base image from `Dockerfile.builder`).
+- **The original's release workflow** (`.github/workflows/release.yml`) does not know our files. It is not used here.
+
+The changes that fit the files to their new places are the commits after the conversion. If more commits arrive in the old repository before the move, the script runs again and these commits are cherry-picked onto the new result.
 
 ## Before pushing
 
-- **Author email:** `git log --format='%ae %ce' v1.0.4..` shows only the noreply address, except the author of patch 0001; `git log -S'the personal address' v1.0.4..` finds nothing.
+- **Author email:** `git log --format='%ae %ce' v1.0.4..` shows only the noreply address, except the author of patch 0001; the old address is nowhere in the history.
 - **Menu icons (decided 2026-12-29):** three stance icons were cut out of the game's movement menu, which is game art. The buttons now have [text labels](2026-12-20-stance-buttons.md), and the files are gone. The rewrite also takes them out of the history: `icons/menu-stand.png`, `menu-crouch.png`, `menu-prone.png` and the data URIs in the older versions of `controls.js`.
 - **Walkthrough texts:** spot check on 2026-12-20 for verbatim runs of 7 or more words between the sources in `walkthrough/raw/` and our notes, guide and `guide.json`: 78 runs, most of them short facts and name lists. Twelve sentences in the notes were too close to the source (`west.md`, `gamefaqs.md`, `manual.md`) and two tips in the guide (`guide/west.md` Tony, `guide/south.md` tank); all were reworded the same day and `guide.json` rebuilt. 44 runs of 7 to 10 words are left: name lists, game facts, button names and a few short manual phrases. The check only finds exact runs; reworded copies need a read. The sources with their own licences (the translated JAS guide, StrategyWiki) were not saved locally and are not covered. Checked again on 2026-12-29 with the new how-to and obscure tips: nothing new that is too close, `guide.json` has no run longer than 9 words.
 - **License:** keep `LICENSE`, `NOTICE` and `THIRD-PARTY-LICENSES.md`. Our `README.md` already lists all changes (GPL-3.0 asks for a notice of modifications).
