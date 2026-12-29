@@ -903,10 +903,14 @@ session('tablet 1180x706, touch, panel over the map', { w: 1180, h: 706, touch: 
   }, { timeout: 60000 });
 
   test('the arrow moves the panel and the buttons to the top right corner and back', async (t) => {
-    const g = t.game, s = strip(g), b = x(g), bar = g.doc.getElementById('ja2-bar'), h = g.win.__ja2View.height;
+    const g = t.game, s = strip(g), b = x(g), bar = g.doc.getElementById('ja2-bar'), v = g.win.__ja2View, h = v.height;
     await click(g, b);
     let sr = s.getBoundingClientRect(), br = bar.getBoundingClientRect();
-    t.ok(!s.hidden && sr.top < 100 && Math.abs(sr.right - g.opts.w) < 2, 'the strip is in the top right corner (' + Math.round(sr.left) + ',' + Math.round(sr.top) + ')');
+    t.ok(!s.hidden && Math.abs(sr.right - g.opts.w) < 2, 'the strip is at the right edge (' + Math.round(sr.left) + ',' + Math.round(sr.top) + ')');
+    // This save is a battle: the engine's bar with whose turn it is takes the top 20 rows.
+    t.ok(gameState(t, g).battle && Math.abs(sr.top - v.top - 20 * v.scale) < 1, 'in combat right below the engine\'s bar (' + sr.top + ')');
+    const real = g.win.__ja2GameState, tell = (st) => { g.win.__ja2State(JSON.stringify(st)); return s.getBoundingClientRect().top - v.top; };
+    t.eq([tell({ ...real, battle: false }), Math.round(tell(real) / v.scale)], [0, 20], 'flush with the edge when the combat ends, below the bar again when one starts');
     t.ok(br.top >= sr.bottom && br.top < sr.bottom + 20, 'the buttons right below it');
     t.eq(g.win.localStorage.getItem('ja2_dock'), 'top', 'remembered');
     t.eq(g.win.__ja2View.height, h, 'the battlefield keeps its size');
@@ -939,9 +943,13 @@ session('tablet 1180x706, touch, panel over the map', { w: 1180, h: 706, touch: 
   });
 });
 
-// The rubber band's group and the engine's messages, on both devices. The save: F12, real time, Mud66, Cliff and
+// The rubber band's group and the engine's messages, on the iPad, the iPhone and a long, low phone (Android,
+// 20:9), whose panel fills the column up to the guide's book, and an iPad on end with a big scale, whose panel
+// is as wide as the window. The save: F12, real time, Mud66, Cliff and
 // Hamous on foot (TRUCK_SAVE below).
-[['tablet 1194x834', { w: 1194, h: 834, touch: true }], ['phone 734x393', { w: 734, h: 393, touch: true }]].forEach(([device, opts]) => {
+[['tablet 1194x834', { w: 1194, h: 834, touch: true }], ['phone 734x393', { w: 734, h: 393, touch: true }],
+ ['phone 915x412', { w: 915, h: 412, touch: true }],
+ ['tablet 834x1194, scale 1.5', { w: 834, h: 1194, touch: true, query: 'scale=1.5' }]].forEach(([device, opts]) => {
   session(device + ', touch, several mercs and messages', opts, (test) => {
     const state = (g) => g.win.__ja2GameState, names = (g, k) => state(g).mercs.filter((m) => m[k]).map((m) => m.name);
     const $ = (g, sel) => g.doc.querySelector(sel);
@@ -952,6 +960,18 @@ session('tablet 1180x706, touch, panel over the map', { w: 1180, h: 706, touch: 
       await sleep(after || 900);
     }
 
+    // "x Item marks" is up while the guide marks items; three badges are the most the book had so far.
+    async function withMarks(t, g, check) {
+      const badges = $(g, '#ja2-guide-btn .badges'), was = badges.innerHTML;
+      g.win.Module._ja2_mark_items(1);
+      await waitFor(() => shown($(g, '#ja2-marks-off')), 5000, 'the button that turns the marks off');
+      badges.innerHTML = '<i>12</i><i>9</i><i>3</i>';
+      check();
+      badges.innerHTML = was;
+      $(g, '#ja2-marks-off').click();
+      await waitFor(() => state(g).itemMarks === null, 5000, 'the marks to go');
+    }
+
     test('loads the save; one merc: the inventory is up', async (t) => {
       const g = t.game;
       await g.waitScreen(SCREEN.MAINMENU, 60000);
@@ -960,6 +980,8 @@ session('tablet 1180x706, touch, panel over the map', { w: 1180, h: 706, touch: 
       t.eq(names(g, 'sel').length, 1, 'one merc selected');
       t.ok(!shown($(g, '#ja2-avatars')), 'no avatars');
       checkOverlaps(t, g, 'one merc');
+      await withMarks(t, g, () => checkOverlaps(t, g, 'one merc, item marks on'));
+      // No pause: the game stutters now, and the band of the next test must start where the finger landed all the same.
     }, { timeout: 150000 });
 
     test('a rubber band shows the group as avatars; a tap on one gives this merc the lead', async (t) => {
@@ -986,6 +1008,15 @@ session('tablet 1180x706, touch, panel over the map', { w: 1180, h: 706, touch: 
       });
       t.eq(state(g).panel, 'sm', 'the leader\'s inventory stays up');
       checkOverlaps(t, g, 'three mercs');
+      if (shown($(g, '#ja2-panel-x'))) {
+        await tapButton(t, g, '#ja2-panel-x', 600);
+        const top = $(g, '#ja2-side').getBoundingClientRect(), book = $(g, '#ja2-guide-btn').getBoundingClientRect();
+        t.ok(g.win.__ja2View.dock.top && Math.abs(top.top - g.win.__ja2View.top) < 1, 'the arrow moves the dock to the top, flush with the edge (' + top.top + ')');
+        t.ok(book.right <= top.left || book.top >= top.bottom, 'the guide\'s book is beside the panel or below it (' + [book.left, book.top].map(Math.round) + ')');
+        checkOverlaps(t, g, 'three mercs, dock at the top');
+        await withMarks(t, g, () => checkOverlaps(t, g, 'dock at the top, item marks on'));
+        await tapButton(t, g, '#ja2-panel-x', 600);
+      }
       const other = state(g).mercs.find((m) => m.multi && !m.sel);
       await tapButton(t, g, '#ja2-avatars [data-id="' + other.id + '"]', 1200);
       t.eq([names(g, 'sel'), names(g, 'multi').length], [[other.name], 3], 'a tap on ' + other.name + ' gives the lead, the group stays');

@@ -139,17 +139,27 @@ function layoutCanvas(){
     // the strip steps aside. decisions/2026-12-29-dock-right-messages-lifted.md.
     var ph = sidePanel.panelHeight(), sw = 640 * view.scale, sl = view.left + view.width - sw;
     var dtop = sidePanel.dockTop();
-    // At the top, below the guide's book and its badges (guide.js: 40 px at top 8, badges below).
-    var st = dtop ? view.top + 72 : view.top + (view.bfH - ph) * view.scale;
+    // At the top: flush with the edge, in combat below the engine's bar there (whose turn it is).
+    var bar = window.__ja2GameState && window.__ja2GameState.battle ? TOP_BAR * view.scale : 0;
+    var st = view.top + (dtop ? bar : (view.bfH - ph) * view.scale);
     var m = window.__ja2GameState && window.__ja2GameState.touchMenu;
     var menuCovered = !!m && left + (m.x + m.w) * cssW / fbW > sl && left + m.x * cssW / fbW < sl + sw &&
                       top + (m.y + m.h) * cssH / fbH > st && top + m.y * cssH / fbH < st + ph * view.scale;
     strip = true;
-    tx = Math.max(8, sl - 38); ty = dtop ? st + ph * view.scale - 30 : st;
+    // The arrow left of the strip; where the strip is as wide as the window, at the button bar's left end,
+    // which leaves it room (dock.room, controls.js). At the top the guide's book is there too, above the
+    // arrow or right of it (guide.js: 40 px, --ja2-col from the window's right edge, --ja2-top).
+    var beside = sl >= (dtop ? 56 : 46), sb = st + ph * view.scale;
+    if (dtop){
+      var root = document.documentElement.style;
+      root.setProperty('--ja2-col', vw - (beside ? sl : 102) + 'px');
+      root.setProperty('--ja2-top', (beside ? st : sb) + 8 + 'px');
+    }
+    tx = beside ? sl - 38 : 8; ty = beside ? (dtop ? sb - 30 : st) : dtop ? sb + 8 : st - 38;
     sidePanel.setStrip(!menuCovered);
     if (!menuCovered) sidePanel.placeStrip(sl, st, view.scale);
     keepStrip = { left: sl, top: st, width: sw, height: ph * view.scale };   // also while it steps aside
-    dock = { top: dtop, strip: keepStrip, panelH: ph };
+    dock = { top: dtop, strip: keepStrip, panelH: ph, room: beside ? 0 : dtop ? 110 : 46 };
   } else {
     sidePanel.setStrip(strip);
     if (strip){
@@ -159,6 +169,8 @@ function layoutCanvas(){
     }
   }
   sidePanel.placeToggle(tx, ty);
+  wrap.classList.toggle('docktop', !!dock && dock.top);
+  wrap.classList.toggle('wide', !!dock && dock.top && dock.room > 0);
   // What the page's controls over the battlefield (controls.js: zoom slider, button bar) keep clear of,
   // in CSS px: the panel's strip and the dock's arrow (30 px, 44 px to tap). decisions/2026-12-29-controls-
   // beside-the-panel.md.
@@ -200,11 +212,13 @@ setInterval(layoutCanvas, 500);
 // screens (message box, fade) keep the current presentation mode so a dialog over
 // the battle screen doesn't suddenly zoom the whole view.
 function presentation(screen){ return sidePanel.sideScreen(screen) ? 'side' : sidePanel.floating(screen) ? 'over' : isFullFrame(screen) ? 'full' : rail(screen) ? 'rail' : 'ui'; }
-// The overlay's strip steps aside while the engine's touch menu is up, if they overlap (layoutCanvas).
-var _menuUp = false;
+// The overlay's strip steps aside while the engine's touch menu is up, if they overlap, and at the top it
+// makes room for the engine's bar in combat (layoutCanvas).
+var TOP_BAR = 20;                // framebuffer px: Interface.cc, CreateTopMessage
+var _overState = '';
 window.addEventListener('ja2state', function(e){
-  var up = !!(e.detail && e.detail.touchMenu);
-  if (up !== _menuUp){ _menuUp = up; if (sidePanel.floating(window.__ja2Screen)) layoutCanvas(); }
+  var s = !!(e.detail && e.detail.touchMenu) + ',' + !!(e.detail && e.detail.battle);
+  if (s !== _overState){ _overState = s; if (sidePanel.floating(window.__ja2Screen)) layoutCanvas(); }
 });
 window.__ja2SetScreen = function(screen){
   if (screen === FADE_SCREEN || screen === MSG_BOX_SCREEN) return;  // keep mode

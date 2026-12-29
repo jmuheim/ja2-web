@@ -28,6 +28,16 @@
     return id;
   }
   function cancel(id){ clearTimeout(id); timers.delete(id); }
+  // fn after ms, and not before the engine has run FRAMES frames since now (window.__ja2Frame, page/engine.js):
+  // it reads the pointer once a frame, so when it stutters, a fixed time can pass between two events without a
+  // frame that sees the first one. FRAMES_MS: no longer than that, should the engine stand still.
+  var FRAMES = 3, FRAMES_MS = 2000;
+  function afterFrames(fn, ms){
+    var n = window.__ja2Frame, t0 = performance.now();
+    later(function wait(){
+      if (window.__ja2Frame - n < FRAMES && performance.now() - t0 < FRAMES_MS) later(wait, 8); else fn();
+    }, ms);
+  }
   function add(el, parent){
     (parent || document.body).appendChild(el);
     cleanups.push(function(){ el.remove(); });
@@ -589,16 +599,18 @@
       return [Math.min(Math.max(x, b.left + m), b.left + b.width - m), Math.min(Math.max(y, b.top + m), b.top + b.height - m)];
     }
     function dragTo(type, buttons){ var p = clampToField(g.x, g.y); mouseAt(type, buttons, p[0], p[1]); }
+    // The engine anchors the box where the pointer is in the first frame that sees the button down, and draws it
+    // from the next ones: each step waits for its frames (afterFrames), or the box starts elsewhere or not at all.
     function startDrag(){
       g.mode = 'drag';
       mouseAt('mousemove', 0, g.x0, g.y0);
-      later(function(){
+      afterFrames(function(){
         g.pressed = true;
         mouseAt('mousedown', 1, g.x0, g.y0);       // anchor the box where the finger landed
-        later(function(){
+        afterFrames(function(){
           g.dragging = true;
           dragTo('mousemove', 1);                   // catch up with the finger
-          if (g.ended) later(endDrag, STEP_MS);
+          if (g.ended) afterFrames(endDrag, STEP_MS);
         }, PRESS_MS);
       }, PRESS_MS);
     }
@@ -654,9 +666,9 @@
       if (e.type === 'touchcancel' && !h.pressed){ g = null; return; }
       h.ended = true;
       note('right click ' + Math.round(e.timeStamp - h.t0) + ' ms');
-      later(function(){
+      afterFrames(function(){
         pressRight(h);
-        later(function(){
+        afterFrames(function(){
           mouseAt('mouseup', 0, h.x, h.y, 2);
           if (g === h) g = null;
           clicks.set(false);
@@ -807,7 +819,7 @@
       // touchend / touchcancel
       if (g.mode === 'drag'){
         g.ended = true;
-        if (g.dragging){ dragTo('mousemove', 1); later(endDrag, STEP_MS); }
+        if (g.dragging){ dragTo('mousemove', 1); afterFrames(endDrag, STEP_MS); }
         return;
       }
       var h = g; g = null;
@@ -1192,7 +1204,7 @@
         tools.classList.toggle('top', !!(d && d.top));
         if (d){
           tools.style.right = 'max(calc(env(safe-area-inset-right) + 8px), ' + Math.max(8, vw - (d.strip.left + d.strip.width)) + 'px)';
-          tools.style.maxWidth = d.strip.width + 'px';
+          tools.style.maxWidth = d.strip.width - (d.room || 0) + 'px';
           if (d.top){ tools.style.top = (d.strip.top + d.strip.height + 8) + 'px'; tools.style.bottom = 'auto'; }
           else { tools.style.bottom = (vh - d.strip.top + 8) + 'px'; tools.style.top = 'auto'; }
         } else {

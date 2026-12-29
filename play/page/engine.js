@@ -275,6 +275,7 @@ function startPump(){
     try {
       var t0 = performance.now();
       Module._ja2_pump_frame();
+      window.__ja2Frame = (window.__ja2Frame || 0) + 1;   // frames the engine has run (controls.js, afterFrames)
       var dt = performance.now() - t0;
       flight.frame(dt);
       if (perfOn) perfRecord(dt);

@@ -23,8 +23,13 @@ window.__ja2Screen = 5;                 // GAME_SCREEN
 window.__ja2Booted = true;
 window.__ja2Toast = function(){};
 window.pumped = 0;
+window.stalled = false;                 // the engine stutters: no frames
 window.Module = { _ja2_pump_frame: function(){ window.pumped++; } };
-setInterval(function(){ window.Module._ja2_pump_frame(); }, 7);   // ~144 Hz like the page's pump
+setInterval(function(){                 // ~144 Hz like the page's pump
+  if (window.stalled) return;
+  window.Module._ja2_pump_frame();
+  window.__ja2Frame = (window.__ja2Frame || 0) + 1;
+}, 7);
 window.events = [];
 var canvas = document.getElementById('canvas'), t0 = performance.now();
 ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mousemove', 'mouseup', 'keydown', 'keyup', 'keypress'].forEach(function(type){

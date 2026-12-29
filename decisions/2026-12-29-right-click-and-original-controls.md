@@ -46,4 +46,5 @@ Not checked: bandaging by right click (the same path as the wire cutters), the s
 
 ## Known limits
 
+- With several mercs, the one in the lead can stay outside the vehicle for good. `EnterVehicleAtPointer()` puts only the others on the list of those `SendWaitingBoarders()` sends again, so a leader who finds the tile taken is never sent again (seen in 4 of 10 runs with five games at once, and once in three full test runs; a second long press should send him, not tried). The fix is one line in the engine and needs a new build: put the leader on the list as well.
 - On the bottom left the buttons cover the engine's messages ("not enough action points"). The next step, the new layout of all buttons, takes care of it.

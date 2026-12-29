@@ -1,0 +1,27 @@
+# Test on an Android emulator too, once a feature is accepted
+
+- **Status:** done once, for [the dock on the right](2026-12-29-dock-right-messages-lifted.md), at phone and tablet size; a real Android device has not been tried
+- **Date:** 2026-12-29
+
+## Decision
+
+Asked for by the user on 2026-12-29: test on an Android emulator as well, but sparingly, only features that work in the desktop's headless Chrome and that the user has accepted.
+
+## How
+
+- **The user starts the emulator.** In Claude's sandbox it stops at once with exit code 132 (SIGILL), with every graphics mode; the cause is not known. Outside the sandbox it runs.
+- **A device of its own**, in a temporary folder with its own `HOME`, `ANDROID_AVD_HOME` and `ANDROID_ADB_SERVER_PORT=5038`, so `~/.android` and a running adb are left alone. System image: `android-35/google_apis_playstore/arm64-v8a`, Chrome 124.
+- **The server:** `tests/serve.sh` on this Mac, `adb reverse tcp:8798 tcp:8798` on the device. `http://localhost:8798` counts as a secure origin there, which the engine's threads need.
+- **Chrome without its welcome page** (no account, no terms accepted for the user, no usage data): `adb shell am set-debug-app --persistent com.android.chrome` and `--disable-fre --disable-metrics-reporting` in `/data/local/tmp/chrome-command-line`.
+- **The driver:** `adb forward tcp:9333 localabstract:chrome_devtools_remote`; Puppeteer connects there and `tests/drive.mjs` works on that page. Taps and drags go through `adb shell input`, so they come from the device's touch screen. Pictures: `adb exec-out screencap -p`.
+- **Full screen:** a new page ends it. So a small page goes full screen first and holds the game in a frame, as large as the installed app would be.
+- **Tablet:** the same device with `wm size 1600x2560` and `wm density 320`. `wm user-rotation lock 1` for landscape, after Chrome is up.
+
+## Found
+
+- **Chrome shows no WebGL on this emulator**, not even a canvas in one colour without the game: the drawing is right (`readPixels`), the screen stays black. Seven Chrome flags did not help. The test copies the engine's frames to a 2D canvas over the game's. So whether the game's own picture shows on a real Android device is not proven.
+- **The guide's book lay on the panel** on long, low phones (915x412): the panel fills the column there up to the top. Now the book is left of the column in that case (class `full`, `page/side-panel.js`).
+- **The arrow lay on the panel** where the strip is as wide as the window (an iPad on end at scale 1.5). Now it is at the left end of the button bar.
+- **"Item marks" could lie on the book's badges** beside the side panel. Now the button is over the battlefield, left of the column.
+
+All other checks passed at both sizes: the start (9 s), loading a save, one merc and several, the avatars, the arrow, Solo, Next, messages, the zoom slider, the map, Esc.

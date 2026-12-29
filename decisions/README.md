@@ -17,6 +17,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-19 | [Build the engine from source, with our changes as patches](2026-12-19-build-engine-from-source.md) | implemented |
 | 2026-12-19 | [Regression tests before changing the engine](2026-12-19-regression-tests-before-engine-changes.md) | implemented |
 | 2026-12-29 | [A headless Chrome instead of the Claude extension](2026-12-29-headless-chrome-for-the-tests.md) | implemented, also for the regression tests |
+| 2026-12-29 | [Test on an Android emulator too, once a feature is accepted](2026-12-29-android-emulator-tests.md) | done once; a real Android device not tried |
 | 2026-12-20 | [Our own engine build is the default; the prebuilt engine is removed](2026-12-20-own-engine-as-default.md) | works on the iPad |
 | 2026-12-13 | [Keep game data and savegames out of git](2026-12-13-git-history-without-game-data.md) | implemented |
 | 2026-12-20 | [Rename the working branch to `touch-devices-and-walkthrough`](2026-12-20-branch-touch-devices-and-walkthrough.md) | implemented |
@@ -81,7 +82,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-20 | [Touch menu drawn after 300 ms (no flash at a double tap)](2026-12-20-touch-menu-delay.md) | superseded by the next row |
 | 2026-12-20 | [No touch menu for moves: a second tap on the same tile is Do; the shot keeps its menu](2026-12-20-no-touch-menu.md) | implemented, tests not run yet, iPad test pending |
 | 2026-12-20 | [The bottom panel over the map, with a × to hide it](2026-12-20-panel-over-the-map.md) | implemented; the × and the peek replaced by the next row |
-| 2026-12-29 | [Panel, avatars and buttons in one dock on the right; messages always readable](2026-12-29-dock-right-messages-lifted.md) | implemented (patch 0030), tests pass, iPad and iPhone test pending |
+| 2026-12-29 | [Panel, avatars and buttons in one dock on the right; messages always readable](2026-12-29-dock-right-messages-lifted.md) | implemented (patch 0030), tests pass, also on an Android emulator; iPad and iPhone test pending |
 | 2026-12-20 | [Flight recorder for the 15 s hangs, shown in the log view](2026-12-20-flight-recorder.md) | implemented, iPad test pending |
 | 2026-12-29 | [The clock cursor that stays: cause, fix, and a restart button](2026-12-29-clock-cursor-freeze.md) | implemented (patches 0023-0025), tests pass, iPad test pending |
 | 2026-12-22 | [The movement menu's action button keeps action mode (wire cutters on the iPad)](2026-12-22-movement-menu-action-keeps-action-mode.md) | implemented (patch 0021), tried in desktop Chrome, iPad test pending |

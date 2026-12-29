@@ -276,6 +276,10 @@ var sidePanel = (function(){
       el.style.left = left + 'px'; el.style.top = top + 'px';
       el.style.width = SIDE_COL_W * k + 'px'; el.style.height = (fbH - PANEL_ROWS) * k + 'px';
       el.hidden = false;
+      // For the guide's book (guide.js, 48 px down from the top): is the column free there, above its pieces?
+      // On a long, low phone they fill it; then the book goes left of the column.
+      el.parentNode.classList.toggle('full', top + (fbH - PANEL_ROWS - SIDE_COL_H) * k < 47);
+      document.documentElement.style.setProperty('--ja2-col', window.innerWidth - left + 'px');
     },
     // The strip (zoom): on or off, and placed at (left, top) CSS px, k CSS px per framebuffer px.
     setStrip: function(v){

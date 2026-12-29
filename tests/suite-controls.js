@@ -119,6 +119,39 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     t.ok(up && up.x === 450 && up.y === 300 && up.t > down.t, 'the button comes up where the finger lifted');
   });
 
+  // The engine reads the pointer once a frame: without a frame between two events it never sees the first one.
+  stubTest(test, 'while the engine stutters, the rubber band waits for its frames and still starts where the finger landed', async (t, s) => {
+    const p = { id: 1, x: 300, y: 200 }, w = s.win, held = () => s.events.filter((e) => e.type === 'mousemove' && e.buttons === 1);
+    s.touch('touchstart', [p]);
+    await sleep(40);
+    s.touch('touchmove', [{ id: 1, x: 350, y: 240 }]);
+    w.stalled = true;
+    await sleep(300);
+    t.eq(s.types(), ['mousemove'], 'no frame since the hover: the button is not down yet');
+    s.canvas.addEventListener('mousedown', () => { w.stalled = true; }, { once: true });
+    w.stalled = false;
+    await waitFor(() => w.stalled, 1000, 'the button to go down');
+    s.touch('touchmove', [{ id: 1, x: 450, y: 300 }]);
+    await sleep(300);
+    t.eq(held().length, 0, 'no frame since the button went down: the pointer stays where the finger landed');
+    s.touch('touchend', [{ id: 1, x: 450, y: 300 }]);
+    w.stalled = false;
+    await waitFor(() => s.events.some((e) => e.type === 'mouseup'), 1000, 'the button to come up');
+    const down = s.events.find((e) => e.type === 'mousedown'), up = s.events.find((e) => e.type === 'mouseup');
+    t.eq([down.x, down.y, up.x, up.y], [300, 200, 450, 300], 'from where the finger landed to where it lifted');
+    t.ok(held().length && held()[0].t < up.t, 'the pointer was there before the button came up');
+  });
+
+  stubTest(test, 'an engine that stands still does not hold a rubber band for ever', async (t, s) => {
+    s.win.stalled = true;
+    s.touch('touchstart', [{ id: 1, x: 300, y: 200 }]);
+    await sleep(40);
+    s.touch('touchmove', [{ id: 1, x: 400, y: 260 }]);
+    s.touch('touchend', [{ id: 1, x: 400, y: 260 }]);
+    await waitFor(() => s.events.some((e) => e.type === 'mouseup'), 8000, 'the button to come up');
+    t.eq(s.events.filter((e) => /down|up/.test(e.type)).map((e) => e.type), ['mousedown', 'mouseup'], 'pressed and released once');
+  });
+
   // The engine ends the band only with the pointer over a tile of the battlefield (Real_Time_Input.cc).
   stubTest(test, 'a drag that ends on the bottom panel is released on the battlefield', async (t, s) => {
     const p = { id: 1, x: 300, y: 200 };
@@ -293,6 +326,17 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     t.ok(!s.doc.querySelector('.ja2-word'), 'the word is gone after a second');
   });
 
+  stubTest(test, 'while the engine stutters, a right click is held until its frames have run', async (t, s) => {
+    mouseBtn(s).click();
+    s.canvas.addEventListener('mousedown', () => { s.win.stalled = true; }, { once: true });
+    await s.tap(400, 300);
+    await sleep(400);
+    t.eq(mouse(s), ['mousemove', 'mousedown:2'], 'no frame since the button went down: it stays down');
+    s.win.stalled = false;
+    await sleep(200);
+    t.eq(mouse(s), ['mousemove', 'mousedown:2', 'mouseup:2'], 'up once the engine has seen it');
+  });
+
   stubTest(test, 'a resting finger holds the right button until it lifts (the menus); a second finger scrolls instead', async (t, s) => {
     mouseBtn(s).click();
     t.ok(isRight(s), 'the button switches to the right click as well');
@@ -457,7 +501,7 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     w.__ja2Zoom = { by: () => {}, pan: (dx, dy) => [dx, dy], level: () => 1, get: () => ({ z: 1, ox: 0, oy: 0 }), set: () => {} };
     s.screen(5);
     for (const top of [false, true]) {
-      const strip = { left: W - 640, top: top ? 72 : H - 140, width: 640, height: 140 }, arrow = { left: W - 685, top: strip.top, width: 44, height: 44 };
+      const strip = { left: W - 640, top: top ? 0 : H - 140, width: 640, height: 140 }, arrow = { left: W - 685, top: strip.top, width: 44, height: 44 };
       const [z, b] = await place({ keep: [strip, arrow], dock: { top, strip, panelH: 140 } });
       const where = top ? 'dock at the top: ' : 'dock at the bottom: ';
       t.ok(z.width && b.width, where + 'both shown');

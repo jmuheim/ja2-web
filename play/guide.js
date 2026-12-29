@@ -234,7 +234,11 @@
     '#ja2-guide-btn svg{width:22px;height:22px}',
     '#ja2-guide-btn .badges{position:absolute;top:100%;right:0;margin-top:3px;display:flex;gap:2px;pointer-events:none}',
     // Beside the book where the side panel's column has the merc's values below it.
-    '#wrap.side~#ja2-guide-btn .badges{top:11px;right:100%;margin:0 4px 0 0}',
+    '#wrap.side:not(.full)~#ja2-guide-btn .badges{top:11px;right:100%;margin:0 4px 0 0}',
+    // Left of the column where its pieces reach up to the book (page/side-panel.js, place), and left of the
+    // panel in the dock at the top, or below it where it is as wide as the window (page/layout.js).
+    '#wrap.side.full~#ja2-guide-btn,#wrap.docktop~#ja2-guide-btn{right:calc(var(--ja2-col) + 8px)}',
+    '#wrap.docktop~#ja2-guide-btn,#wrap.docktop~#ja2-marks-off{top:var(--ja2-top)}',
     '#ja2-guide-btn .badges i{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;color:#0c0a08;',
     ' font:700 11px/18px sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 1px rgba(12,10,8,.7)}',
     '#ja2-marks{position:fixed;inset:0;z-index:40;pointer-events:none}',
@@ -245,6 +249,10 @@
     '#ja2-marks-off{position:fixed;z-index:50;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 56px);',
     ' height:40px;padding:0 12px;border-radius:20px;border:1px solid rgba(192,154,217,.6);background:rgba(12,10,8,.7);color:#e2cdf0;',
     ' font:600 13px/1 system-ui,-apple-system,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}',
+    // With the side panel, over the battlefield: beside the book in the column are its badges.
+    '#wrap.side~#ja2-marks-off{right:calc(var(--ja2-col) + 8px)}',
+    '#wrap.side.full~#ja2-marks-off,#wrap.docktop~#ja2-marks-off{right:calc(var(--ja2-col) + 56px)}',
+    '#wrap.docktop.wide~#ja2-marks-off{left:8px;right:auto;top:calc(var(--ja2-top) + 66px)}',
     '#ja2-guide{position:fixed;z-index:9000;inset:0;display:flex;flex-direction:column;background:#0c0a08;color:#c9bda0;',
     ' padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);',
     ' font:400 15px/1.4 system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}',

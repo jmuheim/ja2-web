@@ -41,7 +41,7 @@ This file lists what we changed and added compared with the release. The reasons
 ## Display and sound
 
 - **Bigger game**: `?scale`, and a scale setting on the options screen ([parameter](decisions/2026-12-13-scale-parameter.md), [setting](decisions/2026-12-14-scale-setting-on-options-screen.md)).
-- **The bottom panel over the map**, so the battlefield fills the window ([decision](decisions/2026-12-20-panel-over-the-map.md)). It is in the bottom right corner with the buttons above it; an arrow moves both to the top right and back ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
+- **The bottom panel over the map**, so the battlefield fills the window ([decision](decisions/2026-12-20-panel-over-the-map.md)). It is in the bottom right corner with the buttons above it; an arrow moves both to the top right, flush with the edge, and back ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
 - **The selected merc's inventory** comes up by itself. With several mercs selected, their portraits are above the buttons; a tap on one gives that merc the lead and keeps the group ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
 - **The engine's messages** ("hears a noise from the northwest") stay readable: above the panel and the buttons, and also while zoomed in ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
 - **A margin beside the strategic map** for the page's buttons, so they no longer cover its frame ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
@@ -64,7 +64,7 @@ All in [controls.js](controls.js), on top of Stracciatella's touch mode, through
 | Double tap | the mercs run there, in real time and in turn-based combat; crouched and prone mercs keep their stance ([decision](decisions/2026-12-13-double-tap-runs.md)) |
 | Tap on an enemy | the crosshair with a small menu: Do (shoot), Aim, Mode |
 | Long press (0.2 s) | on the selected merc: the movement menu, or he bandages himself when he bleeds and holds a first aid kit; on another merc of ours: bandage him with a first aid kit in hand, else his assignment menu; with a tool in hand on a spot that fits it: use it at once (wire cutters on a fence, tool kit or gas can on a vehicle; not weapons); on a door, container, switch or items: use the hand, so it opens and closes doors; on a vehicle: all selected mercs get in ([decision](decisions/2026-12-20-long-press-on-the-battlefield.md)) |
-| Drag | draws the selection rubber band ([decision](decisions/2026-12-13-drag-draws-rubber-band.md)) |
+| Drag | draws the selection rubber band, from where the finger landed even when the game stutters ([decision](decisions/2026-12-13-drag-draws-rubber-band.md)) |
 | Two fingers drag | scrolls the map |
 | Two-finger tap | the next tap is a right click, held as long as the finger rests; then taps are left clicks again ([decision](decisions/2026-12-29-right-click-and-original-controls.md)) |
 
@@ -122,6 +122,7 @@ In [engine/patches/](engine/patches/), on ja2-web v1.0.4:
 - **The engine log** on the options screen, with a Copy button ([decision](decisions/2026-12-14-engine-log-on-options-screen.md)).
 - **A flight recorder** for the 15 s hangs in turn-based combat, shown after the engine log, also from the run before a reload ([decision](decisions/2026-12-20-flight-recorder.md)). It also notes how long each tap and long press on the battlefield rested, to check the long press's 0.2 s ([decision](decisions/2026-12-29-tap-durations-in-flight-recorder.md)).
 - **Regression tests** in the browser and for the server, run before engine changes ([tests/README.md](tests/README.md), [decision](decisions/2026-12-19-regression-tests-before-engine-changes.md)).
+- **An Android emulator** for features that are done ([decision](decisions/2026-12-29-android-emulator-tests.md)).
 - **A headless Chrome** that runs the regression tests (`node tests/run.mjs`) and drives the game for checks and screenshots ([decision](decisions/2026-12-29-headless-chrome-for-the-tests.md)).
 
 ## Licence
