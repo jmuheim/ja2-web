@@ -9,7 +9,7 @@ On the iPad several mercs could not be selected: the rubber band only exists in 
 
 ## Decision
 
-On the battlefield, a one-finger drag of more than 10 px draws the rubber band. `controls.js` replays it as a mouse drag: move the pointer, press at the **start point** after 100 ms, follow the finger after another 100 ms, release. Since 2026-12-29 each step also waits until the engine has run three frames, for a game that stutters ([decision](2026-12-29-dock-right-messages-lifted.md)).
+On the battlefield, a one-finger drag of more than 10 px draws the rubber band. `controls.js` replays it as a mouse drag: move the pointer, press at the **start point** after 100 ms, follow the finger after another 100 ms, release. Since 2026-12-29 each step also waits until the engine has run three frames, for a game that stutters ([decision](2026-12-29-touches-wait-for-engine-frames.md)).
 
 ## History
 

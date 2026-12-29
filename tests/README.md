@@ -75,5 +75,6 @@ They are listed in `saves.txt`; `serve.sh` seeds the test backup from `tests/sav
 - A reference frame only makes sense from an engine that has the feature: the reference engine `0e09913446df` is older than the panel over the map and the inventory that comes up by itself, so that session compares no frames.
 - A change of the framebuffer's size (such as `PANEL_ROWS`) makes a stored reference frame useless ("640x618 vs 640x598"): run that session once with `--engine 0e09913446df` to store it anew.
 - A test that fails only now and then can point at a real fault: "a long press on the truck with three selected" did, more often the busier the computer, until engine patch 0031. Repeat such a test with several games at once before calling it a flaky one, and let the old build run beside the new one (`--engine`).
+- The Mac's Chrome runs smoothly, so a gesture that fails only in slow frames passes here. In the stub, `stalled = true` stops the engine's frames and `frame()` runs one ([decision](../decisions/2026-12-29-touches-wait-for-engine-frames.md)).
 - `run.mjs --only` leaves out the tests before the one named; some need them (they load the save).
 - A scripted `click()` carries no user activation, so Chrome keeps the audio context suspended; the Play test checks that the tap asks for `resume()`.

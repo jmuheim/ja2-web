@@ -64,10 +64,11 @@ All in [controls.js](controls.js), on top of Stracciatella's touch mode, through
 | Double tap | the mercs run there, in real time and in turn-based combat; crouched and prone mercs keep their stance ([decision](decisions/2026-12-13-double-tap-runs.md)) |
 | Tap on an enemy | the crosshair with a small menu: Do (shoot), Aim, Mode |
 | Long press (0.2 s) | on the selected merc: the movement menu, or he bandages himself when he bleeds and holds a first aid kit; on another merc of ours: bandage him with a first aid kit in hand, else his assignment menu; with a tool in hand on a spot that fits it: use it at once (wire cutters on a fence, tool kit or gas can on a vehicle; not weapons); on a door, container, switch or items: use the hand, so it opens and closes doors; on a vehicle: all selected mercs get in ([decision](decisions/2026-12-20-long-press-on-the-battlefield.md)) |
-| Drag | draws the selection rubber band, from where the finger landed even when the game stutters ([decision](decisions/2026-12-13-drag-draws-rubber-band.md)) |
+| Drag | draws the selection rubber band, from where the finger landed ([decision](decisions/2026-12-13-drag-draws-rubber-band.md)) |
 | Two fingers drag | scrolls the map |
 | Two-finger tap | the next tap is a right click, held as long as the finger rests; then taps are left clicks again ([decision](decisions/2026-12-29-right-click-and-original-controls.md)) |
 
+- **When the game stutters**, taps, long presses, right clicks and rubber bands still do what was meant ([decision](decisions/2026-12-29-touches-wait-for-engine-frames.md)).
 - **A button bar** at the panel, in groups that wrap instead of covering each other: Save and Load, the engine's keys (below), the stances, Left/Right and Esc ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
 - **Buttons for the engine's keys**: Level (roof or ground), Next (merc), Burst, Enemy (look at the next one), Done (end the turn), and Solo, which keeps only the active merc selected ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
 - **Left/Right and Esc buttons**: which mouse button the next tap is, and Escape. On the options screen, "Touch: Original" switches to Stracciatella's own touch controls ([decision](decisions/2026-12-29-right-click-and-original-controls.md)).

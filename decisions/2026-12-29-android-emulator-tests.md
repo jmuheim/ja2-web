@@ -1,6 +1,6 @@
 # Test on an Android emulator too, once a feature is accepted
 
-- **Status:** done once, for [the dock on the right](2026-12-29-dock-right-messages-lifted.md), at phone and tablet size; a real Android device has not been tried
+- **Status:** done twice, for [the dock on the right](2026-12-29-dock-right-messages-lifted.md) and for the dock at the top, the truck, the right click and the rubber band, at phone and tablet size; a real Android device has not been tried
 - **Date:** 2026-12-29
 
 ## Decision
@@ -15,6 +15,8 @@ Asked for by the user on 2026-12-29: test on an Android emulator as well, but sp
 - **Chrome without its welcome page** (no account, no terms accepted for the user, no usage data): `adb shell am set-debug-app --persistent com.android.chrome` and `--disable-fre --disable-metrics-reporting` in `/data/local/tmp/chrome-command-line`.
 - **The driver:** `adb forward tcp:9333 localabstract:chrome_devtools_remote`; Puppeteer connects there and `tests/drive.mjs` works on that page. Taps and drags go through `adb shell input`, so they come from the device's touch screen. Pictures: `adb exec-out screencap -p`.
 - **Full screen:** a new page ends it. So a small page goes full screen first and holds the game in a frame, as large as the installed app would be.
+- **Slow frames:** the emulator runs 2 to 30 frames a second, changing from run to run. Test scripts wait for the engine's frames (`__ja2Frame`), not for times.
+- **No swipe from the screen's upper edge:** it pulls down Android's quick settings, which then take every touch (`adb shell cmd statusbar collapse` closes them).
 - **Tablet:** the same device with `wm size 1600x2560` and `wm density 320`. `wm user-rotation lock 1` for landscape, after Chrome is up.
 
 ## Found
@@ -23,5 +25,8 @@ Asked for by the user on 2026-12-29: test on an Android emulator as well, but sp
 - **The guide's book lay on the panel** on long, low phones (915x412): the panel fills the column there up to the top. Now the book is left of the column in that case (class `full`, `page/side-panel.js`).
 - **The arrow lay on the panel** where the strip is as wide as the window (an iPad on end at scale 1.5). Now it is at the left end of the button bar.
 - **"Item marks" could lie on the book's badges** beside the side panel. Now the button is over the battlefield, left of the column.
+- **Gestures went wrong in slow frames** (second round): a right click opened the menu, a rubber band became a long press, a long press a tap. Smooth Chrome on the Mac never showed it. Fixed: [Touches wait for the engine's frames](2026-12-29-touches-wait-for-engine-frames.md).
 
-All other checks passed at both sizes: the start (9 s), loading a save, one merc and several, the avatars, the arrow, Solo, Next, messages, the zoom slider, the map, Esc.
+In the second round everything else passed: at both sizes no overlaps and all three mercs in the truck; at tablet size, where the panel can go to the top, the panel flush with the upper edge and below the turn bar in combat, the book beside it, and "Item marks".
+
+All other checks of the first round passed at both sizes: the start (9 s), loading a save, one merc and several, the avatars, the arrow, Solo, Next, messages, the zoom slider, the map, Esc.

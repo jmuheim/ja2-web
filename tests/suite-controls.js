@@ -21,12 +21,15 @@ class Stub {
   types(filter) { return this.events.map((e) => e.type + (e.key ? ':' + e.key : '')).filter((l) => !filter || filter.test(l)); }
   clear() { this.win.events.length = 0; }
   screen(s) { this.win.__ja2Screen = s; this.win.__ja2Controls.update(); }
-  touch(type, points, changed) {
+  // at: when it happened (performance.now()), for an event that arrives late.
+  touch(type, points, changed, at) {
     const w = this.win, c = this.canvas, target = (p) => p.target || c;
     const mk = (p) => new w.Touch({ identifier: p.id, target: target(p), clientX: p.x, clientY: p.y, pageX: p.x, pageY: p.y, screenX: p.x, screenY: p.y, radiusX: 4, radiusY: 4, force: 1 });
     const ch = (changed || points).map(mk);
     const all = (type === 'touchend' || type === 'touchcancel') ? points.filter((p) => !(changed || points).some((q) => q.id === p.id)).map(mk) : points.map(mk);
-    target((changed || points)[0]).dispatchEvent(new w.TouchEvent(type, { bubbles: true, cancelable: true, view: w, touches: all, targetTouches: all, changedTouches: ch }));
+    const e = new w.TouchEvent(type, { bubbles: true, cancelable: true, view: w, touches: all, targetTouches: all, changedTouches: ch });
+    if (at != null) Object.defineProperty(e, 'timeStamp', { value: at });
+    target((changed || points)[0]).dispatchEvent(e);
   }
   async tap(x, y, hold) {
     const p = { id: 1, x, y };
@@ -150,6 +153,76 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     s.touch('touchend', [{ id: 1, x: 400, y: 260 }]);
     await waitFor(() => s.events.some((e) => e.type === 'mouseup'), 8000, 'the button to come up');
     t.eq(s.events.filter((e) => /down|up/.test(e.type)).map((e) => e.type), ['mousedown', 'mouseup'], 'pressed and released once');
+  });
+
+  // The engine learns what is under a finger in the frame after it went down; a lift before that acts on nothing.
+  stubTest(test, 'while the engine stutters, a tap, a long press and a double tap are not over before a frame has seen them', async (t, s) => {
+    const w = s.win;
+    w.stalled = true;
+    await s.tap(400, 300);
+    await sleep(200);
+    t.eq(s.types(), ['touchstart'], 'tap: no frame yet, the finger stays down');
+    w.frame(); w.frame();
+    await sleep(60);
+    t.eq(s.types(), ['touchstart', 'touchend'], 'up after two frames');
+    s.clear();
+    await sleep(700);
+    let armedAt = 0;
+    w.Module._ja2_long_press = () => { armedAt = w.performance.now(); };
+    s.touch('touchstart', [{ id: 1, x: 600, y: 300 }]);
+    await sleep(400);
+    t.eq([s.types(/touch/), armedAt], [['touchstart'], 0], 'long press: down only, and not armed yet (the engine forgets it after 1 s)');
+    w.frame(); w.frame();
+    await sleep(60);
+    t.eq(s.types(/touch/), ['touchstart', 'touchend'], 'up after two frames');
+    t.ok(armedAt > 0, 'armed right before the up');
+    s.touch('touchend', [{ id: 1, x: 600, y: 300 }]);
+    s.clear();
+    await sleep(700);
+    w.stalled = false;
+    await s.tap(300, 300);
+    await sleep(100);
+    s.canvas.addEventListener('mousedown', () => { w.stalled = true; }, { once: true });
+    await s.tap(300, 300);
+    await sleep(400);
+    t.eq(s.types(/mouse/), ['mousemove', 'mousedown'], 'double tap: the first click is still down');
+    w.stalled = false;
+    await sleep(400);
+    t.eq(s.types(/mouse/), ['mousemove', 'mousedown', 'mouseup', 'mousedown', 'mouseup'], 'and the double click complete once frames run');
+  });
+
+  // The browser hands a finger's moves to the page with the next frame: in a stutter that is after the 0.2 s.
+  stubTest(test, 'a move that arrives late, with the frame after 0.2 s, still draws a rubber band; a late lift counts from when it happened', async (t, s) => {
+    const w = s.win, raf = w.requestAnimationFrame;
+    let next = [];
+    w.requestAnimationFrame = (f) => next.push(f);
+    const frame = () => { const n = next; next = []; n.forEach((f) => f(performance.now())); };
+    s.touch('touchstart', [{ id: 1, x: 300, y: 200 }]);
+    await sleep(300);
+    t.eq(s.types(), [], 'no long press before a frame has run');
+    s.touch('touchmove', [{ id: 1, x: 340, y: 230 }]);
+    frame();
+    await sleep(300);
+    s.touch('touchend', [{ id: 1, x: 340, y: 230 }]);
+    await waitFor(() => s.events.some((e) => e.type === 'mouseup'), 2000, 'the button to come up');
+    t.ok(!s.types().includes('ja2_long_press') && s.types().includes('mousedown'), 'a rubber band: ' + s.types());
+    s.clear();
+    await sleep(700);
+    // How long the finger rested is in the events, whenever they arrive.
+    let armed = 0;
+    w.Module._ja2_long_press = () => { armed++; };
+    for (const [ms, long, what] of [[90, 0, 'lifted after 90 ms: a tap'], [260, 1, 'lifted after 260 ms: a long press, though no frame has run']]) {
+      const t0 = w.performance.now();
+      s.touch('touchstart', [{ id: 2, x: 500, y: 300 }], null, t0);
+      await sleep(300);
+      s.touch('touchend', [{ id: 2, x: 500, y: 300 }], null, t0 + ms);
+      frame();
+      await sleep(150);
+      t.eq([s.types(/touch/), armed], [['touchstart', 'touchend'], long], what);
+      s.clear();
+      await sleep(700);
+    }
+    w.requestAnimationFrame = raf;
   });
 
   // The engine ends the band only with the pointer over a tile of the battlefield (Real_Time_Input.cc).
@@ -326,15 +399,15 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     t.ok(!s.doc.querySelector('.ja2-word'), 'the word is gone after a second');
   });
 
-  stubTest(test, 'while the engine stutters, a right click is held until its frames have run', async (t, s) => {
+  stubTest(test, 'while the engine stutters, a right click lasts until one frame has seen it, and no longer', async (t, s) => {
     mouseBtn(s).click();
     s.canvas.addEventListener('mousedown', () => { s.win.stalled = true; }, { once: true });
     await s.tap(400, 300);
     await sleep(400);
     t.eq(mouse(s), ['mousemove', 'mousedown:2'], 'no frame since the button went down: it stays down');
-    s.win.stalled = false;
-    await sleep(200);
-    t.eq(mouse(s), ['mousemove', 'mousedown:2', 'mouseup:2'], 'up once the engine has seen it');
+    s.win.frame();
+    await sleep(100);
+    t.eq(mouse(s), ['mousemove', 'mousedown:2', 'mouseup:2'], 'up after the one frame that saw it: slow frames must not make it a held button (300 ms, the menu)');
   });
 
   stubTest(test, 'a resting finger holds the right button until it lifts (the menus); a second finger scrolls instead', async (t, s) => {

@@ -17,7 +17,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-19 | [Build the engine from source, with our changes as patches](2026-12-19-build-engine-from-source.md) | implemented |
 | 2026-12-19 | [Regression tests before changing the engine](2026-12-19-regression-tests-before-engine-changes.md) | implemented |
 | 2026-12-29 | [A headless Chrome instead of the Claude extension](2026-12-29-headless-chrome-for-the-tests.md) | implemented, also for the regression tests |
-| 2026-12-29 | [Test on an Android emulator too, once a feature is accepted](2026-12-29-android-emulator-tests.md) | done once; a real Android device not tried |
+| 2026-12-29 | [Test on an Android emulator too, once a feature is accepted](2026-12-29-android-emulator-tests.md) | done twice; a real Android device not tried |
 | 2026-12-20 | [Our own engine build is the default; the prebuilt engine is removed](2026-12-20-own-engine-as-default.md) | works on the iPad |
 | 2026-12-13 | [Keep game data and savegames out of git](2026-12-13-git-history-without-game-data.md) | implemented |
 | 2026-12-20 | [Rename the working branch to `touch-devices-and-walkthrough`](2026-12-20-branch-touch-devices-and-walkthrough.md) | implemented |
@@ -87,6 +87,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-29 | [The clock cursor that stays: cause, fix, and a restart button](2026-12-29-clock-cursor-freeze.md) | implemented (patches 0023-0025), tests pass, iPad test pending |
 | 2026-12-22 | [The movement menu's action button keeps action mode (wire cutters on the iPad)](2026-12-22-movement-menu-action-keeps-action-mode.md) | implemented (patch 0021), tried in desktop Chrome, iPad test pending |
 | 2026-12-14 | [Two-finger tap closes the touch menu](2026-12-14-two-finger-tap-closes-touch-menu.md) | superseded by the next row |
+| 2026-12-29 | [Touches wait for the engine's frames, not for fixed times](2026-12-29-touches-wait-for-engine-frames.md) | implemented, tests pass, also on an Android emulator; iPad test pending |
 | 2026-12-29 | [Left and right click with a two-finger tap, an Esc button, and the original controls as an option](2026-12-29-right-click-and-original-controls.md) | implemented (patches 0027 and 0031), tests pass, iPad test pending |
 | 2026-12-29 | [Two old input bugs: volume sliders that jump, Escape that swallows the next release](2026-12-29-sliders-and-escape-fixes.md) | implemented (patches 0028 and 0029), tests pass, iPad test pending |
 | 2026-12-13 | [Scroll the map through simulated arrow keys](2026-12-13-map-scrolling-through-arrow-keys.md) | implemented; arrow pad removed 2026-12-20 |

@@ -28,16 +28,19 @@
     return id;
   }
   function cancel(id){ clearTimeout(id); timers.delete(id); }
-  // fn after ms, and not before the engine has run FRAMES frames since now (window.__ja2Frame, page/engine.js):
+  // fn after ms, and not before the engine has run FRAMES (or n) frames since now (window.__ja2Frame, page/engine.js):
   // it reads the pointer once a frame, so when it stutters, a fixed time can pass between two events without a
   // frame that sees the first one. FRAMES_MS: no longer than that, should the engine stand still.
   var FRAMES = 3, FRAMES_MS = 2000;
-  function afterFrames(fn, ms){
-    var n = window.__ja2Frame, t0 = performance.now();
+  function afterFrames(fn, ms, n){
+    var from = window.__ja2Frame, t0 = performance.now();
     later(function wait(){
-      if (window.__ja2Frame - n < FRAMES && performance.now() - t0 < FRAMES_MS) later(wait, 8); else fn();
+      if (window.__ja2Frame - from < (n || FRAMES) && performance.now() - t0 < FRAMES_MS) later(wait, 8); else fn();
     }, ms);
   }
+  // fn once a finger has rested for ms: when the page is busy, its move or its lift can still be on the way (the
+  // browser hands moves over with the next frame), so one more frame first. Else a drag in a stutter was a long press.
+  function rested(fn, ms){ later(function(){ requestAnimationFrame(function(){ later(fn, 0); }); }, ms); }
   function add(el, parent){
     (parent || document.body).appendChild(el);
     cleanups.push(function(){ el.remove(); });
@@ -561,7 +564,7 @@
     var TAP_SLOP = 30;    // px: both taps of a double tap on the same spot (the engine wants one tile)
     var TAP_MS = 600;     // MSYS_DOUBLETAP_DELAY: second touch down within 600 ms of the first
     var TAP2_MS = 400;    // two-finger tap: first finger down to last finger up
-    var TAP_UP_MS = 50;   // replayed touchend trails its touchstart by ≥ 1 engine frame, so the
+    var TAP_UP_MS = 50;   // replayed touchend trails its touchstart by this and by two engine frames, so the
                           // engine has looked at what's under the finger before the up arrives
     var PRESS_MS = 100;   // drag: hover → press → follow, so the press sees what's under the cursor
     var TWO_MS = 60;      // off the battlefield: how long the first finger waits for a second one
@@ -573,7 +576,7 @@
     var last = null;      // previous plain tap {t, x, y} - a candidate first tap of a double tap
     var passAll = false;  // not ours: let every event through until the last finger lifts
     var PANEL_IDS = 1000000;   // page/side-panel.js, sidePanel: identifiers from here on are fingers on the panel's canvas
-    var passedAt = 0;     // when the engine got the touchstart we had held back
+    var passedAt = 0, passedFrame = 0;   // when, and in which engine frame, the engine got the touchstart we had held back
     var sideAt = null;    // the fingers on the panel's own canvas (#ja2-side), {x, y}: the page moves their touches
                           // to where the panel is on the game's canvas, and these come here as well
     var replaying = new WeakSet();
@@ -639,16 +642,16 @@
       if (M && typeof M._ja2_run_next === 'function') M._ja2_run_next();
       (function next(i){
         mouseAt(steps[i][0], steps[i][1], x, y);
-        if (i + 1 < steps.length) later(function(){ next(i + 1); }, STEP_MS);
+        if (i + 1 < steps.length) afterFrames(function(){ next(i + 1); }, STEP_MS, 1);
       })(0);
     }
 
     // The right button: the pointer goes there at once, the button down when the finger lifts or has rested
-    // RIGHT_MS, and up a frame or two after the lift. Then taps are left clicks again.
+    // RIGHT_MS, and up a frame after the lift. Then taps are left clicks again.
     function startRight(e, t){
       var h = g = { mode:'right', id:t.identifier, t0:e.timeStamp, at:performance.now(), x0:t.clientX, y0:t.clientY, x:t.clientX, y:t.clientY, pressed:false, right:true };
       mouseAt('mousemove', 0, h.x0, h.y0);
-      later(function(){ if (g === h && !h.ended) pressRight(h); }, RIGHT_MS);
+      rested(function(){ if (g === h && !h.ended) pressRight(h); }, RIGHT_MS);
     }
     function pressRight(h){
       if (h.pressed) return;
@@ -668,11 +671,13 @@
       note('right click ' + Math.round(e.timeStamp - h.t0) + ' ms');
       afterFrames(function(){
         pressRight(h);
+        // Up right after the one frame that saw it: 300 ms on, the engine takes it for a held button and
+        // opens the menu, and three slow frames can last that long.
         afterFrames(function(){
           mouseAt('mouseup', 0, h.x, h.y, 2);
           if (g === h) g = null;
           clicks.set(false);
-        }, STEP_MS);
+        }, 16, 1);
       }, Math.max(0, STEP_MS - (performance.now() - h.at)));
     }
 
@@ -681,7 +686,7 @@
       var h = g = { mode:'early', id:t.identifier, start:e, t0:e.timeStamp, x0:t.clientX, y0:t.clientY };
       later(function(){ if (g === h){ g = null; pass(h); } }, TWO_MS);
     }
-    function pass(h){ passAll = true; passedAt = performance.now(); replay(h.start); }
+    function pass(h){ passAll = true; passedAt = performance.now(); passedFrame = window.__ja2Frame; replay(h.start); }
     function onEarlyTouch(e){
       var h = g, t = e.changedTouches[0];
       if (e.type === 'touchstart'){ swallow(e); startPan(e); return; }
@@ -693,7 +698,7 @@
       swallow(e); g = null;
       if (e.type === 'touchcancel') return;
       replay(h.start);
-      later(function(){ replay(e); }, TAP_UP_MS);
+      afterFrames(function(){ replay(e); }, TAP_UP_MS, 2);
     }
 
     // The tap as usual, with the engine's long press armed between its down and its up, so the up does
@@ -702,10 +707,13 @@
     function longPress(h){
       replay(h.start);
       var M = window.Module;
-      if (M && typeof M._ja2_long_press === 'function') M._ja2_long_press();
       var up = new TouchEvent('touchend', { bubbles:true, cancelable:true, changedTouches:h.start.changedTouches,
                                             touches:[], targetTouches:[] });
-      later(function(){ replay(up); }, TAP_UP_MS);
+      afterFrames(function(){
+        // Right before the up, not earlier: the engine forgets it after 1 s (LONG_PRESS_TIMEOUT), and frames can be slow.
+        if (M && typeof M._ja2_long_press === 'function') M._ja2_long_press();
+        replay(up);
+      }, TAP_UP_MS, 2);
     }
 
     // from: where each finger was when it joined; moved: one went past MOVE_SLOP - until then it may
@@ -752,8 +760,8 @@
       if (passAll){
         if (e.type !== 'touchstart' && e.touches.length === 0) passAll = false;
         // The finger lifted right after TWO_MS: the engine needs a frame between the two.
-        var wait = e.type === 'touchend' ? passedAt + TAP_UP_MS - performance.now() : 0;
-        if (wait > 0){ swallow(e); later(function(){ replay(e); }, wait); }
+        var wait = passedAt + TAP_UP_MS - performance.now();
+        if (e.type === 'touchend' && (wait > 0 || window.__ja2Frame - passedFrame < 2)){ swallow(e); afterFrames(function(){ replay(e); }, Math.max(0, wait), 2); }
         return;
       }
       if (g && g.mode === 'pan'){ onPanTouch(e); return; }
@@ -792,7 +800,7 @@
         var second = !!last && e.timeStamp - last.t <= TAP_MS && near(t.clientX, t.clientY, last.x, last.y, TAP_SLOP) ? last : null;
         var held = g = { mode:'hold', id:t.identifier, start:e, t0:e.timeStamp, x0:t.clientX, y0:t.clientY, x:t.clientX, y:t.clientY,
               second:second, pressed:false, dragging:false, ended:false };
-        later(function(){
+        rested(function(){
           if (g !== held || held.mode !== 'hold') return;
           held.mode = 'wait'; held.long = true; ring(held.x0, held.y0); longPress(held);   // the lift only ends the gesture
         }, LONG_MS);
@@ -824,6 +832,12 @@
       }
       var h = g; g = null;
       if (e.type === 'touchcancel') return;          // the engine never saw it - nothing to undo
+      // Rested for a long press, but lifted before the frame that was to begin it: the lift arrived late (rested, above).
+      if (e.timeStamp - h.t0 >= LONG_MS){
+        note('long press at the lift, after ' + Math.round(e.timeStamp - h.t0) + ' ms');
+        ring(h.x0, h.y0); longPress(h);
+        return;
+      }
       // How long the finger rested, for the flight recorder: plain taps close to LONG_MS mean the long press
       // takes taps that were meant as taps (decisions/2026-12-29-tap-durations-in-flight-recorder.md).
       note((h.second ? 'double tap ' : 'tap ') + Math.round(e.timeStamp - h.t0) + ' ms');
@@ -838,7 +852,7 @@
       var target = gs && gs.touchTarget;
       if (h.second && target !== 'shoot' && target !== 'action' && target !== 'vehicle'){ doubleClick(h.second.x, h.second.y); return; }
       replay(h.start);                               // plain tap
-      later(function(){ replay(e); }, TAP_UP_MS);
+      afterFrames(function(){ replay(e); }, TAP_UP_MS, 2);
       last = { t:h.t0, x:h.x0, y:h.y0 };
     }
 

@@ -25,11 +25,11 @@ window.__ja2Toast = function(){};
 window.pumped = 0;
 window.stalled = false;                 // the engine stutters: no frames
 window.Module = { _ja2_pump_frame: function(){ window.pumped++; } };
-setInterval(function(){                 // ~144 Hz like the page's pump
-  if (window.stalled) return;
+window.frame = function(){
   window.Module._ja2_pump_frame();
   window.__ja2Frame = (window.__ja2Frame || 0) + 1;
-}, 7);
+};
+setInterval(function(){ if (!window.stalled) window.frame(); }, 7);   // ~144 Hz like the page's pump
 window.events = [];
 var canvas = document.getElementById('canvas'), t0 = performance.now();
 ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mousemove', 'mouseup', 'keydown', 'keyup', 'keypress'].forEach(function(type){
