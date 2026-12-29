@@ -128,6 +128,18 @@ ScreenID MainMenuScreenHandle(void)
 		fInitialRender = FALSE;
 	}
 
+	// The page imports savegames while this menu is up (saves.js): then the first one makes "Continue" work,
+	// without a restart. With savegames there is nothing to look for.
+	if (!gfMainMenuScreenExit && !iMenuButtons[LOAD_GAME]->Enabled() && AreThereAnySavedGameFiles())
+	{
+		EnableButton(iMenuButtons[LOAD_GAME]);
+		RenderMainMenu();
+		RenderGameVersion();
+		RenderCopyright();
+		MarkButtonsDirty();
+		InvalidateScreen();
+	}
+
 	RenderButtons();
 
 	HandleMainMenuInput();
