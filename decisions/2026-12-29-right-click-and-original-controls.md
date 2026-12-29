@@ -1,6 +1,6 @@
 # Left and right click, an Esc button, and the original controls as an option
 
-- **Status:** implemented (`controls.js`, `index.html`, engine patch 0027, build `19ab4a98e8be`); all regression tests pass in the headless Chrome; iPad test pending
+- **Status:** implemented (`controls.js`, `index.html`, engine patch 0027, build `19ab4a98e8be`; patch 0031, build `ddf72b274a39`); all regression tests pass in the headless Chrome; iPad test pending
 - **Date:** 2026-12-29
 - **Supersedes:** [Two-finger tap closes the touch menu](2026-12-14-two-finger-tap-closes-touch-menu.md) (Escape is a button now)
 - **Extends:** [Long press on the battlefield](2026-12-20-long-press-on-the-battlefield.md), [No touch menu for moves](2026-12-20-no-touch-menu.md)
@@ -24,7 +24,7 @@ What the right click does is the engine's business, as with a mouse: on the grou
 
 - **Closing a door:** the engine opens the door menu for it, whose other icons are all disabled and 20 px small. With a finger it closes at once now (`CloseOpenableStruct`).
 - **Getting in, one merc:** a tap on a vehicle was a move to its tile. `touchTarget` says `vehicle` now, and the second tap boards.
-- **Getting in, several:** all walk to the same tile beside the vehicle. The first gets in, the ones who find the tile taken give up. `SendWaitingBoarders()` sends them again, every 400 ms and up to 10 times, in real time only, and not when the merc got another order.
+- **Getting in, several:** all walk to the same tile beside the vehicle. The first gets in, the ones who find the tile taken give up. `SendWaitingBoarders()` sends them again, every 400 ms and up to 10 times, in real time only, and not when the merc got another order. At first the selected merc was not on that list, so he stayed outside for good when another one reached the tile before him, mostly when the game stuttered; since patch 0031 he is sent again like the others.
 
 ## Details
 
@@ -42,9 +42,10 @@ What the right click does is the engine's business, as with a mouse: on the grou
 
 In the headless Chrome: doors in real time and in combat (also without enough action points: nothing happens but the engine's message), a fridge, the truck with one and with three mercs, the fence with wire cutters by right click, the item description, both held menus, the map screen, the original controls and back.
 
+Patch 0031, the truck with three mercs and five games at once, both builds side by side: with `c8d8a7339d72` the selected merc stayed outside in 4 of 8 runs, with `ddf72b274a39` in none of 12.
+
 Not checked: bandaging by right click (the same path as the wire cutters), the shop, the iPad and the iPhone.
 
 ## Known limits
 
-- With several mercs, the one in the lead can stay outside the vehicle for good. `EnterVehicleAtPointer()` puts only the others on the list of those `SendWaitingBoarders()` sends again, so a leader who finds the tile taken is never sent again (seen in 4 of 10 runs with five games at once, and once in three full test runs; a second long press should send him, not tried). The fix is one line in the engine and needs a new build: put the leader on the list as well.
 - On the bottom left the buttons cover the engine's messages ("not enough action points"). The next step, the new layout of all buttons, takes care of it.

@@ -71,6 +71,7 @@ On touch devices the map keeps a margin of 64 px on the right for the book, Save
 
 - **Hiding the panel** (the ×, and the peek when a merc was selected): dropped, the user no longer needs it. Moving the dock to the top frees the bottom of the map.
 - **The avatars on top of each other in a column:** covers more of the battlefield's height, which the iPhone has little of.
+- **A button that folds the bar on the iPhone:** the two rows cover about a quarter of the map's height there, with the avatars almost half of it on the right. The user saw the screenshots and keeps it as it is (2026-12-29).
 - **Messages only as HTML:** they would be drawn in another font and need the engine's timing and colours. The engine's own lines stay the normal case.
 
 ## Tests
@@ -80,5 +81,4 @@ On touch devices the map keeps a margin of 64 px on the right for the book, Save
 ## Open
 
 - Try it on the iPad and the iPhone: whether the buttons are easy to hit, and whether the arrow is found.
-- On the iPhone the two rows and the avatars cover a good part of the battlefield's lower half. If that is in the way: a button that folds the bar.
 - In the dock at the top, the strip covers the top right of the battlefield; the engine does not know that, so it centres a merc as before. The subtitles of our mercs are at the top left, so a strip as wide as the window covers them (an iPad on end at a big scale); at the bottom it does not.

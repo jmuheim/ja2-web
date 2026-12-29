@@ -115,6 +115,7 @@ In [engine/patches/](engine/patches/), on ja2-web v1.0.4:
 | 0028 | Fix: a volume slider follows only the finger that is on it ([decision](decisions/2026-12-29-sliders-and-escape-fixes.md)) |
 | 0029 | Fix: Escape no longer swallows the next release, which left a rubber band open |
 | 0030 | For the panel and the buttons on the right: messages drawn higher and listed in the game state, the panel switched by the page, a merc selected without losing the group, portraits ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)) |
+| 0031 | Fix: of several mercs sent to a vehicle, the selected one no longer stays outside ([decision](decisions/2026-12-29-right-click-and-original-controls.md)) |
 
 ## Debugging and tests
 

@@ -54,7 +54,8 @@ cd engine/src && git format-patch -N -o ../patches v1.0.4..engine-patches  # aft
 | `ddc5e424b0e9` | v1.0.4 + patches 0001–0022 (a long press with a tool in hand uses it at once: wire cutters, tool kit, gas can, jar, tin can, first aid kit), at most 1 GB of memory | in git; long press with wire cutters tried in desktop Chrome with touch events; all tests pass |
 | `84d40ce48ce0` | v1.0.4 + patches 0001–0026 (the clock cursor lets go, quick load from everywhere, the device in the load screen), at most 1 GB of memory | replaced the same day, not kept; 97 of 98 tests passed, the other one was a mistake in the test |
 | `19ab4a98e8be` | v1.0.4 + patches 0001–0029 (doors, containers and vehicles by long press, the original touch controls as an option, the volume sliders, Escape), at most 1 GB of memory | the default until 2026-12-29; all 115 tests pass in the headless Chrome |
-| `c8d8a7339d72` | v1.0.4 + patches 0001–0030 (messages above the page's panel, one merc's panel, selecting and portraits for the page), at most 1 GB of memory | the default (`__ENGINE_VER`); all 143 tests pass in the headless Chrome; iPad test pending |
+| `c8d8a7339d72` | v1.0.4 + patches 0001–0030 (messages above the page's panel, one merc's panel, selecting and portraits for the page), at most 1 GB of memory | replaced the same day; 142 or all of 143 tests pass, the truck test fails now and then (fixed by 0031) |
+| `ddf72b274a39` | v1.0.4 + patches 0001–0031 (the selected merc no longer stays outside the vehicle), at most 1 GB of memory | the default (`__ENGINE_VER`); all 143 tests pass in the headless Chrome; iPad test pending |
 
 ## Reproducibility
 

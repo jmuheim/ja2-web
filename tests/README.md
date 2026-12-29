@@ -74,6 +74,6 @@ They are listed in `saves.txt`; `serve.sh` seeds the test backup from `tests/sav
 - The runner page shares its origin with the game frame. A session that breaks off can leave settings behind (`ja2_dock`, `ja2_scale`); `run.html` removes them before each session boots.
 - A reference frame only makes sense from an engine that has the feature: the reference engine `0e09913446df` is older than the panel over the map and the inventory that comes up by itself, so that session compares no frames.
 - A change of the framebuffer's size (such as `PANEL_ROWS`) makes a stored reference frame useless ("640x618 vs 640x598"): run that session once with `--engine 0e09913446df` to store it anew.
-- "a long press on the truck with three selected" fails now and then, more often the busier the computer: a real fault of the engine patch 0027, see "Known limits" in [the decision](../decisions/2026-12-29-right-click-and-original-controls.md).
+- A test that fails only now and then can point at a real fault: "a long press on the truck with three selected" did, more often the busier the computer, until engine patch 0031. Repeat such a test with several games at once before calling it a flaky one, and let the old build run beside the new one (`--engine`).
 - `run.mjs --only` leaves out the tests before the one named; some need them (they load the save).
 - A scripted `click()` carries no user activation, so Chrome keeps the audio context suspended; the Play test checks that the tap asks for `resume()`.
