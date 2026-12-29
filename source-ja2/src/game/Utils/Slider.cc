@@ -76,7 +76,6 @@ void ShutDownSlider(void)
 
 static void CalculateNewSliderBoxPosition(SLIDER* pSlider);
 static void SelectedSliderButtonCallBack(MOUSE_REGION* r, UINT32 iReason);
-static void SelectedSliderMovementCallBack(MOUSE_REGION* r, UINT32 reason);
 
 
 SLIDER* AddSlider(UINT8 ubStyle, UINT16 usCursor, UINT16 usPosX, UINT16 usPosY, UINT16 usWidth, UINT16 usNumberOfIncrements, INT8 sPriority, SLIDER_CHANGE_CALLBACK SliderChangeCallback)
@@ -121,7 +120,7 @@ SLIDER* AddSlider(UINT8 ubStyle, UINT16 usCursor, UINT16 usPosX, UINT16 usPosY, 
 	}
 
 	MOUSE_REGION* const r = &s->ScrollAreaMouseRegion;
-	MSYS_DefineRegion(r, x, y, x + w, y + h, sPriority, usCursor, SelectedSliderMovementCallBack, SelectedSliderButtonCallBack);
+	MSYS_DefineRegion(r, x, y, x + w, y + h, sPriority, usCursor, MSYS_NO_CALLBACK, SelectedSliderButtonCallBack);
 	r->SetUserPtr(s);
 
 	// Add the slider into the list
@@ -245,6 +244,7 @@ static void RenderSliderBox(SLIDER* s)
 
 void RemoveSliderBar(SLIDER* s)
 {
+	if (s == gpCurrentSlider) gpCurrentSlider = NULL;
 	if (s == pSliderHead) pSliderHead = pSliderHead->pNext;
 
 	if (s->pNext) s->pNext->pPrev = s->pPrev;
@@ -252,36 +252,6 @@ void RemoveSliderBar(SLIDER* s)
 
 	MSYS_RemoveRegion(&s->ScrollAreaMouseRegion);
 	delete s;
-}
-
-
-static void SelectedSliderMovementCallBack(MOUSE_REGION* r, UINT32 reason)
-{
-	//if we already have an anchored slider bar
-	if (gpCurrentSlider != NULL) return;
-
-	if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT) && !IsMainFingerDown()) return;
-
-	SLIDER* s;
-	if (reason & MSYS_CALLBACK_REASON_LOST_MOUSE)
-	{
-		s = r->GetUserPtr<SLIDER>();
-
-		// set the currently selectd slider bar
-		gpCurrentSlider = s;
-	}
-	else if (reason & MSYS_CALLBACK_REASON_GAIN_MOUSE ||
-			reason & MSYS_CALLBACK_REASON_MOVE)
-	{
-		s = r->GetUserPtr<SLIDER>();
-	}
-	else
-	{
-		return;
-	}
-
-	const UINT16 pos = s->uiFlags & SLIDER_VERTICAL ? r->RelativeYPos : r->RelativeXPos;
-	CalculateNewSliderIncrement(s, pos);
 }
 
 
@@ -297,13 +267,13 @@ static void SetSliderPos(SLIDER* s, INT32 pos)
 
 static void SelectedSliderButtonCallBack(MOUSE_REGION* r, UINT32 iReason)
 {
-	//if we already have an anchored slider bar
-	if (gpCurrentSlider != NULL) return;
-
-	if (iReason & MSYS_CALLBACK_REASON_POINTER_DWN ||
-			iReason & MSYS_CALLBACK_REASON_POINTER_REPEAT)
+	if (iReason & MSYS_CALLBACK_REASON_POINTER_DWN)
 	{
+		// The slider that was pressed follows the pointer until it is let go (RenderAllSliderBars). Not the one
+		// the pointer leaves with the button down: a finger that comes down somewhere else makes the pointer
+		// leave the slider it was on last, and that one then jumped to the finger, e.g. to the Done button.
 		SLIDER* const s = r->GetUserPtr<SLIDER>();
+		gpCurrentSlider = s;
 		const UINT16 pos = s->uiFlags & SLIDER_VERTICAL ? r->RelativeYPos : r->RelativeXPos;
 		CalculateNewSliderIncrement(s, pos);
 	}
