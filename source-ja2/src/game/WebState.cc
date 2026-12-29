@@ -416,6 +416,7 @@ void diagSoldier(std::string& j, SOLDIERTYPE const& s)
 	field(j, "aiNext", s.bNextAction);
 	field(j, "aiBusy", s.bActionInProgress);
 	field(j, "myTurn", s.fTurnInProgress);
+	field(j, "sound", s.uiBattleSoundID);   // -1: he said nothing yet
 	j += '}';
 }
 

@@ -102,6 +102,7 @@
 #include "Tactical_Save.h"
 #include "TeamTurns.h"
 #include "Text.h"
+#include "SoundMan.h"
 #include "Timer_Control.h"
 #include "Types.h"
 #include "UILayout.h"
@@ -1377,6 +1378,13 @@ static void LoadSoldierStructure(HWFILE const f, UINT32 savegame_version, bool s
 			reader(f, Data, sizeof(Data));
 			ExtractSoldierType(Data, &SavedSoldierInfo, stracLinuxFormat, savegame_version);
 		}
+
+		// The numbers of the sounds he was making belong to the session that saved. This one counts from 0
+		// again, so such a number can be the music's, and whoever is "still speaking" with it answers to
+		// nothing until the music ends (InternalDoMercBattleSound).
+		SavedSoldierInfo.uiBattleSoundID = NO_SAMPLE;
+		SavedSoldierInfo.uiBurstSoundID  = NO_SAMPLE;
+		SavedSoldierInfo.uiTuringSoundID = NO_SAMPLE;
 
 		SOLDIERTYPE* const s = TacticalCreateSoldierFromExisting(&SavedSoldierInfo);
 		Assert(s->ubID == i);
