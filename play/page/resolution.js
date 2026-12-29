@@ -49,22 +49,22 @@ function sideRes(){
   var kw = Math.min(vw / ww, vh / hw);                                // zoom with windowRes()
   var k = Math.min(s, vw / (640 + SIDE_COL_W), vh / SIDE_COL_H);       // zoom with the side panel
   var w = Math.max(640, Math.min(MAX_RES_W, Math.floor(vw / k) - SIDE_COL_W));
-  var h = Math.max(SIDE_COL_H + 120, Math.min(MAX_RES_H, Math.floor(vh / k) + 120));
+  var h = Math.max(SIDE_COL_H + PANEL_ROWS, Math.min(MAX_RES_H, Math.floor(vh / k) + PANEL_ROWS));
   w -= w % 2; h -= h % 2;
-  var better = k >= kw * 0.99 && (k > kw * 1.01 || w * (h - 120) > ww * (hw - 120));
+  var better = k >= kw * 0.99 && (k > kw * 1.01 || w * (h - PANEL_ROWS) > ww * (hw - PANEL_ROWS));
   return better || force === '1' ? w + 'x' + h : null;
 }
-// The resolution for the overlay: the battlefield (the frame above the bottom panel's 120 rows) fills the
-// window, the panel lies below it, off screen, and the page draws it over the battlefield's bottom edge
+// The resolution for the overlay: the battlefield (the frame above the bottom panel's PANEL_ROWS) fills
+// the window, the panel lies below it, off screen, and the page draws it over the battlefield's edge
 // (sidePanel, decisions/2026-12-20-panel-over-the-map.md). Like windowRes(), ?scale makes everything
-// bigger; the engine needs 640 across and 480 down in all, so 360 for the battlefield. ?overlay=0 turns
+// bigger; the engine needs 640 across and 480 down in all, so 340 for the battlefield. ?overlay=0 turns
 // it off (not remembered).
 function overlayRes(){
   var vw = window.innerWidth, vh = window.innerHeight;
   if (!vw || !vh || /[?&]overlay=0(?:&|$)/.test(location.search)) return null;
-  var k = Math.min(uiScale(), vw / 640, vh / 360);
+  var k = Math.min(uiScale(), vw / 640, vh / (480 - PANEL_ROWS));
   var w = Math.max(640, Math.min(MAX_RES_W, Math.floor(vw / k)));
-  var h = Math.max(480, Math.min(MAX_RES_H, Math.floor(vh / k) + 120));
+  var h = Math.max(480, Math.min(MAX_RES_H, Math.floor(vh / k) + PANEL_ROWS));
   return (w - w % 2) + 'x' + (h - h % 2);
 }
 function computeStartResolution(){

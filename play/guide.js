@@ -233,6 +233,8 @@
     '#ja2-guide-btn[hidden]{display:none}',
     '#ja2-guide-btn svg{width:22px;height:22px}',
     '#ja2-guide-btn .badges{position:absolute;top:100%;right:0;margin-top:3px;display:flex;gap:2px;pointer-events:none}',
+    // Beside the book where the side panel's column has the merc's values below it.
+    '#wrap.side~#ja2-guide-btn .badges{top:11px;right:100%;margin:0 4px 0 0}',
     '#ja2-guide-btn .badges i{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;color:#0c0a08;',
     ' font:700 11px/18px sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 1px rgba(12,10,8,.7)}',
     '#ja2-marks{position:fixed;inset:0;z-index:40;pointer-events:none}',

@@ -52,6 +52,11 @@ function zoomed(){
   try { window.dispatchEvent(new CustomEvent('ja2view')); } catch(e){}
 }
 
+// On a touch device the strategic map keeps a margin on its right for the page's buttons (the guide's
+// book, quick save, Left/Esc: guide.js, controls.js), CSS px: 48 for the widest, 8 on either side.
+var RAIL_W = 64;
+function rail(screen){ return screen === MAP_SCREEN && !!window.__ja2Controls && !!window.__ja2Controls.touch; }
+
 var _fitBusy = false;
 function layoutCanvas(){
   var c = document.getElementById('canvas');
@@ -63,6 +68,7 @@ function layoutCanvas(){
   // framebuffer. Gating on the boot flag keeps external_size=false at creation, so
   // the backing store = the resolution we asked for.
   if (!window.__ja2Booted) return;
+  sidePanel.tellEngine();
   var fbW = c.width || 640, fbH = c.height || 480;  // framebuffer SDL set
   var vw = window.innerWidth, vh = window.innerHeight;
   if (!vw || !vh) return;                           // 0x0 (headless) → skip
@@ -74,19 +80,19 @@ function layoutCanvas(){
   }
   var left, top, cssW, cssH, clip = 'none', side = sidePanel.sideScreen(window.__ja2Screen), ov = sidePanel.floating(window.__ja2Screen);
   if (ov){
-    // Overlay: the battlefield (the frame above the bottom panel's 120 rows) fills the window; the panel
+    // Overlay: the battlefield (the frame above the bottom panel's rows) fills the window; the panel
     // lies below it in the frame and is shown in a strip over the battlefield's bottom edge.
-    var ko = Math.min(vw / fbW, vh / (fbH - 120));
+    var ko = Math.min(vw / fbW, vh / (fbH - PANEL_ROWS));
     cssW = fbW * ko; cssH = fbH * ko;
-    left = (vw - cssW) / 2; top = (vh - (fbH - 120) * ko) / 2;
-    clip = 'inset(0 0 ' + sidePanel.panelHeight() * ko + 'px 0)';
+    left = (vw - cssW) / 2; top = (vh - (fbH - PANEL_ROWS) * ko) / 2;
+    clip = 'inset(0 0 ' + PANEL_ROWS * ko + 'px 0)';
   } else if (side){
     // Battlefield and the side panel's column right of it, as large as both fit; the canvas is
     // clipped at the top of the bottom panel.
-    var k = Math.min(vw / (fbW + SIDE_COL_W), vh / (fbH - 120));
+    var k = Math.min(vw / (fbW + SIDE_COL_W), vh / (fbH - PANEL_ROWS));
     cssW = fbW * k; cssH = fbH * k;
-    left = (vw - (fbW + SIDE_COL_W) * k) / 2; top = (vh - (fbH - 120) * k) / 2;
-    clip = 'inset(0 0 ' + sidePanel.panelHeight() * k + 'px 0)';
+    left = (vw - (fbW + SIDE_COL_W) * k) / 2; top = (vh - (fbH - PANEL_ROWS) * k) / 2;
+    clip = 'inset(0 0 ' + PANEL_ROWS * k + 'px 0)';
     sidePanel.place(left + cssW, top, k, fbH);
   } else if (isFullFrame(window.__ja2Screen)){
     // Battle/shop: present whole framebuffer, fit-to-window (letter/pillarbox).
@@ -94,22 +100,24 @@ function layoutCanvas(){
     cssW = fbW * s; cssH = fbH * s;
     left = (vw - cssW) / 2; top = (vh - cssH) / 2;
   } else {
-    // Fixed UI: zoom the centered 640x480 sub-region to fill the window.
+    // Fixed UI: zoom the centered 640x480 sub-region to fill the window. With the page's buttons on the
+    // right (rail), it leaves them a margin: moved to the left as far as needed, smaller only if that is
+    // not enough.
     var uiX = (fbW - 640) / 2, uiY = (fbH - 480) / 2;
-    var z = Math.min(vw / 640, vh / 480);
-    var offX = (vw - 640 * z) / 2, offY = (vh - 480 * z) / 2;
+    var need = rail(window.__ja2Screen) ? RAIL_W : 0;
+    var z = Math.min((vw - need) / 640, vh / 480);
+    var offX = Math.min((vw - 640 * z) / 2, vw - need - 640 * z), offY = (vh - 480 * z) / 2;
     cssW = fbW * z; cssH = fbH * z;
     left = offX - uiX * z; top = offY - uiY * z;
   }
   // The battlefield as shown at 1x, and the zoom on top of it.
-  // Which panel is up (120 or 140 px) is known only while it is copied (side panel, strip); else the
-  // taller one, as controls.js always assumed.
+  // With the side panel and the overlay it ends at the same row under both panels. Else which one is up
+  // (120 or 140 px) is known only while it is copied (the zoom's strip); at 1x the taller one, as
+  // controls.js always assumed.
   var view = null, strip = false;
   if (window.__ja2Screen === GAME_SCREEN){
-    // Overlay: the whole battlefield while the panel covers its bottom edge; without it, as far as the
-    // canvas is cut.
-    var sc = cssW / fbW, bfH = fbH - (ov ? (sidePanel.visible() ? 120 : sidePanel.panelHeight())
-                                         : side || zoom.z > 1 ? sidePanel.panelHeight() : 140);
+    // Overlay: the whole battlefield; the panel's strip floats over its bottom (or top) edge.
+    var sc = cssW / fbW, bfH = fbH - (ov || side ? PANEL_ROWS : zoom.z > 1 ? sidePanel.panelHeight() : 140);
     view = { left: left, top: top, width: cssW, height: bfH * sc, scale: sc, fbW: fbW, bfH: bfH };
   } else zoom.z = 1;
   zoom.view = view; window.__ja2View = view;
@@ -121,21 +129,27 @@ function layoutCanvas(){
            (cssH - (zoom.oy + view.bfH / zoom.z) * S) + 'px ' + (zoom.ox * S) + 'px)';
     strip = !side;
   }
-  var tx = null, ty = 0;                              // the overlay's ×: left edge, top
+  var tx = null, ty = 0;                              // the dock's arrow button: left edge, top
   var keepStrip = null;                               // where the strip is while it is up (view.keep)
+  var dock = null;                                    // the dock, for controls.js (view.dock)
   if (ov && view){
-    // The strip over the battlefield's bottom edge, right edge level with the panel's. The engine's
-    // Do/Run/X menu is drawn in the canvas, under the strip: while it overlaps the strip, the strip steps
-    // aside.
-    var ph = sidePanel.panelHeight(), sl = view.left + (fbW - 640) / 2 * view.scale, sw = 640 * view.scale;
-    var st = view.top + (view.bfH - ph) * view.scale, m = window.__ja2GameState && window.__ja2GameState.touchMenu;
+    // The dock: the panel strip in the battlefield's bottom right corner, or its top right one
+    // (sidePanel.dockTop, the arrow button). The page's buttons stack beside it (controls.js). The
+    // engine's Do/Run/X menu is drawn in the canvas, under the strip: while it overlaps the strip,
+    // the strip steps aside. decisions/2026-12-29-dock-right-messages-lifted.md.
+    var ph = sidePanel.panelHeight(), sw = 640 * view.scale, sl = view.left + view.width - sw;
+    var dtop = sidePanel.dockTop();
+    // At the top, below the guide's book and its badges (guide.js: 40 px at top 8, badges below).
+    var st = dtop ? view.top + 72 : view.top + (view.bfH - ph) * view.scale;
+    var m = window.__ja2GameState && window.__ja2GameState.touchMenu;
     var menuCovered = !!m && left + (m.x + m.w) * cssW / fbW > sl && left + m.x * cssW / fbW < sl + sw &&
-                      top + (m.y + m.h) * cssH / fbH > st;
-    strip = sidePanel.visible();
-    tx = sl + sw - 30; ty = strip ? st - 28 : vh - 36;
-    sidePanel.setStrip(strip && !menuCovered);
-    if (strip && !menuCovered) sidePanel.placeStrip(sl, st, view.scale);
-    if (strip) keepStrip = { left: sl, top: st, width: sw, height: ph * view.scale };   // also while it steps aside
+                      top + (m.y + m.h) * cssH / fbH > st && top + m.y * cssH / fbH < st + ph * view.scale;
+    strip = true;
+    tx = Math.max(8, sl - 38); ty = dtop ? st + ph * view.scale - 30 : st;
+    sidePanel.setStrip(!menuCovered);
+    if (!menuCovered) sidePanel.placeStrip(sl, st, view.scale);
+    keepStrip = { left: sl, top: st, width: sw, height: ph * view.scale };   // also while it steps aside
+    dock = { top: dtop, strip: keepStrip, panelH: ph };
   } else {
     sidePanel.setStrip(strip);
     if (strip){
@@ -145,11 +159,12 @@ function layoutCanvas(){
     }
   }
   sidePanel.placeToggle(tx, ty);
-  // What the page's controls over the battlefield (controls.js: zoom slider, stance buttons) keep clear of,
-  // in CSS px: the panel's strip and the overlay's × (30 px, 44 px to tap). decisions/2026-12-29-controls-
+  // What the page's controls over the battlefield (controls.js: zoom slider, button bar) keep clear of,
+  // in CSS px: the panel's strip and the dock's arrow (30 px, 44 px to tap). decisions/2026-12-29-controls-
   // beside-the-panel.md.
   if (view){
     view.keep = [];
+    view.dock = dock;
     if (keepStrip) view.keep.push(keepStrip);
     if (tx != null) view.keep.push({ left: tx - 7, top: ty - 7, width: 44, height: 44 });
   }
@@ -184,63 +199,13 @@ setInterval(layoutCanvas, 500);
 // The engine (ja2_pump_frame) calls this on every screen change. Overlay/transition
 // screens (message box, fade) keep the current presentation mode so a dialog over
 // the battle screen doesn't suddenly zoom the whole view.
-function presentation(screen){ return sidePanel.sideScreen(screen) ? 'side' : sidePanel.floating(screen) ? 'over' : isFullFrame(screen) ? 'full' : 'ui'; }
+function presentation(screen){ return sidePanel.sideScreen(screen) ? 'side' : sidePanel.floating(screen) ? 'over' : isFullFrame(screen) ? 'full' : rail(screen) ? 'rail' : 'ui'; }
 // The overlay's strip steps aside while the engine's touch menu is up, if they overlap (layoutCanvas).
 var _menuUp = false;
 window.addEventListener('ja2state', function(e){
   var up = !!(e.detail && e.detail.touchMenu);
   if (up !== _menuUp){ _menuUp = up; if (sidePanel.floating(window.__ja2Screen)) layoutCanvas(); }
 });
-// While the player keeps the overlay's panel hidden, it peeks out whenever a merc gets selected and goes
-// again with the next tap on the battlefield that does not select a merc (decisions/2026-12-20-panel-
-// over-the-map.md). The selection is the engine's (game state, mercs[].sel). _sel: the ids selected, ''
-// for none, null while unknown (off the tactical screen, before the first state).
-var _sel = null, _tap = null, _tapSeen = new WeakSet();
-function selection(){
-  var st = window.__ja2GameState;
-  return st && st.mercs ? st.mercs.filter(function(m){ return m.sel; }).map(function(m){ return m.id; }).join() : null;
-}
-window.addEventListener('ja2state', function(){
-  if (!sidePanel.floating(window.__ja2Screen)){
-    _sel = null; _tap = null;
-    if (sidePanel.peeking()){ sidePanel.setPeek(false); }
-    return;
-  }
-  var k = selection();
-  if (_sel !== null && k && k !== _sel && !sidePanel.visible()){ sidePanel.setPeek(true); layoutCanvas(); }
-  if (k !== null) _sel = k;
-});
-// A finger or the mouse on the battlefield while the panel peeks: a tap, a drag, anything of one finger.
-// Once it ends, and the engine has had time to act, the panel goes unless the selection changed to
-// another merc. Two fingers (zoom, scroll) leave it alone. controls.js replays the touches it holds back,
-// so each event is looked at once (_tapSeen); its replayed mouse events are not trusted.
-(function peekSelection(){
-  var SETTLE_MS = 600;
-  function down(multi){
-    if (_tap) { if (multi) _tap.multi = true; return; }
-    if (sidePanel.floating(window.__ja2Screen) && sidePanel.peeking()) _tap = { before: selection(), multi: false };
-  }
-  function up(){
-    var t = _tap; _tap = null;
-    if (!t || t.multi) return;
-    setTimeout(function(){
-      var now = selection();
-      if (sidePanel.peeking() && (!now || now === t.before)){ sidePanel.setPeek(false); layoutCanvas(); }
-    }, SETTLE_MS);
-  }
-  function touch(e){
-    if (_tapSeen.has(e)) return;
-    _tapSeen.add(e);
-    if (e.type === 'touchstart'){ if (e.target === document.getElementById('canvas')) down(e.touches.length > 1); else if (_tap && e.touches.length > 1) _tap.multi = true; }
-    else if (_tap && e.touches.length === 0) up();
-    else if (_tap && e.touches.length > 1) _tap.multi = true;
-  }
-  ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function(type){ window.addEventListener(type, touch, true); });
-  window.addEventListener('mousedown', function(e){
-    if (e.isTrusted && e.button === 0 && e.target === document.getElementById('canvas')) down(false);
-  }, true);
-  window.addEventListener('mouseup', function(e){ if (e.isTrusted && e.button === 0 && _tap) up(); }, true);
-})();
 window.__ja2SetScreen = function(screen){
   if (screen === FADE_SCREEN || screen === MSG_BOX_SCREEN) return;  // keep mode
   var was = presentation(window.__ja2Screen);

@@ -33,7 +33,7 @@ This file lists what we changed and added compared with the release. The reasons
 
 - **Backup to the Mac** after every save ([decision](decisions/2026-12-13-savegame-backup-to-mac.md)).
 - **Export and import** on the main menu ([decision](decisions/2026-12-13-savegame-export-import.md)).
-- **Quick save and quick load buttons** at the top right on the tactical screen and the strategic map; Load asks once before it throws the game away ([decision](decisions/2026-12-20-quick-save-buttons.md)).
+- **Quick save and quick load buttons** in the button bar on the tactical screen, at the top right on the strategic map; Load asks once before it throws the game away ([decision](decisions/2026-12-20-quick-save-buttons.md)).
 - **Restart** below "Load?": loads the app again and then the quick save, in seconds and without another tap. A bar offers the same when the game seems to be stuck ([decision](decisions/2026-12-29-clock-cursor-freeze.md)).
 - **Several devices**: each has its own quick save and autosaves on the Mac, and the others' quick saves are in the load screen, e.g. "QuickSave (iPad)". A save changed on two devices is kept twice ([decision](decisions/2026-12-29-savegames-on-several-devices.md)).
 - **The savegame database is reopened** when a write fails, which iOS causes after an app switch ([decision](decisions/2026-12-20-reopen-savegame-database.md)).
@@ -41,9 +41,12 @@ This file lists what we changed and added compared with the release. The reasons
 ## Display and sound
 
 - **Bigger game**: `?scale`, and a scale setting on the options screen ([parameter](decisions/2026-12-13-scale-parameter.md), [setting](decisions/2026-12-14-scale-setting-on-options-screen.md)).
-- **The bottom panel over the map**, so the battlefield fills the window; a × hides it, and it comes up by itself when a merc is selected ([decision](decisions/2026-12-20-panel-over-the-map.md)).
+- **The bottom panel over the map**, so the battlefield fills the window ([decision](decisions/2026-12-20-panel-over-the-map.md)). It is in the bottom right corner with the buttons above it; an arrow moves both to the top right and back ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
+- **The selected merc's inventory** comes up by itself. With several mercs selected, their portraits are above the buttons; a tap on one gives that merc the lead and keeps the group ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
+- **The engine's messages** ("hears a noise from the northwest") stay readable: above the panel and the buttons, and also while zoomed in ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
+- **A margin beside the strategic map** for the page's buttons, so they no longer cover its frame ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
 - **Side panel on wide screens** (the iPhone): the merc panel beside the battlefield ([decision](decisions/2026-12-15-side-panel-on-wide-screens.md)).
-- **Zoom slider** at the battlefield's bottom right, beside the panel ([placement](decisions/2026-12-29-controls-beside-the-panel.md)), stepless and animated, instead of a pinch ([decision](decisions/2026-12-20-zoom-buttons.md)). During a conversation, and outside combat while someone speaks with subtitles on, the view zooms out so the speech is visible; not for the short calls in combat.
+- **Zoom slider** at the battlefield's right edge, clear of the panel and the buttons ([placement](decisions/2026-12-29-controls-beside-the-panel.md)), stepless and animated, instead of a pinch ([decision](decisions/2026-12-20-zoom-buttons.md)). During a conversation, and outside combat while someone speaks with subtitles on, the view zooms out so the speech is visible; not for the short calls in combat.
 - **The canvas's clip box** takes the window's size, so the picture fits after an app switch ([decision](decisions/2026-12-20-clip-box-from-window-size.md)).
 - **A Play button after loading** (iOS needs a touch before sound), and a closing screen instead of a restart when the game quits ([decision](decisions/2026-12-20-play-button-and-no-restart-on-quit.md)).
 - **Sound comes back** after an app switch, also on a touch ([decision](decisions/2026-12-20-resume-audio-after-app-switch.md)), and plays when the iPhone is set to silent ([decision](decisions/2026-12-15-sound-in-silent-mode.md)).
@@ -65,8 +68,10 @@ All in [controls.js](controls.js), on top of Stracciatella's touch mode, through
 | Two fingers drag | scrolls the map |
 | Two-finger tap | the next tap is a right click, held as long as the finger rests; then taps are left clicks again ([decision](decisions/2026-12-29-right-click-and-original-controls.md)) |
 
-- **Left/Right and Esc buttons** at the bottom left: which mouse button the next tap is, and Escape. On the options screen, "Touch: Original" switches to Stracciatella's own touch controls ([decision](decisions/2026-12-29-right-click-and-original-controls.md)).
-- **Stance and stealth buttons** at the battlefield's bottom left, beside or above the panel, for the selected mercs: stand, crouch, prone (icons from the game's movement menu) and sneak, like the keys S, C, P and Z ([decision](decisions/2026-12-20-stance-buttons.md)). Sneaking makes a running merc walk (engine patch 0019).
+- **A button bar** at the panel, in groups that wrap instead of covering each other: Save and Load, the engine's keys (below), the stances, Left/Right and Esc ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
+- **Buttons for the engine's keys**: Level (roof or ground), Next (merc), Burst, Enemy (look at the next one), Done (end the turn), and Solo, which keeps only the active merc selected ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
+- **Left/Right and Esc buttons**: which mouse button the next tap is, and Escape. On the options screen, "Touch: Original" switches to Stracciatella's own touch controls ([decision](decisions/2026-12-29-right-click-and-original-controls.md)).
+- **Stance and stealth buttons** for the selected mercs: stand, crouch, prone (icons from the game's movement menu) and sneak, like the keys S, C, P and Z ([decision](decisions/2026-12-20-stance-buttons.md)). Sneaking makes a running merc walk (engine patch 0019).
 - **The engine's touch menu beside the finger**, with bigger buttons, drawn on top (engine patches 0004 and 0010, [decision](decisions/2026-12-13-touch-menu-at-finger-needs-engine-build.md)).
 - **A keyboard button** on the screens with text fields (laptop, save names), since iOS shows no keyboard otherwise ([decision](decisions/2026-12-13-ios-keyboard-button.md)).
 - **On the desktop**, the map stops scrolling when the mouse leaves the page.
@@ -109,6 +114,7 @@ In [engine/patches/](engine/patches/), on ja2-web v1.0.4:
 | 0027 | A long press closes doors, uses the hand and boards vehicles, also with several mercs; Stracciatella's own controls as an option ([decision](decisions/2026-12-29-right-click-and-original-controls.md)) |
 | 0028 | Fix: a volume slider follows only the finger that is on it ([decision](decisions/2026-12-29-sliders-and-escape-fixes.md)) |
 | 0029 | Fix: Escape no longer swallows the next release, which left a rubber band open |
+| 0030 | For the panel and the buttons on the right: messages drawn higher and listed in the game state, the panel switched by the page, a merc selected without losing the group, portraits ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)) |
 
 ## Debugging and tests
 

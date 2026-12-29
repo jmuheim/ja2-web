@@ -1,6 +1,6 @@
 # Stance and stealth buttons
 
-- **Status:** implemented in `controls.js`; the test is written, not run yet (the user saves credits); iPad test pending
+- **Status:** implemented in `controls.js`, tests pass; since 2026-12-29 a group in the button bar at the panel, no longer in the bottom left corner: [the dock on the right](2026-12-29-dock-right-messages-lifted.md)
 - **Date:** 2026-12-20
 
 ## Decision

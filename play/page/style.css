@@ -8,12 +8,12 @@
   /* The bottom panel in a column beside the battlefield, on wide screens (sidePanel). */
   #ja2-side{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   #ja2-side[hidden]{display:none}
-  /* The small × that hides the bottom panel lying over the battlefield and shows it again (sidePanel.placeToggle). */
+  /* The arrow beside the panel strip that moves the dock (panel, avatars and button bar) between the
+     battlefield's bottom right and top right corner (sidePanel.placeToggle). */
   #ja2-panel-x{position:absolute;z-index:3;width:30px;height:30px;padding:0;border-radius:8px;border:1px solid rgba(198,154,82,.55);
-   background:rgba(12,10,8,.78);color:#f3e2bd;font:400 22px/1 system-ui,-apple-system,sans-serif;cursor:pointer;
+   background:rgba(12,10,8,.78);color:#f3e2bd;font:400 13px/1 system-ui,-apple-system,sans-serif;cursor:pointer;
    touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   #ja2-panel-x::after{content:'';position:absolute;inset:-7px}
-  #ja2-panel-x.off{opacity:.6}
   #ja2-panel-x:active{background:rgba(198,154,82,.35);border-color:#c69a52}
   #ja2-panel-x[hidden]{display:none}
   /* Around it and under the clipped battlefield: the panel's dark brown with a grain (--side-texture). */

@@ -329,9 +329,9 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     t.ok(!isRight(s), 'left click');
   });
 
-  stubTest(test, 'the mouse buttons: bottom left on the battlefield, top right on the map, nowhere else', async (t, s) => {
+  stubTest(test, 'the mouse buttons: in the bar on the battlefield, top right on the map, nowhere else', async (t, s) => {
     const box = s.doc.getElementById('ja2-mouse');
-    t.ok(!box.hidden && box.parentNode.id === 'ja2-left', 'the battlefield');
+    t.ok(!box.hidden && box.parentNode.id === 'ja2-bar', 'the battlefield');
     s.screen(9);
     t.ok(!box.hidden && box.parentNode.id === 'ja2-right', 'the map screen');
     mouseBtn(s).click();
@@ -442,35 +442,55 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     }
   });
 
-  // decisions/2026-12-29-controls-beside-the-panel.md: the zoom slider and the stance buttons stay on the
-  // battlefield (not over the side panel's column) and off the strip and the × that the page lists in view.keep.
-  stubTest(test, 'zoom slider and stance buttons keep clear of the panel', async (t, s) => {
+  // decisions/2026-12-29-dock-right-messages-lifted.md: the button bar stacks on the panel strip (view.dock), the
+  // zoom slider on the bar, and neither leaves the battlefield.
+  stubTest(test, 'button bar and zoom slider keep clear of the panel and of each other', async (t, s) => {
     const w = s.win, W = w.innerWidth, H = w.innerHeight;
-    const zoom = s.doc.getElementById('ja2-zoom'), stance = s.doc.getElementById('ja2-stance');
+    const zoom = s.doc.getElementById('ja2-zoom'), bar = s.doc.getElementById('ja2-bar');
     const hit = (r, k) => r.left < k.left + k.width && r.right > k.left && r.top < k.top + k.height && r.bottom > k.top;
     const place = async (view) => {
-      w.__ja2View = view;
+      w.__ja2View = Object.assign({ left: 0, top: 0, width: W, height: H, scale: 1, fbW: W, bfH: H, keep: [] }, view);
       w.dispatchEvent(new w.CustomEvent('ja2view'));
       await sleep(50);
-      return [zoom.getBoundingClientRect(), stance.getBoundingClientRect()];
+      return [zoom.getBoundingClientRect(), bar.getBoundingClientRect()];
     };
     w.__ja2Zoom = { by: () => {}, pan: (dx, dy) => [dx, dy], level: () => 1, get: () => ({ z: 1, ox: 0, oy: 0 }), set: () => {} };
     s.screen(5);
-    // The overlay: the strip over the battlefield's bottom edge, only 20 px from the window's sides, the × above it.
-    const strip = { left: 20, top: H - 120, width: W - 40, height: 120 }, x = { left: W - 57, top: H - 155, width: 44, height: 44 };
-    let [z, st] = await place({ left: 0, top: 0, width: W, height: H, scale: 1, fbW: W, bfH: H, keep: [strip, x] });
-    t.ok(!zoom.hidden && !stance.hidden, 'both shown');
-    t.ok(![strip, x].some((k) => hit(z, k)), 'the slider is off the strip and the × (' + JSON.stringify(z) + ')');
-    t.ok(![strip, x].some((k) => hit(st, k)), 'the stance buttons are off the strip (' + JSON.stringify(st) + ')');
-    t.ok(z.top >= 0 && st.top >= 0, 'both still in the window');
-    // Room beside the strip: they stay at the bottom.
-    const narrow = { left: 100, top: H - 120, width: W - 200, height: 120 };
-    [z, st] = await place({ left: 0, top: 0, width: W, height: H, scale: 1, fbW: W, bfH: H, keep: [narrow] });
-    t.ok(z.bottom > H - 20 && st.bottom > H - 20, 'beside a narrower strip, at the bottom');
-    // The side panel's column right of the battlefield: the slider stays left of it.
-    [z, st] = await place({ left: 0, top: 0, width: W - 250, height: H, scale: 1, fbW: W, bfH: H, keep: [] });
-    t.ok(z.right <= W - 250, 'the slider is left of the column (right edge ' + z.right + ')');
+    for (const top of [false, true]) {
+      const strip = { left: W - 640, top: top ? 72 : H - 140, width: 640, height: 140 }, arrow = { left: W - 685, top: strip.top, width: 44, height: 44 };
+      const [z, b] = await place({ keep: [strip, arrow], dock: { top, strip, panelH: 140 } });
+      const where = top ? 'dock at the top: ' : 'dock at the bottom: ';
+      t.ok(z.width && b.width, where + 'both shown');
+      t.ok(![strip, arrow].some((k) => hit(z, k) || hit(b, k)), where + 'off the strip and its arrow (' + JSON.stringify([z, b]) + ')');
+      t.ok(!hit(z, b), where + 'the slider is off the bar');
+      t.ok(top ? b.top >= strip.top + strip.height : b.bottom <= strip.top, where + 'the bar is next to the strip');
+      t.ok(z.top >= 0 && z.bottom <= H && b.top >= 0 && b.bottom <= H && b.right <= W, where + 'inside the window');
+    }
+    // The side panel's column right of the battlefield: both stay left of it.
+    const [z, b] = await place({ width: W - 250, dock: null });
+    t.ok(z.right <= W - 250 && b.right <= W - 250, 'left of the side panel\'s column (' + z.right + ', ' + b.right + ')');
+    t.ok(!hit(z, b), 'the slider is off the bar there as well');
     delete w.__ja2View; delete w.__ja2Zoom;
+  });
+
+  stubTest(test, 'the key buttons press the engine\'s keys; Done only on the player\'s turn', async (t, s) => {
+    const w = s.win, box = s.doc.getElementById('ja2-keys'), b = (k) => box.querySelector('[data-key="' + k + '"]');
+    const state = async (st) => { w.__ja2GameState = st; w.dispatchEvent(new w.CustomEvent('ja2state', { detail: st })); await sleep(30); };
+    s.screen(9);
+    t.ok(box.hidden, 'hidden on the map screen');
+    s.screen(5);
+    await state({ battle: false, ourTurn: true, mercs: [] });
+    t.ok(!box.hidden && b('d').disabled, 'shown on the battlefield, Done off in real time');
+    for (const [k, key] of [['tab', 'Tab'], ['space', ' '], ['b', 'b'], ['e', 'e']]) {
+      s.clear(); b(k).click(); await sleep(150);
+      t.eq(s.types(/key/), ['keydown:' + key, 'keyup:' + key], JSON.stringify(key) + ' down and up');
+    }
+    await state({ battle: true, ourTurn: false, mercs: [] });
+    t.ok(b('d').disabled, 'Done off on the enemy\'s turn');
+    await state({ battle: true, ourTurn: true, mercs: [] });
+    s.clear(); b('d').click(); await sleep(150);
+    t.eq(s.types(/key/), ['keydown:d', 'keyup:d'], 'Done ends the turn');
+    delete w.__ja2GameState;
   });
 
   stubTest(test, 'keyboard button on the laptop and the save screen types into SDL', async (t, s) => {
@@ -504,7 +524,7 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     const held = new Set();
     s.events.forEach((e) => { if (e.type === 'keydown') held.add(e.key); if (e.type === 'keyup') held.delete(e.key); });
     t.eq(Array.from(held), [], 'no key left held');
-    t.ok(!['ja2-kbd', 'ja2-quick', 'ja2-mouse', 'ja2-left', 'ja2-right'].some((id) => s.doc.getElementById(id)), 'its elements are gone');
+    t.ok(!['ja2-kbd', 'ja2-quick', 'ja2-mouse', 'ja2-tools', 'ja2-msgs', 'ja2-right'].some((id) => s.doc.getElementById(id)), 'its elements are gone');
     t.ok(s.win.Module._ja2_pump_frame.toString().indexOf('pumped') >= 0, 'the pump is the page\'s own again');
   });
 

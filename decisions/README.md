@@ -73,14 +73,15 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-13 | [Long press centers the map on that spot](2026-12-13-long-press-centers-map.md) | removed 2026-12-20 |
 | 2026-12-20 | [Pinch zoom of the battlefield](2026-12-20-pinch-zoom.md) | implemented; the pinch gesture replaced by a slider the same day |
 | 2026-12-20 | [Zoom with a slider, not a pinch](2026-12-20-zoom-buttons.md) | implemented; since 2026-12-21 zooms out for conversations, not for every quote (patch 0020); tests not run yet, iPad test pending |
-| 2026-12-20 | [Stance and stealth buttons for the selected mercs](2026-12-20-stance-buttons.md) | implemented, test not run yet, iPad test pending |
-| 2026-12-29 | [The zoom slider and the stance buttons keep clear of the panel](2026-12-29-controls-beside-the-panel.md) | implemented, tests pass, iPad and iPhone test pending |
+| 2026-12-20 | [Stance and stealth buttons for the selected mercs](2026-12-20-stance-buttons.md) | implemented, tests pass; since 2026-12-29 in [the button bar](2026-12-29-dock-right-messages-lifted.md) |
+| 2026-12-29 | [The zoom slider and the stance buttons keep clear of the panel](2026-12-29-controls-beside-the-panel.md) | implemented for the slider; the stance buttons are now in [the button bar](2026-12-29-dock-right-messages-lifted.md) |
 | 2026-12-29 | [The flight recorder notes how long each tap rested, to check the long press's 0.2 s](2026-12-29-tap-durations-in-flight-recorder.md) | implemented, waiting for an iPad session's log |
 | 2026-12-20 | [No arrow pad, no long press to center the map](2026-12-20-no-arrow-pad-no-long-press.md) | implemented, iPad test pending; the long press's new use: next row |
 | 2026-12-20 | [Long press on the battlefield: movement menu, bandage or assignment menu; after 0.2 s, at once; a tool in hand is used at once](2026-12-20-long-press-on-the-battlefield.md) | implemented, iPad test pending |
 | 2026-12-20 | [Touch menu drawn after 300 ms (no flash at a double tap)](2026-12-20-touch-menu-delay.md) | superseded by the next row |
 | 2026-12-20 | [No touch menu for moves: a second tap on the same tile is Do; the shot keeps its menu](2026-12-20-no-touch-menu.md) | implemented, tests not run yet, iPad test pending |
-| 2026-12-20 | [The bottom panel over the map, with a × to hide it](2026-12-20-panel-over-the-map.md) | implemented, browser and iPad test pending |
+| 2026-12-20 | [The bottom panel over the map, with a × to hide it](2026-12-20-panel-over-the-map.md) | implemented; the × and the peek replaced by the next row |
+| 2026-12-29 | [Panel, avatars and buttons in one dock on the right; messages always readable](2026-12-29-dock-right-messages-lifted.md) | implemented (patch 0030), tests pass, iPad and iPhone test pending |
 | 2026-12-20 | [Flight recorder for the 15 s hangs, shown in the log view](2026-12-20-flight-recorder.md) | implemented, iPad test pending |
 | 2026-12-29 | [The clock cursor that stays: cause, fix, and a restart button](2026-12-29-clock-cursor-freeze.md) | implemented (patches 0023-0025), tests pass, iPad test pending |
 | 2026-12-22 | [The movement menu's action button keeps action mode (wire cutters on the iPad)](2026-12-22-movement-menu-action-keeps-action-mode.md) | implemented (patch 0021), tried in desktop Chrome, iPad test pending |

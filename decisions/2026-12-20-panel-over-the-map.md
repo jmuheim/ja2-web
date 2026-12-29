@@ -1,6 +1,6 @@
 # The bottom panel over the map, with a × to hide it
 
-- **Status:** implemented, not yet tested in a browser (the Chrome extension was not connected), iPad test pending
+- **Status:** implemented. Changed on 2026-12-29 by [the dock on the right](2026-12-29-dock-right-messages-lifted.md): the strip is right-aligned instead of centred, an arrow that moves it to the top replaces the × and the peek, and the frame has 140 rows below the battlefield instead of 120, so the 20 empty rows under "Limits" are gone
 - **Date:** 2026-12-20
 - **Builds on:** [Floating panel pieces (idea)](2026-12-15-floating-panel-pieces-idea.md), [Side panel on wide screens](2026-12-15-side-panel-on-wide-screens.md), [Pinch zoom](2026-12-20-pinch-zoom.md)
 

@@ -17,7 +17,7 @@
 // emscripten mouse handler maps  mx = targetX * window->w / cssW ; with the
 // UI-zoom box below a click lands on the exact framebuffer pixel the game expects,
 // so input is accurate in both modes with no engine change.
-var EDIT_SCREEN = 0, GAME_SCREEN = 5, LOADSAVE_SCREEN = 11, FADE_SCREEN = 13, MSG_BOX_SCREEN = 14, SHOPKEEPER_SCREEN = 19;  // ScreenIDs.h
+var EDIT_SCREEN = 0, GAME_SCREEN = 5, MAP_SCREEN = 9, LOADSAVE_SCREEN = 11, FADE_SCREEN = 13, MSG_BOX_SCREEN = 14, SHOPKEEPER_SCREEN = 19;  // ScreenIDs.h
 // Dev/debug screens that also draw across the whole framebuffer: PALEDIT 7, DEBUG 8, MAPUTILITY 12, QUEST_DEBUG 25.
 var FULL_FRAME_DEV = [7, 8, 12, 25];
 // Screens drawn across the WHOLE framebuffer (not centered 640x480 art): tactical, the shopkeeper
@@ -38,6 +38,8 @@ window.__ja2Screen = (typeof window.__ja2Screen === 'number') ? window.__ja2Scre
 // decisions/2026-12-15-side-panel-on-wide-screens.md.
 var SIDE_COL_W = 255;   // framebuffer px: the column, as wide as the widest piece
 var SIDE_COL_H = 420;   // framebuffer px: the three pieces of the single-merc panel
+var PANEL_ROWS = 140;   // framebuffer px: with the side panel or the overlay, the rows below what is shown of the
+                        // battlefield - the taller panel's, so that the view is the same under both
 var sidePanel = (function(){
   // The engine's two bottom panels (640 px wide, centred), each cut between its groups. Team panel:
   // three mercs | three mercs | buttons and radar. Single-merc panel: portrait, stats and actions |
@@ -69,14 +71,14 @@ var sidePanel = (function(){
   // (zoom, below). Same copying and the same replayed touches as the column.
   var strip = false;
   // Overlay (setOverlay, at boot): the engine's resolution makes the battlefield fill the screen, the
-  // panel's rows lie below it, off screen, and the strip floats over the battlefield's bottom edge. A
-  // small × hides it (remembered) and shows it again; the engine keeps drawing it, so the page keeps
-  // copying it and knows which panel is up. See decisions/2026-12-20-panel-over-the-map.md.
-  // peek: the panel is up only for as long as a merc is selected, while the player has it hidden
-  // (peekSelection, below).
-  var over = false, shown = true, peek = false, toggle = null;
-  try { shown = localStorage.getItem('ja2_panel_hidden') !== '1'; } catch(e){}
-  var mode = 'team', seen = null;
+  // panel's rows lie below it, off screen, and the strip floats in the battlefield's bottom right
+  // corner - or its top right one: the arrow button beside it moves the whole dock up and down
+  // (remembered per device). The engine keeps drawing the panel, so the page keeps copying it and
+  // knows which panel is up. See decisions/2026-12-20-panel-over-the-map.md and
+  // decisions/2026-12-29-dock-right-messages-lifted.md.
+  var over = false, dockTop = false, toggle = null;
+  try { dockTop = localStorage.getItem('ja2_dock') === 'top'; } catch(e){}
+  var mode = 'team', seen = null, told = false;
   var images = {};               // mode → ImageData of that panel, reused every frame
   var pieces = null;             // where they go: [{a, b, x, y, w, h}], for this mode and column height
   var touches = new Map();       // finger on the column → the touch replayed on the canvas
@@ -224,13 +226,10 @@ var sidePanel = (function(){
     ['mousedown', 'mousemove', 'mouseup'].forEach(function(type){ el.addEventListener(type, onMouse); });
     el.addEventListener('contextmenu', function(e){ e.preventDefault(); });
     toggle = document.createElement('button');
-    toggle.id = 'ja2-panel-x'; toggle.type = 'button'; toggle.hidden = true; toggle.textContent = '×';
+    toggle.id = 'ja2-panel-x'; toggle.type = 'button'; toggle.hidden = true;
     toggle.addEventListener('click', function(){
-      if (peek) peek = false;                 // the × while the panel peeks: hide it again
-      else {
-        shown = !shown;
-        try { if (shown) localStorage.removeItem('ja2_panel_hidden'); else localStorage.setItem('ja2_panel_hidden', '1'); } catch(e){}
-      }
+      dockTop = !dockTop;
+      try { if (dockTop) localStorage.setItem('ja2_dock', 'top'); else localStorage.removeItem('ja2_dock'); } catch(e){}
       layoutCanvas();
     });
     // SDL takes mouse buttons on the whole document: they stop here.
@@ -244,21 +243,26 @@ var sidePanel = (function(){
     active: active,
     setOverlay: function(v){ over = v; },
     floating: floating,
-    // Up now: the player's choice, or a peek.
-    visible: function(){ return shown || peek; },
-    peeking: function(){ return peek; },
-    setPeek: function(v){ peek = !!v && !shown; },
     panelHeight: function(){ return PANELS[mode].h; },
-    // The × of the overlay: its left edge x and its top y (CSS px) while the panel is shown (just above
-    // its top right corner) or hidden; null off the tactical screen.
+    // Have the engine end its view at PANEL_ROWS with the team panel too (menus and messages stay above it).
+    // Before the first panel comes up; engine patch 0030.
+    tellEngine: function(){
+      if (told || !(on || over) || !window.Module || typeof Module._ja2_view_cut !== 'function') return;
+      told = true;
+      Module._ja2_view_cut(PANEL_ROWS - PANELS.team.h);
+    },
+    // The dock is at the battlefield's top right corner, not its bottom right one (the arrow button).
+    dockTop: function(){ return dockTop; },
+    // The dock's arrow button: its left edge x and its top y (CSS px), beside the strip; null off the
+    // tactical screen.
     placeToggle: function(x, y){
       if (x == null && !toggle) return;
       if (!el) build();
       hook();
       toggle.hidden = x == null;
       if (x == null) return;
-      toggle.classList.toggle('off', !shown && !peek);
-      toggle.title = shown || peek ? 'Hide the panel' : 'Show the panel';
+      toggle.textContent = dockTop ? '▼' : '▲';
+      toggle.title = dockTop ? 'Move the panel and the buttons to the bottom' : 'Move the panel and the buttons to the top';
       toggle.style.left = x + 'px'; toggle.style.top = y + 'px';
     },
     // layoutCanvas: the column at (left, top) CSS px, k CSS px per framebuffer px - or hidden (no args).
@@ -268,9 +272,9 @@ var sidePanel = (function(){
       hook();
       el.parentNode.classList.toggle('side', left != null);
       if (left == null){ el.hidden = true; cancelTouches(); return; }
-      if (el.height !== fbH - 120){ el.height = fbH - 120; pieces = null; }
+      if (el.height !== fbH - PANEL_ROWS){ el.height = fbH - PANEL_ROWS; pieces = null; }
       el.style.left = left + 'px'; el.style.top = top + 'px';
-      el.style.width = SIDE_COL_W * k + 'px'; el.style.height = (fbH - 120) * k + 'px';
+      el.style.width = SIDE_COL_W * k + 'px'; el.style.height = (fbH - PANEL_ROWS) * k + 'px';
       el.hidden = false;
     },
     // The strip (zoom): on or off, and placed at (left, top) CSS px, k CSS px per framebuffer px.

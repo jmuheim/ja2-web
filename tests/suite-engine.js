@@ -37,6 +37,42 @@ function gameState(t, g) {
   if (!st) t.fail('no game state reported (window.__ja2GameState)');
   return st;
 }
+// Every control of ours on the page, the panel and, on the strategic map, the game's picture: which of them
+// overlap, or lie outside the window. Portraits belong inside their chips.
+function overlaps(g) {
+  const w = g.win, d = g.doc, out = [], list = [], canvas = d.getElementById('canvas');
+  const rect = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+  const add = (name, r, el) => list.push({ name, r, el });
+  d.querySelectorAll('#ja2-bar button,#ja2-right button,#ja2-zoom,#ja2-panel-x,#ja2-guide-btn,#ja2-guide-btn .badges i,#ja2-marks-off,#ja2-kbd,#ja2-msgs,#ja2-avatars')
+    .forEach((e) => { if (shown(e) && !e.closest('[hidden]')) add(e.id || e.textContent.trim() || e.tagName, rect(e), e); });
+  const side = d.getElementById('ja2-side');
+  if (shown(side)) {
+    const r = rect(side);
+    if (w.__ja2SidePanel.active()) r.t = r.b - 3 * w.__ja2SidePanel.panelHeight() * (r.b - r.t) / side.height;   // the pieces at the column's bottom
+    add('the panel', r, side);
+  }
+  if (g.screen() === SCREEN.MAP) {
+    const r = rect(canvas), k = (r.r - r.l) / canvas.width, x = (r.l + r.r) / 2, y = (r.t + r.b) / 2;
+    add('the map', { l: x - 320 * k, r: x + 320 * k, t: y - 240 * k, b: y + 240 * k }, canvas);
+  }
+  list.forEach((a, i) => {
+    if (a.r.l < -0.5 || a.r.t < -0.5 || a.r.r > w.innerWidth + 0.5 || a.r.b > w.innerHeight + 0.5) out.push(a.name + ' leaves the window');
+    list.slice(i + 1).forEach((b) => {
+      if (a.el.contains(b.el) || b.el.contains(a.el)) return;
+      if (Math.min(a.r.r, b.r.r) - Math.max(a.r.l, b.r.l) > 0.5 && Math.min(a.r.b, b.r.b) - Math.max(a.r.t, b.r.t) > 0.5) out.push(a.name + ' × ' + b.name);
+    });
+  });
+  d.querySelectorAll('#ja2-avatars button canvas').forEach((c) => {
+    const p = rect(c.parentNode), q = rect(c);
+    if (q.l < p.l - 1 || q.r > p.r + 1 || q.t < p.t - 1 || q.b > p.b + 1) out.push('the portrait of ' + c.parentNode.title + ' is outside its chip');
+  });
+  return { n: list.length, out };
+}
+function checkOverlaps(t, g, where) {
+  const o = overlaps(g);
+  t.ok(o.n > 3, where + ': the controls are there (' + o.n + ')');
+  t.eq(o.out, [], where + ': nothing overlaps');
+}
 function seriousErrors(g) { return g.errors.filter((e) => /pump|abort|RuntimeError|unreachable|null function|out of memory|stopped/i.test(e)); }
 
 // Only the test save on the load screen, so it is the first slot. The others in this origin are
@@ -481,6 +517,7 @@ session('phone 734x393, touch, side panel', { w: 734, h: 393, query: 'side=1', t
     for (let i = 0; i < img.data.length; i += 4) if (img.data[i] + img.data[i + 1] + img.data[i + 2] > 60) lit++;
     t.ok(lit / (col.width * col.height) > 0.2, 'the column has the panel pieces painted (' + (100 * lit / (col.width * col.height)).toFixed(1) + '% lit)');
     const r = col.getBoundingClientRect();
+    checkOverlaps(t, g, 'one merc');
     t.ok(r.right <= g.opts.w + 1 && r.bottom <= g.opts.h + 1 && r.width > 50, 'the column fits the screen (' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ')');
     const f = await g.frame();
     await checkFrame(t, f, 'phone-tactical', { maxRatio: 0.06 });
@@ -797,7 +834,8 @@ session('tablet 1180x706, touch, zoom slider', { w: 1180, h: 706, query: 'side=0
 });
 
 // An iPad in landscape, touch, the default: the battlefield fills the window and the bottom panel is
-// drawn over its bottom edge, with a × that hides it (decisions/2026-12-20-panel-over-the-map.md).
+// drawn over its bottom right corner, with an arrow that moves it to the top right one
+// (decisions/2026-12-29-dock-right-messages-lifted.md).
 session('tablet 1180x706, touch, panel over the map', { w: 1180, h: 706, touch: true }, (test) => {
   const strip = (g) => g.doc.getElementById('ja2-side');
   const x = (g) => g.doc.getElementById('ja2-panel-x');
@@ -816,7 +854,7 @@ session('tablet 1180x706, touch, panel over the map', { w: 1180, h: 706, touch: 
     const g = t.game;
     await g.waitScreen(SCREEN.MAINMENU, 60000);
     t.note('framebuffer ' + g.canvas.width + 'x' + g.canvas.height);
-    t.eq(g.canvas.width + 'x' + g.canvas.height, '1180x826', 'the window as the battlefield, and the panel\'s 120 rows below it');
+    t.eq(g.canvas.width + 'x' + g.canvas.height, '1180x846', 'the window as the battlefield, and the taller panel\'s 140 rows below it');
   });
 
   test('load a savegame with taps, to the tactical screen', async (t) => {
@@ -827,22 +865,24 @@ session('tablet 1180x706, touch, panel over the map', { w: 1180, h: 706, touch: 
     t.eq(seriousErrors(g), [], 'no serious errors');
   }, { timeout: 150000 });
 
-  test('the battlefield fills the window; the panel is a strip over its bottom edge', async (t) => {
+  test('the battlefield fills the window; the merc\'s inventory is a strip in its bottom right corner', async (t) => {
     const g = t.game, v = g.win.__ja2View, s = strip(g);
     if (!t.ok(v, 'the page reports the battlefield (__ja2View)')) return;
     t.ok(Math.abs(v.top) < 2 && Math.abs(v.height - g.opts.h) < 2 && Math.abs(v.width - g.opts.w) < 2,
       'the battlefield fills the window (' + Math.round(v.width) + 'x' + Math.round(v.height) + ')');
     if (!t.ok(s && !s.hidden, 'the strip is shown')) return;
     const sr = s.getBoundingClientRect();
-    t.ok(Math.abs(sr.bottom - g.opts.h) < 2 && Math.abs(sr.width - 640 * v.scale) < 2, 'at its size, at the window\'s bottom edge (' + Math.round(sr.left) + ',' + Math.round(sr.top) + ' ' + Math.round(sr.width) + 'x' + Math.round(sr.height) + ')');
+    t.ok(Math.abs(sr.bottom - g.opts.h) < 2 && Math.abs(sr.right - g.opts.w) < 2 && Math.abs(sr.width - 640 * v.scale) < 2, 'at its size, in the window\'s bottom right corner (' + Math.round(sr.left) + ',' + Math.round(sr.top) + ' ' + Math.round(sr.width) + 'x' + Math.round(sr.height) + ')');
     t.ok(lit(s) > 0.2, 'painted (' + (100 * lit(s)).toFixed(1) + '% lit)');
     t.ok(/inset/.test(g.canvas.style.clipPath), 'the canvas is cut above the panel\'s rows (' + g.canvas.style.clipPath + ')');
     const b = x(g);
-    if (!t.ok(b && !b.hidden, 'the × is shown')) return;
+    if (!t.ok(b && !b.hidden, 'the arrow is shown')) return;
     const br = b.getBoundingClientRect();
-    t.ok(Math.abs(br.right - sr.right) < 2 && br.bottom <= sr.top + 4, 'at the strip\'s top right corner');
+    t.ok(br.right <= sr.left && Math.abs(br.top - sr.top) < 2, 'left of the strip, level with its top');
+    t.eq([gameState(t, g).panel, g.win.__ja2SidePanel.panelHeight()], ['sm', 140], 'one merc is selected: his inventory');
     const f = await g.frame();
-    await checkFrame(t, f, 'tablet-overlay-tactical', { maxRatio: 0.06 });
+    t.ok(frameStats(f, [0, v.bfH - 20, 300, 20]).lit > 0.5, 'the battlefield reaches the window\'s bottom edge, no black gap beside the panel');
+    checkOverlaps(t, g, 'one merc, dock at the bottom');
   });
 
   test('a tap on the strip reaches the engine (map screen button)', async (t) => {
@@ -854,26 +894,29 @@ session('tablet 1180x706, touch, panel over the map', { w: 1180, h: 706, touch: 
     await sleep(120);
     s.dispatchEvent(new w.TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [mk()] }));
     await g.waitScreen(SCREEN.MAP, 20000);
-    t.ok(s.hidden && x(g).hidden, 'the strip and the × are gone on the strategic map');
+    t.ok(s.hidden && x(g).hidden, 'the strip and the arrow are gone on the strategic map');
+    await sleep(700);
+    checkOverlaps(t, g, 'the strategic map');
     await toTactical(g);
     await sleep(600);
     t.ok(!s.hidden && !x(g).hidden, 'and back on the tactical screen');
   }, { timeout: 60000 });
 
-  test('the × hides the panel and shows it again', async (t) => {
-    const g = t.game, s = strip(g), b = x(g), v = g.win.__ja2View;
+  test('the arrow moves the panel and the buttons to the top right corner and back', async (t) => {
+    const g = t.game, s = strip(g), b = x(g), bar = g.doc.getElementById('ja2-bar'), h = g.win.__ja2View.height;
     await click(g, b);
-    t.ok(s.hidden, 'hidden after a click on the ×');
-    const br = b.getBoundingClientRect();
-    t.ok(!b.hidden && br.bottom > g.opts.h - 50 && br.bottom <= g.opts.h, 'the × stays, at the bottom edge (' + Math.round(br.left) + ',' + Math.round(br.top) + ')');
-    t.eq(g.win.localStorage.getItem('ja2_panel_hidden'), '1', 'remembered');
-    t.ok(g.win.__ja2View.height <= v.height + 1 && g.win.__ja2View.height > g.opts.h - 21, 'the battlefield is still the whole window');
+    let sr = s.getBoundingClientRect(), br = bar.getBoundingClientRect();
+    t.ok(!s.hidden && sr.top < 100 && Math.abs(sr.right - g.opts.w) < 2, 'the strip is in the top right corner (' + Math.round(sr.left) + ',' + Math.round(sr.top) + ')');
+    t.ok(br.top >= sr.bottom && br.top < sr.bottom + 20, 'the buttons right below it');
+    t.eq(g.win.localStorage.getItem('ja2_dock'), 'top', 'remembered');
+    t.eq(g.win.__ja2View.height, h, 'the battlefield keeps its size');
+    checkOverlaps(t, g, 'dock at the top');
     await sleep(500);
     await click(g, b);
-    t.ok(!s.hidden, 'shown after a second click');
-    t.eq(g.win.localStorage.getItem('ja2_panel_hidden'), null, 'forgotten again');
-    await sleep(500);
-    t.ok(lit(s) > 0.2, 'painted again (' + (100 * lit(s)).toFixed(1) + '% lit)');
+    sr = s.getBoundingClientRect(); br = bar.getBoundingClientRect();
+    t.ok(Math.abs(sr.bottom - g.opts.h) < 2 && br.bottom <= sr.top, 'back at the bottom, the buttons above the strip');
+    t.eq(g.win.localStorage.getItem('ja2_dock'), null, 'forgotten again');
+    t.ok(lit(s) > 0.2, 'painted (' + (100 * lit(s)).toFixed(1) + '% lit)');
   });
 
   test('a tap on the battlefield next to the panel reaches the map, not the strip', async (t) => {
@@ -881,35 +924,113 @@ session('tablet 1180x706, touch, panel over the map', { w: 1180, h: 706, touch: 
     const sel = (st) => st.mercs.filter((m) => m.sel).map((m) => m.id).join();
     const st = gameState(t, g);
     if (!st) return;
-    const m = st.mercs.find((q) => q.pos && !q.sel && q.pos.y > 60 && q.pos.y < v.bfH - 140 && q.pos.x > 40 && q.pos.x < g.canvas.width - 60);
+    const free = (q) => { const c = g.toClient(q.pos.x, q.pos.y - 8); return g.doc.elementFromPoint(c.x, c.y) === g.canvas; };
+    const m = st.mercs.find((q) => q.pos && !q.sel && q.pos.y > 60 && q.pos.y < v.bfH - 140 && q.pos.x > 40 && q.pos.x < g.canvas.width - 60 && free(q));
     if (!t.ok(m, 'a merc on screen who is not selected, above the panel')) return;
     const p = g.toClient(m.pos.x, m.pos.y - 8), pt = { id: 11, x: p.x, y: p.y };
     t.ok(p.y < sr.top, 'he is above the strip');
     g.touch('touchstart', [pt]); await sleep(90); g.touch('touchend', [pt]); await sleep(900);
     t.ok(g.win.__ja2GameState.mercs.find((q) => q.id === m.id).sel, 'a tap selects ' + m.name);
+    t.eq(g.win.__ja2GameState.panel, 'sm', 'and shows this merc\'s inventory');
   });
-
-  test('hidden panel: peeks out when a merc is selected, goes with the next tap elsewhere', async (t) => {
-    const g = t.game, s = strip(g), b = x(g), sp = g.win.__ja2SidePanel, v = g.win.__ja2View;
-    const tap = async (p) => { const pt = { id: 12, x: p.x, y: p.y }; g.touch('touchstart', [pt]); await sleep(90); g.touch('touchend', [pt]); await sleep(1500); };
-    await click(g, b);
-    if (!t.ok(s.hidden && !sp.peeking(), 'the panel is hidden')) return;
-    const st = gameState(t, g);
-    if (!st) return;
-    const m = st.mercs.find((q) => q.pos && !q.sel && q.pos.y > 80 && q.pos.y < v.bfH - 140 && q.pos.x > 40 && q.pos.x < g.canvas.width - 60);
-    if (!t.ok(m, 'a merc on screen who is not selected, above the panel')) return;
-    await tap(g.toClient(m.pos.x, m.pos.y - 8));
-    t.ok(g.win.__ja2GameState.mercs.find((q) => q.id === m.id).sel, m.name + ' is selected');
-    t.ok(sp.peeking() && !s.hidden, 'the panel peeks out');
-    await tap(g.toClient(m.pos.x, m.pos.y - 70));
-    t.ok(!sp.peeking() && s.hidden, 'a tap elsewhere hides it again');
-    t.eq(g.win.localStorage.getItem('ja2_panel_hidden'), '1', 'still hidden by the player');
-    await click(g, b);
-    t.ok(!s.hidden, 'shown for good by the ×');
-  }, { timeout: 60000 });
 
   test('no serious errors in the session', async (t) => {
     t.eq(seriousErrors(t.game), [], 'serious errors');
+  });
+});
+
+// The rubber band's group and the engine's messages, on both devices. The save: F12, real time, Mud66, Cliff and
+// Hamous on foot (TRUCK_SAVE below).
+[['tablet 1194x834', { w: 1194, h: 834, touch: true }], ['phone 734x393', { w: 734, h: 393, touch: true }]].forEach(([device, opts]) => {
+  session(device + ', touch, several mercs and messages', opts, (test) => {
+    const state = (g) => g.win.__ja2GameState, names = (g, k) => state(g).mercs.filter((m) => m[k]).map((m) => m.name);
+    const $ = (g, sel) => g.doc.querySelector(sel);
+    // A tap on one of the page's buttons, only if it is really on top at that spot.
+    async function tapButton(t, g, sel, after) {
+      const e = $(g, sel), r = e.getBoundingClientRect(), at = g.doc.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (t.ok(at && (at === e || e.contains(at)), sel + ' is on top where a finger lands')) e.click();
+      await sleep(after || 900);
+    }
+
+    test('loads the save; one merc: the inventory is up', async (t) => {
+      const g = t.game;
+      await g.waitScreen(SCREEN.MAINMENU, 60000);
+      await loadTestSave(t, g, 'tap', TRUCK_SAVE);
+      await waitFor(() => state(g) && state(g).panel === 'sm', 10000, 'the inventory panel');
+      t.eq(names(g, 'sel').length, 1, 'one merc selected');
+      t.ok(!shown($(g, '#ja2-avatars')), 'no avatars');
+      checkOverlaps(t, g, 'one merc');
+    }, { timeout: 150000 });
+
+    test('a rubber band shows the group as avatars; a tap on one gives this merc the lead', async (t) => {
+      const g = t.game;
+      for (let i = 0; i < 3 && state(g).mercs.some((m) => !m.pos); i++) await tapButton(t, g, '#ja2-keys [data-key="space"]', 1500);
+      const p = state(g).mercs.map((m) => m.pos);
+      if (!t.ok(p.every(Boolean), 'all three are in view')) return;
+      const xs = p.map((q) => q.x), ys = p.map((q) => q.y);
+      const a = g.toClient(Math.min(...xs) - 60, Math.max(4, Math.min(...ys) - 70)), b = g.toClient(Math.max(...xs) + 60, Math.max(...ys) + 25);
+      const at = (f) => [{ id: 71, x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }];
+      g.touch('touchstart', at(0)); await sleep(100);
+      for (let i = 1; i <= 8; i++) { g.touch('touchmove', at(i / 8)); await sleep(50); }
+      await sleep(300);
+      g.touch('touchend', at(1));
+      await sleep(1000);
+      t.eq(names(g, 'multi').sort(), ['Cliff', 'Hamous', 'Mud66'], 'three selected');
+      const chips = Array.from($(g, '#ja2-avatars').children);
+      t.eq(chips.map((c) => c.title), names(g, 'multi'), 'a chip for each');
+      chips.forEach((c) => {
+        const img = c.querySelector('canvas');
+        if (!t.ok(img, c.title + ' has a portrait')) return;
+        const f = { w: img.width, h: img.height, data: img.getContext('2d').getImageData(0, 0, img.width, img.height).data };
+        t.ok(frameStats(f).mean > 30, 'not a dark one (' + frameStats(f).mean.toFixed(0) + ')');
+      });
+      t.eq(state(g).panel, 'sm', 'the leader\'s inventory stays up');
+      checkOverlaps(t, g, 'three mercs');
+      const other = state(g).mercs.find((m) => m.multi && !m.sel);
+      await tapButton(t, g, '#ja2-avatars [data-id="' + other.id + '"]', 1200);
+      t.eq([names(g, 'sel'), names(g, 'multi').length], [[other.name], 3], 'a tap on ' + other.name + ' gives the lead, the group stays');
+      await tapButton(t, g, '#ja2-keys [data-act="solo"]', 1000);
+      t.eq([names(g, 'sel'), names(g, 'multi').length < 2], [[other.name], true], 'Solo keeps only the leader');
+      t.ok(!shown($(g, '#ja2-avatars')), 'the avatars are gone');
+    }, { timeout: 60000 });
+
+    test('the engine\'s messages stay readable: above the buttons and the panel, and while zoomed in', async (t) => {
+      const g = t.game, v = g.win.__ja2View;
+      const top = (sel) => { const e = $(g, sel); return shown(e) ? e.getBoundingClientRect() : null; };
+      // Columns 2..160 of the frame, by row: the pixels of the messages' yellow.
+      const yellow = (f, y0, y1) => { let n = 0; for (let y = Math.max(0, y0); y < y1; y++) for (let q = 2; q < 160; q++) { const i = (y * f.w + q) * 4; if (f.data[i] > 200 && f.data[i + 1] > 150 && f.data[i + 2] < 110) n++; } return n; };
+      const covered = Math.min(...[top('#ja2-tools'), top('#ja2-side')].filter((r) => r && r.left < v.left + 322 * v.scale).map((r) => r.top), v.top + v.height);
+      const row = Math.round((covered - v.top) / v.scale);
+      const before = await g.frame();
+      await tapButton(t, g, '#ja2-stance [data-key="z"]', 900);
+      t.ok(state(g).messages.length >= 1, 'a message: ' + JSON.stringify(state(g).messages));
+      const f = await g.frame();
+      t.ok(yellow(f, row - 60, row) - yellow(before, row - 60, row) > 60, 'its text is right above what covers the corner (row ' + row + ')');
+      t.ok(yellow(f, row, f.h - 140) - yellow(before, row, f.h - 140) < 10, 'and none of it below');
+      const box = $(g, '#ja2-msgs');
+      t.ok(!shown(box), 'the page writes nothing itself at 1x');
+      g.win.__ja2Zoom.by(2, v.left + v.width / 2, v.top + v.height / 3);
+      await sleep(400);
+      t.ok(shown(box) && box.textContent.indexOf(state(g).messages[0]) >= 0, 'zoomed in, the page writes them (' + box.textContent + ')');
+      checkOverlaps(t, g, 'zoomed in, with messages');
+      g.win.__ja2Zoom.reset();
+      await sleep(300);
+      t.ok(!shown(box), 'gone at 1x');
+      await tapButton(t, g, '#ja2-stance [data-key="z"]', 300);
+    }, { timeout: 60000 });
+
+    test('the strategic map: the buttons are beside the map, not over it', async (t) => {
+      const g = t.game;
+      await g.press('m', 'KeyM', 77);
+      await g.waitScreen(SCREEN.MAP, 20000);
+      await sleep(1000);
+      checkOverlaps(t, g, 'the strategic map');
+      await toTactical(g);
+    }, { timeout: 60000 });
+
+    test('no serious errors in the session', async (t) => {
+      t.eq(seriousErrors(t.game), [], 'serious errors');
+    });
   });
 });
 

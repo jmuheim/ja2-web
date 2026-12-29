@@ -1,6 +1,6 @@
 # The zoom slider and the stance buttons keep clear of the panel
 
-- **Status:** implemented in `index.html` and `controls.js`; the full regression run passed on 2026-12-29 (the phone session on its own, after a run where Chrome was slowed down); iPad and iPhone test pending
+- **Status:** still so for the zoom slider (`placeCorner`, `view.keep`). The stance buttons moved into the button bar the same day, and the × is gone: [the dock on the right](2026-12-29-dock-right-messages-lifted.md)
 - **Date:** 2026-12-29 (found in the review of 2026-12-21)
 - **Changes:** the placement in [Zoom with a slider](2026-12-20-zoom-buttons.md) and [Stance and stealth buttons](2026-12-20-stance-buttons.md)
 

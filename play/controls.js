@@ -94,11 +94,15 @@
     '#ja2-kbd[hidden]{display:none}',
     '#ja2-kbd.on{background:rgba(12,10,8,.85);color:#f3e2bd;border-color:#dcb56c;animation:none}',   // keyboard up
     '#ja2-kbd svg{width:30px;height:30px;display:block}',
-    // Quick save and load, under the guide's book (guide.js: 40 px at the top right, badges below it).
-    '#ja2-right{position:fixed;z-index:50;top:calc(env(safe-area-inset-top) + 80px);right:calc(env(safe-area-inset-right) + 8px);',
+    // Off the tactical screen (map, shop): quick save and load and the mouse buttons under the guide's
+    // book (guide.js: 40 px at the top right, badges below it), one column in the margin beside the map
+    // (RAIL_W, page/layout.js).
+    '#ja2-right{position:fixed;z-index:50;top:calc(env(safe-area-inset-top) + 80px);',
+    ' right:calc(env(safe-area-inset-right) + 8px);',
     ' display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}',
-    '#ja2-right>*,#ja2-left>*{pointer-events:auto}',
+    '#ja2-right>*{pointer-events:auto}',
     '#ja2-quick{display:flex;flex-direction:column;align-items:flex-end;gap:8px}',
+    '#ja2-right #ja2-mouse{flex-direction:column}',
     '#ja2-quick[hidden]{display:none}',
     '#ja2-quick button{min-width:44px;height:44px;padding:0 6px;border-radius:10px;border:1px solid rgba(201,189,160,.45);',
     ' background:rgba(12,10,8,.55);color:#c9bda0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;',
@@ -120,27 +124,54 @@
     '#ja2-zoom .fill{position:absolute;left:0;right:0;bottom:0;border-radius:2px;background:#c69a52}',
     '#ja2-zoom .knob{position:absolute;left:50%;width:28px;height:28px;margin:0 0 -14px -14px;border-radius:50%;',
     ' background:linear-gradient(#f3e2bd,#c69a52);box-shadow:0 2px 6px rgba(0,0,0,.6)}',
-    // Stance and stealth for the selected mercs, in the window's bottom left corner (stanceCtl).
-    '#ja2-left{position:fixed;z-index:45;left:calc(env(safe-area-inset-left) + 8px);bottom:calc(env(safe-area-inset-bottom) + 8px);',
-    ' display:flex;flex-direction:column;align-items:flex-start;gap:14px;pointer-events:none}',
-    // A phone is too low for one column of six.
-    '@media (max-height:460px){#ja2-left{flex-direction:row-reverse;align-items:flex-end;gap:6px}}',
-    '#ja2-stance,#ja2-mouse{display:flex;flex-direction:column;gap:6px}',
-    '#ja2-stance[hidden],#ja2-mouse[hidden],#ja2-mouse button[hidden]{display:none}',
-    '#ja2-stance button,#ja2-mouse button{width:48px;height:44px;padding:0;border-radius:10px;border:1px solid rgba(198,154,82,.55);',
+    // The dock's button box (dockCtl): the avatar chips of a multi-selection and the button bar, right-
+    // aligned above the panel strip (below it when the dock is at the top). The bar's groups are flex
+    // rows; the bar wraps when the window is narrow, extra rows away from the strip.
+    '#ja2-tools{position:fixed;z-index:45;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}',
+    '#ja2-tools.top{flex-direction:column-reverse}',
+    '#ja2-tools[hidden]{display:none}',
+    '#ja2-tools button{pointer-events:auto}',
+    '#ja2-bar{display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;align-items:flex-end;gap:8px 14px;max-width:100%}',
+    '#ja2-tools.top #ja2-bar{flex-wrap:wrap}',
+    '#ja2-quick{order:1} #ja2-keys{order:2} #ja2-stance{order:3} #ja2-mouse{order:4}',
+    '#ja2-bar #ja2-quick{flex-direction:row}',
+    // The avatar chips (avatarCtl): who is in the multi-selection, overlapping like cards, the active
+    // merc raised. position: page/style.css takes every canvas for the game's and pins it to a corner.
+    '#ja2-avatars{display:flex;align-items:flex-end;padding-top:6px;pointer-events:none}',
+    '#ja2-avatars[hidden]{display:none}',
+    '#ja2-avatars button{width:56px;height:60px;margin-left:-12px;padding:2px 0 1px;border-radius:9px;border:1px solid rgba(198,154,82,.55);',
+    ' background:rgba(12,10,8,.82);color:#f3e2bd;font:600 9px/1 system-ui,-apple-system,sans-serif;cursor:pointer;',
+    ' display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;',
+    ' touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
+    '#ja2-avatars button:first-child{margin-left:0}',
+    '#ja2-avatars button.on{border-color:#f3e2bd;background:rgba(198,154,82,.45);transform:translateY(-6px)}',
+    '#ja2-avatars canvas{position:static;width:48px;height:43px;image-rendering:pixelated;pointer-events:none;border-radius:4px}',
+    '#ja2-avatars span{max-width:52px;overflow:hidden;white-space:nowrap;pointer-events:none}',
+    // The groups of the bar: stance and stealth (stanceCtl), the engine's keys (keysCtl), the mouse
+    // buttons (clicks).
+    '#ja2-stance,#ja2-mouse,#ja2-keys{display:flex;gap:6px}',
+    '#ja2-stance[hidden],#ja2-mouse[hidden],#ja2-keys[hidden],#ja2-mouse button[hidden],#ja2-keys button[hidden]{display:none}',
+    '#ja2-stance button,#ja2-mouse button,#ja2-keys button{width:48px;height:44px;padding:0;border-radius:10px;border:1px solid rgba(198,154,82,.55);',
     ' background:rgba(12,10,8,.7);color:#f3e2bd;font:600 11px/1 system-ui,-apple-system,sans-serif;cursor:pointer;',
     ' display:flex;align-items:center;justify-content:center;',
     ' touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
     // The icons are cut out of the movement menu (icons/menu-*.png), black on transparent, here in cream.
     '#ja2-stance img{display:block;width:calc(var(--w) * 2px);height:calc(var(--h) * 2px);image-rendering:pixelated;',
     ' filter:invert(.93) sepia(.3);pointer-events:none}',
-    '#ja2-stance button:active,#ja2-mouse button:active{background:rgba(198,154,82,.35);border-color:#c69a52}',
+    '#ja2-stance button:active,#ja2-mouse button:active,#ja2-keys button:active{background:rgba(198,154,82,.35);border-color:#c69a52}',
+    '#ja2-keys button{flex-direction:column;gap:2px;font-size:10px}',
+    '#ja2-keys button:disabled{opacity:.35;cursor:default}',
+    '#ja2-keys button svg{width:20px;height:20px;display:block}',
     // Which mouse button a tap is, and Esc (clicks): a mouse with that button filled; gold while it is the right one.
     '#ja2-mouse button{flex-direction:column;gap:2px;font-size:10px}',
     '#ja2-mouse svg{width:22px;height:24px;display:block}',
     '#ja2-mouse .btn{fill:none}',
     '#ja2-mouse button:not(.on) .l,#ja2-mouse button.on .r{fill:currentColor}',
     '#ja2-mouse button.on{color:#1b140c;border-color:#f3e2bd;background:linear-gradient(#dcb56c,#b98a42)}',
+    // The engine's messages while the battlefield is zoomed in and their place is out of view (dockCtl).
+    '#ja2-msgs{position:fixed;z-index:44;max-width:340px;pointer-events:none;color:#f3e2bd;font:600 12px/1.35 system-ui,-apple-system,sans-serif;',
+    ' padding:4px 8px;border-radius:8px;background:rgba(12,10,8,.6)}',
+    '#ja2-msgs[hidden]{display:none}',
     // What a two-finger tap switched to, above the fingers.
     '.ja2-word{position:fixed;z-index:51;pointer-events:none;transform:translate(-50%,-100%);margin-top:-44px;padding:8px 14px;border-radius:10px;',
     ' background:rgba(12,10,8,.85);border:1px solid rgba(198,154,82,.6);color:#f3e2bd;font:600 15px/1 system-ui,-apple-system,sans-serif;',
@@ -248,13 +279,15 @@
 
   // A control of ours in a bottom corner (side: 'left' or 'right') of the battlefield as shown
   // (window.__ja2View): beside the side panel's column, not over it, and above what the page asks to keep
-  // clear (view.keep: the panel's strip, its ×) where it would cover that. Beside the strip if there is room.
+  // clear (view.keep: the panel's strip, the dock's arrow; extra: more rects, the dock's button box) where
+  // it would cover that. Beside the strip if there is room.
   // Placed anew only when the view, the window or the control's size changed: it measures the page.
   // decisions/2026-12-29-controls-beside-the-panel.md.
-  function placeCorner(box, side){
+  function placeCorner(box, side, extra){
     var v = window.__ja2View, vw = window.innerWidth, vh = window.innerHeight, M = 8;
     if (box.hidden || !v) return;
-    var key = JSON.stringify([v.left, v.top, v.width, v.height, v.keep, vw, vh, box.offsetWidth, box.offsetHeight]);
+    var keep = (v.keep || []).concat(extra || []);
+    var key = JSON.stringify([v.left, v.top, v.width, v.height, keep, vw, vh, box.offsetWidth, box.offsetHeight]);
     if (box.getAttribute('data-placed') === key) return;
     box.setAttribute('data-placed', key);
     var x = side === 'left' ? Math.max(0, v.left) : Math.max(0, vw - (v.left + v.width));
@@ -263,7 +296,7 @@
     box.style.bottom = 'max(calc(env(safe-area-inset-bottom) + ' + M + 'px), ' + (b + M) + 'px)';
     for (var i = 0; i < 4; i++){                     // over one thing to keep clear may put it on the next
       var r = box.getBoundingClientRect(), up = 0;
-      (v.keep || []).forEach(function(k){
+      keep.forEach(function(k){
         if (r.left < k.left + k.width && r.right > k.left && r.top < k.top + k.height && r.bottom > k.top)
           up = Math.max(up, vh - k.top + M);
       });
@@ -272,10 +305,15 @@
     }
   }
 
-  // The groups of buttons in two flex columns: left, at the bottom (the mouse, the stances), and right, under
-  // the guide's book (quick save and load; the mouse off the battlefield).
+  // The fixed boxes: the dock's button box over the battlefield (the avatar chips and the button bar,
+  // dockCtl places it at the panel strip), and the column top right under the guide's book, for the
+  // screens without the dock (the map, the shop).
   function column(id){ var el = add(document.createElement('div')); el.id = id; return el; }
-  var leftCol = column('ja2-left'), rightCol = column('ja2-right');
+  var rightCol = column('ja2-right');
+  var tools = column('ja2-tools');
+  var avatarBox = add(document.createElement('div'), tools); avatarBox.id = 'ja2-avatars'; avatarBox.hidden = true;
+  var bar = add(document.createElement('div'), tools); bar.id = 'ja2-bar';
+  tools.hidden = true;
 
   // Stracciatella's own touch controls instead of the gestures below: the option on the options screen
   // (page/options.js, scaleSetting). The engine then shows its menu for every tap (ja2_original_touch, Touch_UI.cc).
@@ -305,7 +343,7 @@
   var clicks = (function(){
     var SCREENS = [GAME_SCREEN, 9, 19];              // MAP_SCREEN, SHOPKEEPER_SCREEN
     var right = false;
-    var box = add(document.createElement('div'), leftCol);
+    var box = add(document.createElement('div'), bar);
     box.id = 'ja2-mouse'; box.hidden = true;
     box.innerHTML =
       '<button type="button" data-act="right" aria-pressed="false"><svg viewBox="0 0 22 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true">' +
@@ -348,8 +386,9 @@
       // The screens where a right click means something.
       here: shown,
       update: function(){
-        var show = shown(), col = window.__ja2Screen === GAME_SCREEN ? leftCol : rightCol;
-        if (box.parentNode !== col) col.insertBefore(box, col === leftCol ? col.firstChild : null);
+        // In the dock's bar on the battlefield, under the guide's book on the map and in the shop.
+        var show = shown(), col = window.__ja2Screen === GAME_SCREEN ? bar : rightCol;
+        if (box.parentNode !== col) col.appendChild(box);
         box.hidden = !show;
         btn.hidden = original.on();
         if (!show || original.on()) set(false);
@@ -849,6 +888,9 @@
       var M = window.Module, st = window.__ja2GameState;
       var show = touch && !!canvas && window.__ja2Booted && SCREENS.indexOf(window.__ja2Screen) >= 0 &&
                  !!M && typeof M._ja2_quick_save === 'function';
+      // In the dock's bar on the battlefield, at the top right on the map.
+      var col = window.__ja2Screen === GAME_SCREEN ? bar : rightCol;
+      if (box.parentNode !== col){ if (col === rightCol) col.insertBefore(box, col.firstChild); else col.appendChild(box); }
       box.hidden = !show;
       if (!show){ disarm(); return; }
       saveBtn.disabled = !(st && st.canSave);
@@ -864,7 +906,6 @@
       else if (b === saveBtn) save(); else load();
     });
     ['mousedown', 'mouseup'].forEach(function(t){ on(box, t, function(e){ e.stopPropagation(); }); });   // SDL listens on document
-    on(window, 'ja2state', update);
     return { update: update };
   })();
 
@@ -957,7 +998,7 @@
       var show = !!canvas && window.__ja2Booted && window.__ja2Screen === GAME_SCREEN && !!zm && !!v;
       box.hidden = !show;
       if (!show) return;
-      placeCorner(box, 'right');
+      placeCorner(box, 'right', dockCtl ? dockCtl.keep() : null);
       var f = (zm.level() - 1) / (ZOOM_MAX - 1), h = box.clientHeight - 2 * PAD;
       knob.style.bottom = (PAD + f * h) + 'px';
       fill.style.height = (f * 100) + '%';
@@ -981,8 +1022,6 @@
     on(box, 'pointerup', up);
     on(box, 'pointercancel', up);
     ['mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(function(t){ on(box, t, function(e){ e.stopPropagation(); }); });   // SDL listens on document
-    on(window, 'ja2view', update);
-    on(window, 'ja2state', update);
     return { update: update, stop: stop, hold: hold };
   })();
 
@@ -991,7 +1030,7 @@
   // one selected. The page presses the key, so a change in the engine's keys needs no change here.
   var stanceCtl = (function(){
     var LETTERS = { s:[83, 'KeyS'], c:[67, 'KeyC'], p:[80, 'KeyP'], z:[90, 'KeyZ'] };
-    var box = add(document.createElement('div'), leftCol);
+    var box = add(document.createElement('div'), bar);
     box.id = 'ja2-stance'; box.hidden = true;
     // Cut out of the movement menu's screenshot (decisions/2026-12-20-stance-buttons.md), with their pixel sizes.
     var ICON = {
@@ -1014,9 +1053,7 @@
       later(function(){ ev('keyup'); }, STEP_MS);
     }
     function update(){
-      var show = touch && !!canvas && window.__ja2Booted && window.__ja2Screen === GAME_SCREEN;
-      box.hidden = !show;
-      if (show) placeCorner(leftCol, 'left');
+      box.hidden = !(touch && !!canvas && window.__ja2Booted && window.__ja2Screen === GAME_SCREEN);
     }
     on(box, 'click', function(e){
       e.stopPropagation();
@@ -1024,13 +1061,193 @@
       if (b) press(b.getAttribute('data-key'));
     });
     ['mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(function(t){ on(box, t, function(e){ e.stopPropagation(); }); });   // SDL listens on document
-    on(window, 'ja2view', update);
-    on(window, 'ja2state', update);
     return { update: update };
   })();
 
+  // More of the engine's own keys as buttons, in the dock's bar (Turn_Based_Input.cc; decisions/
+  // 2026-12-29-dock-right-messages-lifted.md): Tab = the click level (roof or ground), Space = the next
+  // merc, B = the fire mode, E = face the next visible enemy, D = end the turn (in combat, on the
+  // player's turn). Solo keeps only the active merc of a multi-selection (ja2_select, engine patch 0030).
+  var keysCtl = (function(){
+    var TKEYS = { tab:['Tab', 9, 'Tab'], space:[' ', 32, 'Space'], b:['b', 66, 'KeyB'], e:['e', 69, 'KeyE'], d:['d', 68, 'KeyD'] };
+    var box = add(document.createElement('div'), bar);
+    box.id = 'ja2-keys'; box.hidden = true;
+    box.innerHTML =
+      '<button type="button" data-key="tab" title="Click level: roof or ground (Tab)">Level</button>' +
+      '<button type="button" data-key="space" title="Next merc (Space)">Next</button>' +
+      '<button type="button" data-key="b" title="Fire mode: single shot or burst (B)">Burst</button>' +
+      '<button type="button" data-key="e" title="Face the next visible enemy (E)">Enemy</button>' +
+      '<button type="button" data-act="solo" title="Keep only the active merc selected">Solo</button>' +
+      '<button type="button" data-key="d" title="End the turn (D)">Done</button>';
+    var solo = box.querySelector('[data-act=solo]'), done = box.querySelector('[data-key=d]');
+    function press(d){
+      function ev(type){
+        canvas.dispatchEvent(new KeyboardEvent(type, { key:d[0], code:d[2], keyCode:d[1], which:d[1], bubbles:true, cancelable:true }));
+      }
+      ev('keydown');
+      later(function(){ ev('keyup'); }, STEP_MS);
+    }
+    function update(){
+      var st = window.__ja2GameState;
+      var show = touch && !!canvas && window.__ja2Booted && window.__ja2Screen === GAME_SCREEN;
+      box.hidden = !show;
+      if (!show) return;
+      done.disabled = !(st && st.battle && st.ourTurn);
+      var multi = st && st.mercs ? st.mercs.filter(function(m){ return m.multi; }).length : 0;
+      solo.disabled = multi < 2 || !window.Module || typeof window.Module._ja2_select !== 'function';
+    }
+    on(box, 'click', function(e){
+      e.stopPropagation();
+      var b = e.target.closest('button');
+      if (!b || b.disabled) return;
+      if (b === solo) window.Module._ja2_select(-1, 1);
+      else press(TKEYS[b.getAttribute('data-key')]);
+    });
+    ['mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(function(t){ on(box, t, function(e){ e.stopPropagation(); }); });   // SDL listens on document
+    return { update: update };
+  })();
+
+  // The avatar chips: who is in the multi-selection, overlapping like cards above the bar, the active
+  // merc raised. A tap makes that merc the active one and keeps the selection (ja2_select). The
+  // portraits come from the engine (ja2_face); without one the chip shows the name alone.
+  var avatarCtl = (function(){
+    var drawn = '', faces = {};
+    function face(id){
+      var M = window.Module;
+      if (!faces[id] && M && typeof M._ja2_face === 'function' && M._ja2_face(id)) faces[id] = new ImageData(window.__ja2Face, 48, 43);
+      return faces[id];
+    }
+    function update(){
+      var st = window.__ja2GameState;
+      var list = touch && window.__ja2Screen === GAME_SCREEN && window.__ja2Booted && st && st.mercs
+        ? st.mercs.filter(function(m){ return m.multi; }) : [];
+      if (list.length < 2) list = [];
+      var key = JSON.stringify(list.map(function(m){ return [m.id, m.sel, m.name]; }));
+      if (key === drawn) return;
+      drawn = key;
+      avatarBox.hidden = !list.length;
+      avatarBox.textContent = '';
+      list.forEach(function(m){
+        var b = document.createElement('button');
+        b.type = 'button'; b.title = m.name; b.setAttribute('data-id', m.id);
+        if (m.sel) b.className = 'on';
+        var f = face(m.id);
+        if (f){
+          var c = document.createElement('canvas');
+          c.width = 48; c.height = 43;
+          c.getContext('2d').putImageData(f, 0, 0);
+          b.appendChild(c);
+        }
+        var s = document.createElement('span');
+        s.textContent = m.name;
+        b.appendChild(s);
+        avatarBox.appendChild(b);
+      });
+    }
+    on(avatarBox, 'click', function(e){
+      e.stopPropagation();
+      var b = e.target.closest('button'), M = window.Module;
+      if (b && M && typeof M._ja2_select === 'function') M._ja2_select(+b.getAttribute('data-id'), 0);
+    });
+    ['mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(function(t){ on(avatarBox, t, function(e){ e.stopPropagation(); }); });   // SDL listens on document
+    return { update: update };
+  })();
+
+  // One merc's inventory stays in view (the selected merc's inventory at the dock): whenever the
+  // selection changes while the team panel is up, the page asks the engine for the single-merc panel
+  // (ja2_panel, engine patch 0030), and that panel follows the selection by itself. A player who
+  // opens the team panel himself keeps it until he selects someone else. Nothing happens with
+  // Stracciatella's original controls, with an engine without ja2_panel, while someone talks or
+  // while the touch menu is up.
+  var panelCtl = (function(){
+    var lastSel = null;
+    function update(){
+      var st = window.__ja2GameState, M = window.Module;
+      if (!touch || window.__ja2Screen !== GAME_SCREEN || !st || !st.mercs || original.on()){ lastSel = null; return; }
+      var sel = st.mercs.filter(function(m){ return m.sel; }).map(function(m){ return m.id; }).join();
+      if (!sel) return;
+      if (sel !== lastSel && st.panel === 'team' && !st.talking && !st.touchMenu &&
+          M && typeof M._ja2_panel === 'function') M._ja2_panel(1);
+      lastSel = sel;
+    }
+    return { update: update };
+  })();
+
+  // The dock's button box at the panel strip (view.dock, page/layout.js): right-aligned above the
+  // strip, below it when the dock is at the top. Without a strip (the iPhone's side panel column,
+  // ?overlay=0) in the battlefield's bottom right corner, above what is to keep clear. The engine's
+  // bottom left messages ("not enough action points") draw above whatever of ours covers their lines:
+  // ja2_messages_up (engine patch 0030), from the real layout, so they stay readable.
+  var dockCtl = (function(){
+    var lastLift = -1, kept = [], said = '';
+    var msgs = add(document.createElement('div')); msgs.id = 'ja2-msgs'; msgs.hidden = true;
+    function rect(el){ var r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; }
+    function update(){
+      var v = window.__ja2View, vw = window.innerWidth, vh = window.innerHeight;
+      var show = touch && !!canvas && window.__ja2Booted && window.__ja2Screen === GAME_SCREEN && !!v;
+      tools.hidden = !show;
+      kept = [];
+      if (show){
+        var d = v.dock;
+        tools.classList.toggle('top', !!(d && d.top));
+        if (d){
+          tools.style.right = 'max(calc(env(safe-area-inset-right) + 8px), ' + Math.max(8, vw - (d.strip.left + d.strip.width)) + 'px)';
+          tools.style.maxWidth = d.strip.width + 'px';
+          if (d.top){ tools.style.top = (d.strip.top + d.strip.height + 8) + 'px'; tools.style.bottom = 'auto'; }
+          else { tools.style.bottom = (vh - d.strip.top + 8) + 'px'; tools.style.top = 'auto'; }
+        } else {
+          tools.style.maxWidth = Math.max(280, Math.floor(v.width) - 16) + 'px';
+          tools.style.top = 'auto';
+          placeCorner(tools, 'right');
+        }
+        kept.push(rect(tools));
+      }
+      lift();
+    }
+    // The engine writes its messages from (2, height-150) up (Message.cc): lift them above the strip
+    // and the button box where one of those covers the lines' band (the left 322 framebuffer px). While
+    // the battlefield is zoomed in, that place is out of view: then the page writes them there.
+    function lift(){
+      var M = window.Module, v = window.__ja2View, st = window.__ja2GameState, zm = window.__ja2Zoom;
+      msgs.hidden = true;
+      if (!M || typeof M._ja2_messages_up !== 'function') return;
+      var want = 0;
+      if (window.__ja2Screen === GAME_SCREEN && v){
+        var d = v.dock, bandR = v.left + 322 * v.scale, bottom = v.top + v.height, minTop = bottom;
+        var boxes = [];
+        if (d && !d.top) boxes.push(d.strip);
+        if (!tools.hidden && !(d && d.top)) boxes.push(rect(tools));
+        boxes.forEach(function(r){ if (r.left < bandR) minTop = Math.min(minTop, r.top); });
+        // The lowest line 16 px above what covers it, counted in the frame's rows.
+        want = Math.max(0, Math.min(400, Math.ceil(canvas.height - 150 - (minTop - v.top) / v.scale + 16)));
+        if (zm && zm.level() > 1 && st && st.messages && st.messages.length){
+          var text = st.messages.join('\n');
+          if (text !== said){
+            said = text; msgs.textContent = '';
+            st.messages.forEach(function(m){ msgs.appendChild(document.createElement('div')).textContent = m; });
+          }
+          msgs.style.left = 'max(calc(env(safe-area-inset-left) + 4px), ' + (Math.max(0, v.left) + 4) + 'px)';
+          msgs.style.bottom = (window.innerHeight - minTop + 8) + 'px';
+          msgs.hidden = false;
+        }
+      }
+      if (want !== lastLift){
+        lastLift = want;
+        try { M._ja2_messages_up(want); } catch(e){}
+      }
+    }
+    cleanups.push(function(){
+      var M = window.Module;
+      if (lastLift > 0 && M && typeof M._ja2_messages_up === 'function') try { M._ja2_messages_up(0); } catch(e){}
+    });
+    return { update: update, keep: function(){ return kept; } };
+  })();
+
   window.__ja2Controls = {
-    update: function(){ original.tell(); keyboard.update(); quick.update(); zoomCtl.update(); clicks.update(); stanceCtl.update(); },
+    update: function(){
+      original.tell(); keyboard.update(); quick.update(); clicks.update(); stanceCtl.update();
+      keysCtl.update(); avatarCtl.update(); panelCtl.update(); dockCtl.update(); zoomCtl.update();
+    },
     // The option on the options screen: Stracciatella's own touch controls (page/options.js, scaleSetting).
     touch: touch,
     original: function(v){ if (v !== undefined){ original.set(v); window.__ja2Controls.update(); } return original.on(); },
@@ -1041,5 +1258,9 @@
       cleanups = [];
     }
   };
+  // One update for everything: the state changes often while mercs walk, and each control looks only
+  // at what is its own.
+  on(window, 'ja2state', function(){ window.__ja2Controls.update(); });
+  on(window, 'ja2view', function(){ window.__ja2Controls.update(); });
   window.__ja2Controls.update();
 })();
