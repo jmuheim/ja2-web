@@ -44,6 +44,17 @@ The game started on the iPad only while `server.py` ran. With the Mac awake but 
 - The data package and the engine already behaved: the HEAD check counts a 502 as "unreachable", and the engine and the cached parts never ask the network.
 - Before going offline, start the game once with the server running, so the iPad gets the new worker, the current engine and the package. The loading screen then says "ready offline".
 
+## Update 2026-12-29: the page's files are one set
+
+`index.html`, `page/`, `guide.js`, `controls.js` and `data-worker.js` no longer follow "network first" one by one. They are kept and started as one set of one version, see [The page's files start as one set of one version](2026-12-29-page-files-as-one-set.md). `settings.html`, the manifest and `guide.json` work as before.
+
+## Update 2026-12-29: a server error is not "no package"
+
+With the Mac awake, `server.py` stopped and no package on the device, the page still took the 502 for the answer that the Mac has no package. It went to the chooser, and when that page had never been opened on the device, it looped again as on 2026-12-15, one round every two seconds.
+
+- The page now counts every 5xx for `ja2-gamedata.js` as "unreachable" and says "The game data is not on this device yet". Only another error, such as 404, leads to the chooser.
+- `tests/test_sw.mjs` runs the page's loader with the worker for each case. Seen in desktop Chrome before and after the change.
+
 ## Alternatives
 
 - **`file_packager --use-preload-cache`:** rejected. It stores the package in 64 MB chunks in IndexedDB, but `packageData.slice()` copies each chunk, so the package is briefly in memory twice (about 1.2 GB extra on the iPad).

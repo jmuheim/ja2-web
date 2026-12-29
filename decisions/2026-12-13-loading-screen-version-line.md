@@ -26,3 +26,7 @@ Once hidden, the line no longer takes clicks. It lay over "Continue Saved Game" 
 ## 2026-12-22: the date of controls.js
 
 "Page" is the date of `index.html` only. After a change to `controls.js` alone the line looked unchanged, and on the iPad it seemed the change had not arrived. The line now also shows "Controls <date>", from the `Last-Modified` header of the `controls.js` the page loaded. The line is usually drawn before that fetch has finished (with the service worker already in control it is drawn at once), so the fetch draws it again.
+
+## 2026-12-29: the date of all page files
+
+"Page" is now the newest date of `index.html` and the files it loads (`page/`, `guide.js`), so a change to one of them shows. The line also says why an older version started, for example "SW: newer version not complete: page/saves.js (HTTP 404)", see [The page's files start as one set of one version](2026-12-29-page-files-as-one-set.md).

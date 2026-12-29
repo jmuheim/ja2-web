@@ -15,8 +15,14 @@
       dataError('Not enough memory for the game', 'Close other apps and tabs, then reload.');
     });
   }
-  if (/[?&]src=(local|cloud)\b/.test(s)) loadEngine();   // mounted in preRun
+  // Without all its files (index.html names the missing ones) the page only gets its version line and
+  // the service worker, which may bring them for the next start.
+  if (/[?&]src=(local|cloud)\b/.test(s)){ if (!__ja2Missing.length) loadEngine(); }   // mounted in preRun
   else withOfflineCache(function(){
+    if (__ja2Missing.length) return;
+    if (window.__ja2NewerIncomplete) askOlder(startPackage); else startPackage();
+  });
+  function startPackage(){
     loadDataPackage(function(){
       // Production is upload-only: no bundled data package is deployed, so any
       // non-src=local entry can't boot. Send the visitor to the chooser instead
@@ -25,7 +31,19 @@
       if (el) el.textContent = 'No bundled game data here - taking you to the chooser…';
       setTimeout(function(){ location.href = 'launcher.html'; }, 1800);
     });
-  });
+  }
+  // sw.js has a newer version whose engine did not arrive, the server does not answer, and this page is
+  // the version before it, complete in the cache. The player decides: ask the server again, or play that.
+  function askOlder(go){
+    var older = document.getElementById('ld-older');
+    function wait(t){ older.hidden = true; statusEl.classList.add('indet'); ldStatusEl.textContent = t; subEl.textContent = ''; }
+    statusEl.classList.remove('indet');
+    ldStatusEl.textContent = 'The new version is not complete';
+    subEl.textContent = 'Its engine is missing here, and the Mac does not answer.';
+    showPlayButton('Try again', function(){ wait('Asking the Mac again…'); location.reload(); });
+    older.hidden = false;
+    older.onclick = function(){ document.getElementById('ld-play').hidden = true; wait('Starting the cached version…'); go(); };
+  }
   // The bundled package. file_packager's own loader (ja2-gamedata.js) collects the download in pieces
   // and then copies them into one new buffer, so for a moment the whole package (485 MB) is in memory
   // twice. Instead: fetch the loader as text (sw.js decides there whether the cached package is still
@@ -33,8 +51,10 @@
   // MEMFS as slices of it, without copying. The archives that lazyArchives reads on demand stay out
   // of the buffer. The engine loads meanwhile; a run dependency holds main() until the files are there.
   function loadDataPackage(missing){
-    fetch('ja2-gamedata.js').then(function(r){ return r.ok ? r.text() : null; }, function(){ return false; }).then(function(js){
-      // Unreachable and not cached: offline the chooser is this page again, so going there would loop.
+    // null: the Mac has no package. false: it is unreachable, also when a gateway answers for it with
+    // a 5xx (tailscale serve without server.py), and the package is not cached.
+    fetch('ja2-gamedata.js').then(function(r){ return r.ok ? r.text() : r.status >= 500 ? false : null; }, function(){ return false; }).then(function(js){
+      // Offline the chooser is this page again, so going there would loop.
       if (js === false) return dataError('The game data is not on this device yet',
                                          'Connect to the Mac and start the game once. After that it also starts offline.');
       var pkg = packageFiles(js);
@@ -417,7 +437,11 @@
   function showVersionInfo(sw, note){
     var el = document.getElementById('ld-ver');
     function when(d){ return d.toLocaleString('en-GB', { dateStyle:'short', timeStyle:'short' }); }
-    var parts = ['Page ' + when(new Date(document.lastModified)), 'Engine ' + __ENGINE_VER.slice(0, 8)];
+    // "Page" is the newest date of index.html and the files it loads: the files' own dates follow below.
+    var newest = +new Date(document.lastModified);
+    var files = Array.prototype.map.call(document.querySelectorAll('script[src]:not([src^="e/"]), link[rel="stylesheet"]'),
+                                         function(e){ return e.getAttribute('src') || e.getAttribute('href'); });
+    var parts = ['Page ' + when(new Date(newest)), 'Engine ' + __ENGINE_VER.slice(0, 8)];
     try {
       var exitReason = localStorage.getItem('ja2_last_exit'), alive = localStorage.getItem('ja2_alive');
       var hung = localStorage.getItem('ja2_boot_hung');
@@ -430,15 +454,21 @@
     var notes = {};             // problems reported later, one line per kind (__ja2VerNote)
     function render(){
       var extra = Object.keys(notes).map(function(k){ return notes[k]; });
-      var all = parts.slice(), page = all.findIndex(function(p){ return p.indexOf('Page ') === 0; });
+      var all = parts.slice(), page = pageAt(all);
       // controls.js usually arrives after the first render; its fetch renders again (controlsHost)
       if (window.__ja2ControlsDate) all.splice(page + 1, 0, 'Controls ' + when(new Date(window.__ja2ControlsDate)));
       if (el) el.textContent = all.concat(extra, window.__ja2SaveNote || []).join(' · ') + ' · ↻ reload';
     }
+    function pageAt(list){ return list.findIndex(function(p){ return p.indexOf('Page ') === 0; }); }
     window.__ja2VerRender = render;
     window.__ja2VerNote = function(key, t){ notes[key] = t; render(); };
     render();
-    // A home-screen web app has no reload button: tapping the line reloads (page comes network-first).
+    // With the worker these come from the page's own set (sw.js), so also without network.
+    Promise.all(files.map(function(f){
+      return fetch(f).then(function(r){ newest = Math.max(newest, Date.parse(r.headers.get('Last-Modified')) || 0); return r.text(); })
+                     .catch(function(){});
+    })).then(function(){ parts[pageAt(parts)] = 'Page ' + when(new Date(newest)); render(); });
+    // A home-screen web app has no reload button: tapping the line reloads (sw.js asks the server first).
     if (el){ el.style.cursor = 'pointer'; el.addEventListener('click', function(){ location.reload(); }); }
     // sw.js is never served from the cache, so this probe says whether the Mac answers right now
     // (a cached page loads instantly; this tells "offline copy" apart from "current page").
@@ -515,5 +545,6 @@
       if (window.__ja2VerNote) window.__ja2VerNote('sw', 'SW: ' + ev.data.ja2sw);
     });
     if (sw.startMessages) sw.startMessages();
+    if (sw.controller) sw.controller.postMessage('ja2-problem?');   // why an older version started, if so
   }
 })();

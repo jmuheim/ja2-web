@@ -9,34 +9,45 @@
 //                          ever held here (WebKit buffers a whole body on cache.put), and an
 //                          interrupted download resumes at the first missing part. ?from=N starts
 //                          the stream at byte N, for a page whose download broke.
-//  • everything else       network-first with a short timeout, cache as fallback (pages, settings).
+//  • the page's files      index.html, the page/ files and guide.js it loads, controls.js and
+//                          data-worker.js: one set, always of one version. Opening index.html asks
+//                          the server for all of them; a set replaces the last one only when every
+//                          file is there, otherwise the last complete one starts. See "The page's
+//                          files" below. ?live on a file asks the server directly (?dev, tests).
+//  • everything else       network-first with a short timeout, cache as fallback (settings, guide.json).
 //
 // Responses are re-wrapped without Content-Encoding/-Length (server.py serves .gz siblings), and
 // keep COOP/COEP/CORP so a page served from the cache is still crossOriginIsolated (threads).
 // index.html?nosw unregisters this worker and deletes its caches.
 
-const SHELL = 'ja2-shell-v1';
+const SHELL = 'ja2-shell-v2';
 const DATA = 'ja2-data-v2';
-// The page's own scripts and styles, in the order index.html loads them (tests/suite-engine.js compares).
-const PAGE_FILES = ['style.css', 'boot.js', 'side-panel.js', 'layout.js', 'hosts.js', 'resolution.js', 'own-data.js', 'cloud.js',
-                    'saves.js', 'options.js', 'engine.js', 'data-package.js'].map((f) => 'page/' + f);
-const SHELL_FILES = ['index.html', 'controls.js', 'settings.html', 'manifest.webmanifest', 'data-worker.js', 'guide.js', 'guide.json', ...PAGE_FILES];
+const ROOT = self.registration.scope;
+const INDEX = new URL('index.html', ROOT).href;
+const LAUNCHER = new URL('launcher.html', ROOT).href;
+const SETS = new URL('page-sets', ROOT).href;           // the one cache entry with the sets
+const SET_EXTRA = ['controls.js', 'data-worker.js'];    // in the set, but not in a tag of index.html
+const OTHER_FILES = ['settings.html', 'manifest.webmanifest', 'guide.json'];
+const ENGINE_FILES = ['ja2.js', 'ja2.wasm', 'ja2.data'];
 const DATA_JS = new URL('ja2-gamedata.js', self.registration.scope).href;
 const DATA_BIN = new URL('ja2-gamedata.data', self.registration.scope).href;
 const DATA_VER = new URL('ja2-gamedata.version', self.registration.scope).href;
 const TIMEOUT_MS = 4000;
 const NAV_TIMEOUT_MS = 10000;   // page loads: a waking Tailscale tunnel can take several seconds
+const SET_TIMEOUT_MS = 60000;   // a whole set; the start waits for it only NAV_TIMEOUT_MS
 const PART = 32 * 1024 * 1024;
 const PART_TRIES = 3;
 const STALL_MS = 15000;
 
+// Without a complete set the install fails: the worker before this one and its files stay in charge.
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
+    await updateSets();
     const cache = await caches.open(SHELL);
-    for (const f of SHELL_FILES) {
+    for (const f of OTHER_FILES) {
       try {
         const res = await fetch(f, { cache: 'no-store' });
-        if (res.ok) await cache.put(new URL(f, self.registration.scope).href, await rewrap(res));
+        if (res.ok) await cache.put(new URL(f, ROOT).href, await rewrap(res));
       } catch (e) {}
     }
     await self.skipWaiting();
@@ -55,23 +66,31 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname.includes('/ja2-saves/') || req.headers.has('range')) return;
-  if (url.pathname.endsWith('.mp4') || url.pathname.endsWith('/sw.js')) return;
+  if (url.pathname.endsWith('.mp4') || url.pathname.endsWith('/sw.js') || url.searchParams.has('live')) return;
 
   const key = url.origin + url.pathname;
   if (/\/e\/[^/]+\//.test(url.pathname)) event.respondWith(cacheFirst(req, key));
   else if (key === DATA_JS) event.respondWith(dataLoader(req));
   else if (key === DATA_BIN) event.respondWith(dataPackage(req, event));
+  else if (req.mode !== 'navigate') event.respondWith(pageFile(event, key));
+  else if (key === INDEX) event.respondWith(startPage(event));
+  else if (key === ROOT || key === LAUNCHER) event.respondWith(rootPage(event, key));
   else event.respondWith(networkFirst(req, key));
 });
 
 // Copy a response with a body we can store and replay: drop the transfer encoding headers (the body
 // is already decoded), keep everything else (COOP/COEP/CORP, Content-Type, Last-Modified).
 async function rewrap(res, body) {
+  const headers = plainHeaders(res);
+  return new Response(body === undefined ? await res.arrayBuffer() : body,
+                      { status: res.status, statusText: res.statusText, headers });
+}
+
+function plainHeaders(res) {
   const headers = new Headers(res.headers);
   if (headers.has('content-encoding')) { headers.delete('content-encoding'); headers.delete('content-length'); }
   headers.delete('vary');
-  return new Response(body === undefined ? await res.arrayBuffer() : body,
-                      { status: res.status, statusText: res.statusText, headers });
+  return headers;
 }
 
 function fetchWithTimeout(input, init, ms) {
@@ -94,10 +113,10 @@ async function cacheFirst(req, key) {
 // iOS keeps a web app's connections across suspension; after resume the first request on such a dead
 // connection fails at once, which looked like "offline" and served the cached page. A failure that
 // fast is retried (twice, briefly) before falling back; a real timeout or a second slow failure is not.
-async function fetchRetryFast(url, ms) {
+async function fetchRetryFast(url, ms, init) {
   for (let t = 0; ; t++) {
     const t0 = Date.now();
-    try { return await fetchWithTimeout(url, { cache: 'no-store' }, ms); }
+    try { return await fetchWithTimeout(url, Object.assign({ cache: 'no-store' }, init), ms); }
     catch (e) {
       if (t >= 2 || Date.now() - t0 > 1500) throw e;
       await new Promise((r) => setTimeout(r, 300));
@@ -105,7 +124,8 @@ async function fetchRetryFast(url, ms) {
   }
 }
 
-async function networkFirst(req, key) {
+// `info.cached` says that the answer is the cached copy.
+async function networkFirst(req, key, info) {
   const cache = await caches.open(SHELL);
   try {
     const res = await fetchRetryFast(req.url, req.mode === 'navigate' ? NAV_TIMEOUT_MS : TIMEOUT_MS);
@@ -117,14 +137,176 @@ async function networkFirst(req, key) {
     await cache.put(key, copy.clone());
     return copy;
   } catch (e) {
-    // Offline. The bare root is the launcher, which can't do anything offline: start the game. Only
-    // there: index.html under any other path (e.g. tests/) resolves its relative URLs wrongly.
-    const root = req.mode === 'navigate' && (key === self.registration.scope || key === new URL('launcher.html', self.registration.scope).href);
-    const hit = await cache.match(key) || (root && await cache.match(new URL('index.html', self.registration.scope).href));
-    if (hit) return hit;
-    throw e;
+    const hit = await cache.match(key);
+    if (!hit) throw e;
+    if (info) info.cached = true;
+    return hit;
   }
 }
+
+// ---- The page's files ----------------------------------------------------------------------------
+// They share globals, so a start must never mix two versions. They are kept as sets:
+//   { id, engine, files: { 'page/boot.js': { headers, body, modified, size }, … } }
+// All sets are in ONE cache entry, { current, sets: [newest, …] }: the cache writes an entry whole or
+// not at all, but has no way to replace several entries together. `current` is the set of the page that
+// started last; its later requests (controls.js, data-worker.js) come from the same set, also when a
+// newer one has arrived since. decisions/2026-12-29-page-files-as-one-set.md.
+
+const pages = new Map();        // client id → its set, for two tabs that started with different ones
+let live = null;                // the current set
+let problem = null;             // why the newest version did not start; the page asks for it
+let queue = Promise.resolve();  // changes to the entry, one after the other
+
+async function readSets() {
+  try {
+    const res = await (await caches.open(SHELL)).match(SETS);
+    return res ? await res.json() : null;
+  } catch (e) { return null; }
+}
+
+function changeSets(change) {
+  const run = queue.then(async () => {
+    const s = await readSets() || { current: null, sets: [] };
+    change(s);
+    if (!s.current) s.current = s.sets[0].id;
+    // Keep the newest, the current one, and the newest that can start without network.
+    const keep = [];
+    let startable = false;
+    for (const set of s.sets) {
+      const cached = await engineCached(set);
+      if (set === s.sets[0] || set.id === s.current || (cached && !startable)) keep.push(set);
+      startable = startable || cached;
+    }
+    s.sets = keep;
+    await (await caches.open(SHELL)).put(SETS, new Response(JSON.stringify(s), { headers: { 'Content-Type': 'application/json' } }));
+  });
+  queue = run.catch(() => {});
+  return run;
+}
+
+// The engine is cached when the page asks for it, after the set. Until then a start without network
+// needs the set before.
+async function engineCached(set) {
+  if (!set.engine) return true;
+  const cache = await caches.open(DATA);
+  for (const f of ENGINE_FILES) if (!await cache.match(new URL('e/' + set.engine + '/' + f, ROOT).href)) return false;
+  return true;
+}
+
+// One file from the server, or `old` when the server still has the same one. Compared for equality, not
+// with If-Modified-Since: a restored older file has an older date.
+async function loadFile(f, old, signal) {
+  const url = new URL(f, ROOT).href;
+  if (old && old.modified && old.size) {
+    const head = await fetchRetryFast(url, 0, { method: 'HEAD', signal });
+    if (head.ok && head.headers.get('last-modified') === old.modified && head.headers.get('content-length') === old.size) return old;
+  }
+  const res = await fetchRetryFast(url, 0, { signal });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const headers = plainHeaders(res);
+  return { modified: headers.get('last-modified'), size: headers.get('content-length'),
+           headers: [...headers].filter(([k]) => k !== 'content-length'), body: await res.text() };
+}
+
+// What index.html loads, read from its tags: a new file in page/ needs no entry here.
+function filesOf(html) {
+  const tags = [...html.matchAll(/<(?:script src|link rel="stylesheet" href)="([\w./-]+)"/g)].map((m) => m[1]);
+  return [...new Set([...tags, ...SET_EXTRA])];
+}
+
+// The server's version as a complete set, or `have` when that still is the server's version. Throws when
+// a file is missing.
+async function loadSet(have) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), SET_TIMEOUT_MS), files = {};
+  const load = async (f) => {
+    try { files[f] = await loadFile(f, have && have.files[f], ctl.signal); }
+    catch (e) { throw new Error(f + ' (' + (e && e.message || e) + ')'); }
+  };
+  try {
+    await load('index.html');                        // fails: offline
+    try { await Promise.all(filesOf(files['index.html'].body).map(load)); }
+    catch (e) { problem = 'newer version not complete: ' + e.message; throw e; }
+  } finally { clearTimeout(timer); ctl.abort(); }    // after a failure the other files are no use
+  problem = null;
+  const names = Object.keys(files);
+  if (have && names.length === Object.keys(have.files).length && names.every((f) => files[f] === have.files[f])) return have;
+  const engine = /\|\|\s*"([0-9a-f]{12})"/.exec(files['index.html'].body);   // __ENGINE_VER, as in tests/run.html
+  return { id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), engine: engine && engine[1], files };
+}
+
+// Look for a new version on the server and keep it once it is complete. True when there was one.
+async function updateSets() {
+  const s = await readSets(), have = s && s.sets[0], set = await loadSet(have);
+  if (set === have) return false;
+  await changeSets((now) => { now.sets.unshift(set); });
+  return true;
+}
+
+// index.html is opened. One question to the server decides for all files; the page's other requests are
+// then answered from the set without network. A server too slow for NAV_TIMEOUT_MS goes on loading in
+// the background, for the next start.
+async function startPage(event, offline) {
+  let online = false, answered = false;
+  problem = null;
+  if (!offline) {
+    const update = updateSets();
+    event.waitUntil(update.then((added) => { if (added && answered) tellPages('newer version loaded, reload to start it'); }, () => {}));
+    let timer;
+    online = await Promise.race([update.then(() => true, () => false),
+                                 new Promise((r) => { timer = setTimeout(() => r(false), NAV_TIMEOUT_MS); })]);
+    clearTimeout(timer);
+  }
+  const s = await readSets();
+  if (!s) return fetch(event.request);               // the cache was emptied
+  let set = s.sets[0], older = false;
+  if (!online) {
+    for (const x of s.sets) if (await engineCached(x)) { set = x; break; }
+    older = set !== s.sets[0];
+    if (older) problem = 'this is the cached version';
+  }
+  live = set;
+  if (event.resultingClientId) {
+    pages.set(event.resultingClientId, set);
+    if (pages.size > 4) pages.delete(pages.keys().next().value);
+  }
+  if (s.current !== set.id) await changeSets((now) => { now.current = set.id; }).catch(() => {});
+  answered = true;
+  const index = set.files['index.html'];
+  // The page then asks the player: try again, or start this cached version (askOlder, page/data-package.js).
+  return fileResponse(older ? { headers: index.headers, body: index.body.replace('<head>', '<head><script>var __ja2NewerIncomplete = true;</script>') } : index);
+}
+
+// The bare root is the launcher, which can't do anything offline: start the game. Only there:
+// index.html under any other path (e.g. tests/) resolves its relative URLs wrongly. A server without the
+// launcher (OPENMW_LAUNCHER=0) sends the game itself, and that must come from the set.
+async function rootPage(event, key) {
+  const info = {};
+  let res;
+  try { res = await networkFirst(event.request, key, info); }
+  catch (e) { return startPage(event, true); }
+  return /<script src="page\//.test(await res.clone().text()) ? startPage(event, info.cached) : res;
+}
+
+// What a page asks for: from its set, or like every other file.
+async function pageFile(event, key) {
+  const set = pages.get(event.clientId) || live || await currentSet();
+  const file = set && key !== INDEX && key.startsWith(ROOT) && set.files[key.slice(ROOT.length)];
+  return file ? fileResponse(file) : networkFirst(event.request, key);
+}
+
+// After a restart of the worker, or when a new one takes over a running page.
+async function currentSet() {
+  const s = await readSets();
+  return live = s && (s.sets.find((x) => x.id === s.current) || s.sets[0]);
+}
+
+function fileResponse(file) {
+  return new Response(file.body, { status: 200, headers: file.headers });
+}
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'ja2-problem?' && problem && event.source) event.source.postMessage({ ja2sw: problem });
+});
 
 function versionOf(res) {
   return (res.headers.get('content-length') || '') + '|' + (res.headers.get('last-modified') || '');

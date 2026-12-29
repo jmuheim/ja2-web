@@ -90,17 +90,21 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
     const reg = await w.navigator.serviceWorker.getRegistration();
     t.ok(reg && reg.active, 'sw.js is registered and active');
     const keys = await w.caches.keys();
-    t.ok(keys.indexOf('ja2-shell-v1') >= 0, 'the shell cache exists (' + keys.join(', ') + ')');
-    if (keys.indexOf('ja2-shell-v1') >= 0) {
-      const root = new URL('.', w.location.href).href;
-      const shell = (await (await w.caches.open('ja2-shell-v1')).keys()).map((r) => r.url.replace(root, ''));
-      // Whatever index.html loads must be there too, so a new file in page/ cannot be forgotten in sw.js.
-      const page = Array.from(g.doc.querySelectorAll('script[src^="page/"], link[rel="stylesheet"][href^="page/"]')).map((e) => e.getAttribute('src') || e.getAttribute('href'));
-      t.ok(page.length >= 12, 'index.html loads its files from page/ (' + page.length + ')');
-      const sw = await (await w.fetch('sw.js', { cache: 'no-store' })).text();
-      ['index.html', 'controls.js', 'guide.js', 'guide.json', 'data-worker.js'].concat(page).forEach((f) => t.ok(shell.indexOf(f) >= 0, f + ' is cached for offline play'));
-      const list = (sw.match(/const PAGE_FILES = \[([^\]]*)\]/) || ['', ''])[1].match(/[\w.-]+(?=')/g) || [];
-      t.eq(list.map((f) => 'page/' + f), page, 'sw.js lists the files of page/ in the order index.html loads them');
+    t.ok(keys.indexOf('ja2-shell-v2') >= 0, 'the shell cache exists (' + keys.join(', ') + ')');
+    // The page's files are one set in one entry (tests/test_sw.mjs tests its logic). This page's set must
+    // have whatever index.html loads.
+    const res = await (await w.caches.open('ja2-shell-v2')).match('page-sets'), all = res && await res.json();
+    const set = all && all.sets.find((x) => x.id === all.current);
+    t.ok(set, 'a complete set of the page\'s files is kept for offline play');
+    if (set) {
+      const page = Array.from(g.doc.querySelectorAll('script[src]:not([src^="e/"]), link[rel="stylesheet"]')).map((e) => e.getAttribute('src') || e.getAttribute('href'));
+      t.ok(page.filter((f) => /^page\//.test(f)).length >= 12, 'index.html loads its files from page/ (' + page.length + ')');
+      t.eq(Object.keys(set.files).sort(), ['index.html', 'controls.js', 'data-worker.js'].concat(page).sort(), 'it has every file index.html loads');
+      if (!ENGINE) t.eq(set.engine, ENGINE_ID, 'and knows its engine');
+      const newest = Math.max(...Object.keys(set.files).filter((f) => !/^(controls|data-worker)\.js$/.test(f)).map((f) => Date.parse(set.files[f].modified)));
+      const date = new Date(newest).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' });
+      t.ok(g.doc.getElementById('ld-ver').textContent.indexOf('Page ' + date) >= 0, 'the version line has the newest date of the page\'s files (' + date + ')');
+      t.eq(g.win.__ja2Missing, [], 'no file is missing');
     }
   });
 

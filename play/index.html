@@ -25,6 +25,32 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+// Files of the page that did not load: the loading screen names them, and the game does not start
+// without them. Inline and before the first of them, so it also works when page/boot.js is missing.
+// page/hosts.js reports controls.js, which it fetches. decisions/2026-12-29-page-files-as-one-set.md.
+var __ja2Missing = [];
+function __ja2FileMissing(f){
+  if (__ja2Missing.indexOf(f) < 0) __ja2Missing.push(f);
+  if (document.readyState !== 'loading') __ja2ShowMissing();
+}
+function __ja2ShowMissing(){
+  var el = document.getElementById('status');
+  el.classList.remove('hide', 'indet');
+  el.classList.add('err');
+  document.getElementById('ld-status').textContent = 'A part of the game did not load';
+  document.getElementById('substatus').textContent = 'Missing: ' + __ja2Missing.join(', ') + ' - tap to reload.';
+  el.onclick = function(){ location.reload(); };
+  // Without the styles the hidden dialogs and the big crosshair would push the message off the screen.
+  if (__ja2Missing.indexOf('page/style.css') < 0) return;
+  document.querySelectorAll('body > :not(#status), .ld-glyph').forEach(function(x){ x.style.display = 'none'; });
+}
+addEventListener('error', function(e){
+  var t = e.target, f = t && t.getAttribute && (t.tagName === 'SCRIPT' ? t.getAttribute('src') : t.rel === 'stylesheet' && t.getAttribute('href'));
+  if (f && !/^e\//.test(f)) __ja2FileMissing(f);      // e/<hash>/: the start-up watch (page/boot.js) says that
+}, true);
+document.addEventListener('DOMContentLoaded', function(){ if (__ja2Missing.length) __ja2ShowMissing(); });
+</script>
 <link rel="stylesheet" href="page/style.css">
 </head>
 <body>
@@ -140,7 +166,10 @@
     <div class="ld-status" id="ld-status">Deploying to Arulco…</div>
     <div class="ld-bar"><div class="ld-fill" id="ld-fill"></div></div>
     <div class="sub" id="substatus"></div>
-    <button class="ld-play" id="ld-play" type="button" hidden>Play</button>
+    <div class="ld-btns">
+      <button class="ld-play" id="ld-play" type="button" hidden>Play</button>
+      <button class="ld-play ld-older" id="ld-older" type="button" hidden>Start the cached version</button>
+    </div>
     <div class="ld-ver" id="ld-ver"></div>
   </div>
 </div>

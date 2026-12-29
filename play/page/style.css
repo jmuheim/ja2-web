@@ -87,10 +87,12 @@
   @keyframes ldSlide{0%{transform:translateX(-110%)}100%{transform:translateX(330%)}}
   #status .sub{margin-top:13px;min-height:16px;font:12px/1.4 ui-monospace,Menlo,monospace;color:#786c58}
   /* The Play button: the game starts on a tap, which also starts the sound (index.html: showPlay). */
-  #status .ld-play{display:block;margin:26px auto 0;min-width:200px;padding:15px 36px;border-radius:8px;cursor:pointer;
+  #status .ld-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:0 12px}
+  #status .ld-play{display:block;margin:26px 0 0;min-width:200px;padding:15px 36px;border-radius:8px;cursor:pointer;
     border:1px solid #eecb78;background:linear-gradient(180deg,#d3a84e,#8a6838);color:#1a1207;
     font:700 20px/1 "Trebuchet MS","Gill Sans",-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.04em;
     touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+  #status .ld-older{padding:15px 18px;border-color:rgba(238,203,120,.45);background:none;color:#d3a84e;font-size:15px}
   #status .ld-play:active{filter:brightness(.9)}
   #status .ld-play[hidden]{display:none}
   #status.err .ld-status{color:#e0836a}

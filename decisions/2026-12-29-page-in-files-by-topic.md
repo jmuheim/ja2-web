@@ -32,7 +32,7 @@ The user (2026-12-29): Claude's context fills up quickly. Can the big files be m
 
 - **Classic scripts, in the old order, without `defer`, `async` or modules.** The parts share global variables (`Module`, `boot`, `flight`, `layoutCanvas()`), and `ja2.js`, `guide.js` and `controls.js` use some of them. No build step.
 - **`__ENGINE_VER` stays in `index.html`**, in a small inline script before `page/engine.js`: `tests/run.html` reads the default engine from there, and `engine/README.md` and `engine/build.sh` point to it.
-- **The files are in `SHELL_FILES`** in `sw.js`, so the first start after the update caches them for offline play. A test compares the list with what `index.html` loads.
+- **The files are cached for offline play** by `sw.js`, as one set of one version, see [The page's files start as one set of one version](2026-12-29-page-files-as-one-set.md).
 - **`controls.js` and `guide.js` stay whole.** Each is one closure that `?dev` swaps while the game runs.
 - **`page/cloud.js` stays**, although our setup does not use it: `server.py` only forwards `/api/` when `CLOUD_API` is set. It keeps later releases of ja2-web easier to take over.
 
@@ -48,7 +48,7 @@ In desktop Chrome, without the game data (2026-12-29):
 - The two test sessions without the engine pass (37 tests), and the server tests.
 - Update from the old version with the old service worker: no errors, all files of `page/` in the cache afterwards. The start with the server stopped works.
 - `?dev` still swaps in a changed `controls.js`.
-- With one file of `page/` missing in the cache, the page starts all the same, with errors only in the console (`mirrorSavesToMac is not defined`). See Next.
+- With one file of `page/` missing in the cache, the page started all the same, with errors only in the console (`mirrorSavesToMac is not defined`). Solved by the second step.
 
 With the game data, in desktop Chrome (2026-12-29, engine `ddc5e424b0e9`, port 8811):
 
@@ -62,6 +62,6 @@ With the game data, in desktop Chrome (2026-12-29, engine `ddc5e424b0e9`, port 8
 - **Shorten the comments** (about a quarter of the old file): they hold the reasons, and cost little once a task reads only one topic.
 - **Delete the Cloud Locker:** saves 28 KB, but makes merging releases harder. As its own file it is never read by accident.
 
-## Next
+## Second step
 
-- `sw.js` still fetches each file on its own and falls back to the cache file by file, so on a bad connection a start could mix two versions of `page/`. The version line shows the date of `index.html` only, and a file that does not load is not reported. These follow in a second step, before this goes to the iPad.
+`sw.js` fetched each file on its own, the version line showed the date of `index.html` only, and a file that did not load was not reported. The second step solves this: [The page's files start as one set of one version](2026-12-29-page-files-as-one-set.md). Both go to the iPad together.

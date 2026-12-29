@@ -7,6 +7,7 @@ Regression tests for the web layer and its seams with the engine. They answer on
 ```sh
 tests/serve.sh                      # test instance of server.py on port 8797
 python3 -m unittest tests/test_server.py
+node --test tests/test_sw.mjs
 ```
 
 Then open http://localhost:8797/tests/run.html?auto in desktop Chrome. The page shows the results, stores them in `tests/out/results/` (`latest.json` and one file per run), and sets its title to `PASS` or `FAIL`. `tests/results.py` prints the last run.
@@ -35,6 +36,7 @@ A full run takes about three minutes. The browser tab must stay visible: Chrome 
 | `suite-controls.js` | `controls.js` on `controls-stub.html` | which events each gesture hands to SDL: tap, drag, double tap (not on a shot's or an action's target), long press, two-finger tap and pan, arrow pad, keyboard button, wheel, mouse leaving the window, `destroy()` |
 | `suite-guide.js` | `guide.js` on `guide-stub.html` | where the button shows, where the overlay opens, map keys from file names, tip groups, spoiler levels, Open all and full contents, categories, hidden places, badges, shortcut key, keys kept from the game |
 | `test_server.py` | a copy of `server.py` in a temporary folder | COOP/COEP/CORP and caching headers, Range requests, the savegame backup (newest wins, history), the test output |
+| `test_sw.mjs` | `sw.js` in Node with a simulated server, cache and clock | the page's files as one set: broken, slow and incomplete updates, starts without network, a new engine that is not cached yet, no game data on the device, two tabs, a restarted worker, `?live`, the site root |
 
 ## Reference frames
 

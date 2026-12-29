@@ -51,7 +51,7 @@ A place without an entry of its own (most mine levels, most wilderness sectors) 
 
 ### Shipped file
 
-One JSON file, `guide.json`, next to `index.html`. It is added to `SHELL_FILES` in `sw.js`, so it is cached at install and works offline even if the guide was never opened (today `sw.js` caches other files only after their first fetch). Estimated size: a few hundred KB, much less gzipped (`server.py` serves `.gz` siblings).
+One JSON file, `guide.json`, next to `index.html`. It is added to `OTHER_FILES` in `sw.js`, so it is cached at install and works offline even if the guide was never opened (today `sw.js` caches other files only after their first fetch). Estimated size: a few hundred KB, much less gzipped (`server.py` serves `.gz` siblings).
 
 ```json
 {

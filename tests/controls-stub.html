@@ -35,7 +35,7 @@ var canvas = document.getElementById('canvas'), t0 = performance.now();
       touches: e.touches ? e.touches.length : undefined });
   });
 });
-fetch('../controls.js', { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(text){
+fetch('../controls.js?live', { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(text){
   (0, eval)(text + '\n//# sourceURL=controls.js');
   window.ready = true;
 });

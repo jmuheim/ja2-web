@@ -318,6 +318,7 @@ function startPump(){
 // tests and ?dev): the tap lets the audio start, and the game's music begins with its first frame.
 Module.onGameReady = function(){
   window.__ja2Booted = true; boot.end(true); layoutCanvas();
+  if (__ja2Missing.length) return __ja2ShowMissing();   // controls.js, found missing while the engine loaded
   if (/[?&]autoplay\b/.test(location.search)) startPump();
   else {
     statusEl.classList.remove('indet', 'err');
