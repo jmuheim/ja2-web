@@ -28,9 +28,12 @@ export JA2_COMMON_FLAGS="-pthread -fexceptions -O2 -msimd128 -DST_DEFAULT_VALIDA
 # Canonical link flags (CS-Web-derived). NO -flto. Game data preloaded from fsroot/.
 # Game data (fsroot/gamedata, ~900MB of *.slf) is packaged SEPARATELY at runtime
 # (wasm-build/package-data.sh) so relinks stay fast and the link only bakes the
-# small externalized/mods tree. MAXIMUM_MEMORY=4GB: the SLFs live in MEMFS (RAM).
+# small externalized/mods tree. MAXIMUM_MEMORY=1GB (was 4GB): the memory is shared between the threads and
+# cannot move, so the browser reserves the whole maximum up front, and on the iPad a reload could not get
+# 4 GB again. page/engine.js makes the memory with the same maximum: change both
+# (decisions/2026-12-20-engine-memory-maximum.md).
 export JA2_LINK_FLAGS="-pthread -fexceptions -sPTHREAD_POOL_SIZE=8 \
--sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=536870912 -sMAXIMUM_MEMORY=4294967296 \
+-sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=536870912 -sMAXIMUM_MEMORY=1073741824 \
 -sMALLOC=mimalloc -sEXIT_RUNTIME=0 -sSTACK_SIZE=8388608 -sENVIRONMENT=web,worker -sFORCE_FILESYSTEM=1 \
 -sAUDIO_WORKLET=1 -sWASM_WORKERS=1 \
 -lidbfs.js -sEXPORTED_FUNCTIONS=_main,_ja2_pump_frame \

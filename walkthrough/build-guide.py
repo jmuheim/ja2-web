@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Builds guide.json (next to index.html) from walkthrough/guide/*.md. Standard library only.
+# Builds play/guide.json from walkthrough/guide/*.md. Standard library only.
 # Format: see walkthrough/README.md, "Authoring". Usage: python3 walkthrough/build-guide.py
 import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GUIDE = os.path.join(HERE, 'guide')
-OUT = os.path.join(os.path.dirname(HERE), 'guide.json')
+OUT = os.path.join(os.path.dirname(HERE), 'play', 'guide.json')
 ORDER = ['how-to.md', 'north.md', 'west.md', 'south.md', 'screens-and-mechanics.md']   # the Topics tab lists its topics in this order
 
 CATEGORIES = {

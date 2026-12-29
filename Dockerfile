@@ -53,6 +53,10 @@ COPY infra/nginx.conf /etc/nginx/conf.d/default.conf
 RUN nginx -t
 # Static web files straight from the build context (editing them = a fast runtime-only rebuild).
 COPY play/index.html play/launcher.html play/settings.html play/privacy.html /usr/share/nginx/html/
+# The page's scripts and styles, the touch controls, the guide, the service worker and the web app's icons.
+COPY play/controls.js play/guide.js play/guide.json play/data-worker.js play/sw.js play/manifest.webmanifest /usr/share/nginx/html/
+COPY play/page  /usr/share/nginx/html/page
+COPY play/icons /usr/share/nginx/html/icons
 
 # Cloud Locker on/off for this deployment. It is a deployment fact, not something the page should
 # discover at runtime, so the tile is simply removed when the feature is off. Build with

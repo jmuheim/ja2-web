@@ -5,7 +5,7 @@
 # could get <name>.js from build A but <name>.wasm from build B → a mismatched loader/wasm pair calls
 # unlinked function pointers → "RuntimeError: null function" at boot.
 #
-# Fix: hash <name>.wasm, move <name>.{js,wasm,data} (and their .gz/.br siblings) into <play>/e/<hash>/,
+# Fix: hash the three files, move <name>.{js,wasm,data} (and their .gz/.br siblings) into <play>/e/<hash>/,
 # and stamp that hash into <play>/index.html (Module.locateFile resolves the wasm/data/worker from the
 # same dir; the .gz/.br stay beside their raw file for nginx gzip_static / Caddy precompressed). Every
 # build lives at a UNIQUE path so a mismatch is impossible. index.html is no-cache → always current.
@@ -15,7 +15,9 @@ NAME="${NAME:-ja2}"
 PLAY="${PLAY:-${1:-play}}"
 cd "$PLAY"
 [ -f "$NAME.wasm" ] || { echo "version-engine: $NAME.wasm not found in $PLAY" >&2; exit 1; }
-VER=$( { sha256sum "$NAME.wasm" 2>/dev/null || shasum -a 256 "$NAME.wasm"; } | cut -c1-12 )
+# All three files: a change in the packed files alone leaves the wasm as it is, and a folder that keeps its
+# name is never loaded again by a browser that has it. The same hash as engine/build.sh.
+VER=$( cat "$NAME.js" "$NAME.wasm" "$NAME.data" | { sha256sum 2>/dev/null || shasum -a 256; } | cut -c1-12 )
 [ -n "$VER" ] || { echo "version-engine: could not hash $NAME.wasm" >&2; exit 1; }
 DIR="e/$VER"
 mkdir -p "$DIR"

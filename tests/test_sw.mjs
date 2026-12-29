@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const dir = new URL('..', import.meta.url);
+const dir = new URL('../play/', import.meta.url);
 const source = fs.readFileSync(new URL('sw.js', dir), 'utf8');
 const ROOT = 'https://mac.test/';
 const SPEED = 100;                       // the worker's clock runs this much faster
@@ -128,9 +128,10 @@ async function installed(v = 1, engine = E1) {
 }
 
 test('the set is every file index.html loads', async () => {
-  const html = fs.readFileSync(new URL('index.html', dir), 'utf8');
+  const read = (f) => fs.readFileSync(new URL(f, dir), 'utf8').replace('__ENGINE_VERSION__', E1);   // as server.py and the Docker build do
+  const html = read('index.html');
   const net = new Net({}), caches = new Caches();
-  const add = (f) => { net.files[f] = { body: fs.readFileSync(new URL(f, dir), 'utf8'), modified: 'x' }; };
+  const add = (f) => { net.files[f] = { body: read(f), modified: 'x' }; };
   const page = fs.readdirSync(new URL('page/', dir)).filter((f) => /\.(js|css)$/.test(f)).map((f) => 'page/' + f);
   ['index.html', 'guide.js', 'controls.js', 'data-worker.js', ...page].forEach(add);
   await new Worker(net, caches).install();

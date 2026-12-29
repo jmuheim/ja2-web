@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Part of ja2-web (adapted from openmw-wasm).
-import http.server, socketserver, os, re, json, threading, time, urllib.parse
+import http.server, io, socketserver, os, re, json, threading, time, urllib.parse
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 # Load play/.env (KEY=VALUE, # comments) WITHOUT clobbering real env vars, so the launcher
@@ -56,6 +56,7 @@ DEVICE_LOCK = threading.Lock()
 # Test runs (tests/serve.sh): tests/run.html stores its results and reference frames here with PUT.
 # Off unless set, and only from this machine.
 TEST_OUT = os.environ.get('TEST_OUT', '')
+TESTS = os.path.abspath('../tests')          # served as /tests/ while TEST_OUT is set
 TEST_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,80}(/[A-Za-z0-9][A-Za-z0-9._-]{0,80}){0,3}$')
 TEST_MAX = 64 * 1024 * 1024
 
@@ -225,6 +226,37 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self._proxy_api()
         self.send_error(501)
 
+    def translate_path(self, path):
+        if TEST_OUT and path.startswith('/tests/'):
+            saved, self.directory = self.directory, os.path.dirname(TESTS)
+            try:
+                return super().translate_path(path)
+            finally:
+                self.directory = saved
+        return super().translate_path(path)
+
+    # index.html names its engine with a placeholder that the Docker build fills in. Here e/default does
+    # (engine/build.sh). None when there is nothing to fill in: the file goes out as it is.
+    def _stamped(self, path):
+        default = self.translate_path('/e/default')
+        try:
+            with open(default) as f:
+                ver = f.read().strip()
+            with open(path, 'rb') as f:
+                page = f.read()
+            changed = max(os.path.getmtime(path), os.path.getmtime(default))
+        except OSError:
+            return None
+        if not re.match(r'^[0-9a-f]{12}$', ver) or b'__ENGINE_VERSION__' not in page:
+            return None
+        page = page.replace(b'__ENGINE_VERSION__', ver.encode())
+        self.send_response(200)
+        self.send_header('Content-Type', self.guess_type(path))
+        self.send_header('Content-Length', str(len(page)))
+        self.send_header('Last-Modified', self.date_time_string(int(changed)))
+        self.end_headers()
+        return io.BytesIO(page)
+
     def send_head(self):
         if CLOUD_API and self.path.startswith('/api/'):
             return self._proxy_api()
@@ -272,6 +304,10 @@ class H(http.server.SimpleHTTPRequestHandler):
         # when present, fresh, and accepted - ~10 MB wasm → ~3 MB. (The mtime check falls back to
         # the raw file if a redeploy left a stale sibling behind.)
         path = self.translate_path(self.path.split('?', 1)[0])
+        if self.path.split('?', 1)[0] in ('/', '/index.html'):
+            page = self._stamped(self.translate_path('/index.html'))
+            if page:
+                return page
         accept = self.headers.get('Accept-Encoding', '')
         for ext, enc in (('.br', 'br'), ('.gz', 'gzip')):
             z = path + ext

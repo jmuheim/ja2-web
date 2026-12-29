@@ -24,10 +24,10 @@ modified: the result goes to a new folder. Files other than the chosen archives
 are copied unchanged.
 
 Usage:
-    python3 ja2_compress_audio.py <Data folder> <output folder> [options]
+    python3 wasm-build/ja2_compress_audio.py <Data folder> <output folder> [options]
 
 Example:
-    python3 ja2_compress_audio.py ~/ja2/Data ~/ja2-small/Data
+    python3 wasm-build/ja2_compress_audio.py ~/ja2/Data ~/ja2-small/Data
 
 Requires: Python 3.8+ and ffmpeg with libmp3lame (Homebrew's ffmpeg has it).
 """

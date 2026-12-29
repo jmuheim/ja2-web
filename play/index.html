@@ -189,9 +189,10 @@ document.addEventListener('DOMContentLoaded', function(){ if (__ja2Missing.lengt
 // its files and puts ja2.{js,wasm,data} into e/<hash>/, so every build's engine files live at a UNIQUE path.
 // Cloudflare therefore can NEVER serve a mismatched mix of two builds' files (a mismatched loader/wasm
 // pair calls unlinked function pointers → "null function" at boot). Unstamped (local/git) → flat paths.
-// The default is our own build (engine/README.md); ?engine=<hash> starts another one from e/<hash>/,
+// The placeholder below is filled in by wasm-build/version-engine.sh (Docker) or, on the way out, by server.py
+// from e/default (engine/build.sh, engine/README.md); ?engine=<hash> starts another build from e/<hash>/,
 // e.g. to test it before switching. Not remembered.
-var __ENGINE_VER = (location.search.match(/[?&]engine=([0-9a-f]{12})\b/) || [])[1] || "7e8f2dd4684a";
+var __ENGINE_VER = (location.search.match(/[?&]engine=([0-9a-f]{12})\b/) || [])[1] || "__ENGINE_VERSION__";
 var __ENGINE_DIR = (__ENGINE_VER.charAt(0) === "_") ? "" : ("e/" + __ENGINE_VER + "/");
 </script>
 <script src="page/engine.js"></script>

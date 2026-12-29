@@ -7,7 +7,7 @@
 import json, os, shutil, socket, subprocess, sys, tempfile, time, unittest, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SERVER = os.path.join(os.path.dirname(HERE), 'server.py')
+SERVER = os.path.join(os.path.dirname(HERE), 'play', 'server.py')
 
 
 def free_port():
@@ -21,15 +21,17 @@ def free_port():
 class ServerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.dir = tempfile.mkdtemp(prefix='ja2-server-test-')
+        cls.root = tempfile.mkdtemp(prefix='ja2-server-test-')
+        cls.dir = os.path.join(cls.root, 'play')
+        os.mkdir(cls.dir)
         shutil.copy(SERVER, cls.dir)
         os.makedirs(os.path.join(cls.dir, 'e', 'abcdef123456'))
-        for name, data in {'index.html': b'<!doctype html>game', 'launcher.html': b'<!doctype html>chooser',
+        for name, data in {'index.html': b'<!doctype html>game __ENGINE_VERSION__', 'e/default': b'abcdef123456\n', 'launcher.html': b'<!doctype html>chooser',
                            'controls.js': b'// js', 'e/abcdef123456/ja2.wasm': b'\0asm' + bytes(range(256)) * 40}.items():
             with open(os.path.join(cls.dir, name), 'wb') as f:
                 f.write(data)
         cls.port = free_port()
-        env = dict(os.environ, PORT=str(cls.port), TLS_CERT='/nonexistent', SAVE_DIR='saves', TEST_OUT='tests/out')
+        env = dict(os.environ, PORT=str(cls.port), TLS_CERT='/nonexistent', SAVE_DIR='saves', TEST_OUT='../tests/out')
         env.pop('OPENMW_LAUNCHER', None)
         cls.proc = subprocess.Popen([sys.executable, 'server.py'], cwd=cls.dir, env=env,
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -44,7 +46,7 @@ class ServerTest(unittest.TestCase):
     def tearDownClass(cls):
         cls.proc.terminate()
         cls.proc.wait(5)
-        shutil.rmtree(cls.dir, ignore_errors=True)
+        shutil.rmtree(cls.root, ignore_errors=True)
 
     def req(self, path, method='GET', data=None, headers=None):
         r = urllib.request.Request('http://127.0.0.1:%d%s' % (self.port, path), data=data, method=method, headers=headers or {})
@@ -54,6 +56,13 @@ class ServerTest(unittest.TestCase):
         except urllib.error.HTTPError as e:
             with e:
                 return e.code, dict(e.headers), e.read()
+
+    def test_index_names_the_default_engine(self):
+        for path in ('/index.html', '/index.html?autoplay'):
+            st, h, body = self.req(path)
+            self.assertEqual((st, body), (200, b'<!doctype html>game abcdef123456'))
+            self.assertIn('Last-Modified', h)
+        self.assertEqual(self.req('/index.html', 'HEAD')[1]['Content-Length'], '32')
 
     def test_cross_origin_isolation_headers(self):
         st, h, _ = self.req('/index.html')
