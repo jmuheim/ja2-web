@@ -809,13 +809,27 @@ std::vector<SaveGameInfo> GetValidSaveGames()
 	return validSaves;
 }
 
+// The page names a savegame that comes from another device "<name>-from-<device>" (index.html): the device,
+// or an empty string.
+static ST::string OtherDevice(ST::string const& saveName)
+{
+	auto const at = saveName.find_last("-from-");
+	return at < 0 ? ST::string{} : saveName.substr(at + 6);
+}
+
+static bool IsOtherDevicesQuickSave(ST::string const& saveName)
+{
+	auto const at = saveName.find_last("-from-");
+	return at >= 0 && IsQuickSaveName(saveName.left(at));
+}
+
 static void InitSaveGameArray(void)
 {
 	auto validSaveGames = GetValidSaveGames();
 
 	gSavedGamesList.clear();
 	for (auto i = validSaveGames.begin(); i < validSaveGames.end(); i++) {
-		if (gfSaveGame && (IsAutoSaveName((*i).name()) || IsQuickSaveName((*i).name()))) {
+		if (gfSaveGame && (IsAutoSaveName((*i).name()) || IsQuickSaveName((*i).name()) || IsOtherDevicesQuickSave((*i).name()))) {
 			// Dont display quick- and autosaves when saving game
 			continue;
 		}
@@ -978,7 +992,9 @@ static BOOLEAN DisplaySaveGameEntry(const std::vector<SaveGameInfo>::iterator& e
 		if (!(gfSaveGame && gfUserInTextInputMode && isSelected))
 		{
 			// The saved game description
-			DrawTextToScreen(header.sSavedGameDesc, x + SLG_SAVE_GAME_DESC_X, y, 0, font, foreground, FONT_MCOLOR_BLACK, LEFT_JUSTIFIED);
+			ST::string const device = OtherDevice((*entry).name());
+			ST::string const desc = device.empty() ? header.sSavedGameDesc : ST::format("{} ({})", header.sSavedGameDesc, device);
+			DrawTextToScreen(desc, x + SLG_SAVE_GAME_DESC_X, y, 0, font, foreground, FONT_MCOLOR_BLACK, LEFT_JUSTIFIED);
 		}
 
 		if (header.sInitialGameOptions.ubGameSaveMode == DIF_DEAD_IS_DEAD) {
