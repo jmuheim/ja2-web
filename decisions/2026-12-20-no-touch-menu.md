@@ -1,6 +1,7 @@
 # No touch menu for moves: a second tap on the same tile does it
 
 - **Status:** implemented in engine patches 0013 and 0015 (build `aaf9554457b7`) and `controls.js`; tests rewritten, not run yet (the user saves credits); iPad test pending. The first version (patch 0013) had no menu for shots either; the iPad test the same day showed that aiming by tapping the same tile again is too hard with a finger, so patch 0015 brought the shot menu back.
+- **Since 2026-12-29** the option "Touch: Original" brings the menu back for every tap ([decision](2026-12-29-right-click-and-original-controls.md))
 - **Date:** 2026-12-20
 - **Supersedes:** [Touch menu drawn after 300 ms](2026-12-20-touch-menu-delay.md) (never shipped as its own build); changes [Double tap makes mercs run](2026-12-13-double-tap-runs.md) for shots
 

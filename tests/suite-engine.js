@@ -223,7 +223,10 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
     const scale = g.doc.getElementById('ja2-scale');
     t.ok(scale && !scale.hidden, '#ja2-scale is shown on the options screen');
     t.ok(g.doc.getElementById('ja2-saves').hidden, 'the savegame bar is hidden off the main menu');
-    await checkFrame(t, await g.frame(), 'options');
+    // Without the music slider: where it stands is a saved setting, and without one (a fresh browser) the
+    // engine starts at 0 since 2026-12-20. In the 640x480 screen: x 137-180, y 125-400.
+    const [mx, my] = g.std(137, 125);
+    await checkFrame(t, await g.frame(), 'options', { ignore: [mx, my, 43, 275] });
     // The scale for the next start: stored, marked; then back to 1×.
     const factors = Array.from(scale.querySelectorAll('[data-scale]')).map((b) => +b.dataset.scale);
     t.ok(factors.length >= 2 && factors[0] === 1, 'scale factors offered: ' + factors.join(', '));
@@ -1048,6 +1051,206 @@ session('tablet 1180x706, touch, wire cutters', { w: 1180, h: 706, query: 'side=
     t.eq(state(g).touchTarget, 'move', 'a long press there finds no fence to cut: it is cut');
     await escape(g);
   }, { timeout: 120000 });
+
+  test('no serious errors in the session', async (t) => {
+    t.eq(seriousErrors(t.game), [], 'no serious errors');
+  });
+});
+
+// Everything a mouse can do, with a finger (decisions/2026-12-29-right-click-and-original-controls.md): the hand
+// with a long press, getting into a vehicle, the right click, and Stracciatella's own touch controls.
+// The saves (tests/saves/, not in git) are the player's of 2026-12-22, both in real time on the tactical screen:
+// Drassen (C13) with Hitman beside the bar, whose door is unlocked, and F12 with Mud66, Cliff and Hamous on foot
+// beside the ice cream truck, Mud66 selected.
+const DOOR_SAVE = { file: 'c13-bar-door.sav', sector: 'C13', screen: SCREEN.GAME };
+const TRUCK_SAVE = { file: 'f12-ice-cream-truck.sav', sector: 'F12', screen: SCREEN.GAME };
+
+session('tablet 1180x706, touch, doors, vehicle, right click', { w: 1180, h: 706, query: 'side=0&overlay=0', touch: true }, (test) => {
+  const UI = { MOVE: 2, ACTION: 3, MENU: 4, CONFIRM_MOVE: 5, DOOR_MENU: 15 };
+  const state = (g) => g.win.__ja2GameState;
+  const merc = (g, name) => state(g).mercs.find((m) => m.name === name);
+  const at = (g, id, x, y) => { const p = g.toClient(x, y); return { id, x: p.x, y: p.y }; };
+  async function press(g, x, y, ms, after) {
+    const pt = at(g, 61, x, y);
+    g.touch('touchstart', [pt]); await sleep(ms); g.touch('touchend', [pt]);
+    await sleep(after);
+  }
+  async function twoFingerTap(g, x, y) {
+    const a = at(g, 62, x - 40, y), b = at(g, 63, x + 40, y);
+    g.touch('touchstart', [a]); await sleep(20); g.touch('touchstart', [a, b], [b]);
+    await sleep(80);
+    g.touch('touchend', [a, b], [b]); g.touch('touchend', [a], [a]);
+    await sleep(150);
+  }
+  async function rightTap(g, x, y, ms, after) { await twoFingerTap(g, x, y); await press(g, x, y, ms || 80, after || 700); }
+  async function quickLoad(t, g, save) {
+    g.FS.writeFile(SAVES + '/QuickSave.sav', g.FS.readFile(SAVES + '/' + save.file));
+    g.win.__ja2GameState = null;
+    t.eq(g.win.Module._ja2_quick_load(), 1, 'quick load of ' + save.file);
+    await waitFor(() => state(g) && state(g).screen === SCREEN.GAME && state(g).sector === save.sector, 60000, save.sector);
+    await sleep(1500);
+  }
+  let door = null, files = {};
+
+  test('boots and loads the save beside the bar', async (t) => {
+    const g = t.game;
+    await g.waitScreen(SCREEN.MAINMENU, 60000);
+    files.truck = g.FS.readFile(SAVES + '/' + TRUCK_SAVE.file);   // loadTestSave leaves only its own
+    files.door = g.FS.readFile(SAVES + '/' + DOOR_SAVE.file);
+    await loadTestSave(t, g, 'tap', DOOR_SAVE);
+    const st = gameState(t, g);
+    if (!st) return;
+    t.eq([st.sector, st.battle], [DOOR_SAVE.sector, false], 'C13, real time');
+    const cliff = merc(g, 'Cliff');
+    if (t.ok(cliff && cliff.pos, 'Cliff is on the screen, in the house')) door = [cliff.pos.x + 688, cliff.pos.y + 261];
+    await g.press('F3', 'F3', 114);
+    await sleep(700);
+    t.ok(merc(g, 'Hitman').sel, 'Hitman selected');
+  }, { timeout: 150000 });
+
+  // The game shows no state for a door; its picture does: the tile's pixels change with each press and come back
+  // with every second one. No menu, though the engine opens one with a mouse for a door that stands open.
+  test('a long press on a door opens it, the next one closes it, without a menu', async (t) => {
+    const g = t.game;
+    if (!t.ok(door, 'the door was found')) return;
+    const shot = async () => { await sleep(2500); return g.frame(); };
+    const rect = [door[0] - 14, door[1] - 26, 24, 30];
+    await press(g, door[0], door[1], 450, 8000);          // he walks there first
+    t.eq([state(g).uiMode, state(g).lock], [UI.MOVE, null], 'no menu and no lock after opening it');
+    const open = await shot();
+    await press(g, door[0], door[1], 450, 500);
+    const closed = await shot();
+    t.eq([state(g).uiMode, state(g).lock], [UI.MOVE, null], 'none after closing it');
+    await press(g, door[0], door[1], 450, 500);
+    const open2 = await shot();
+    const d1 = frameDiff(open, closed, rect, 24).ratio, d2 = frameDiff(open, open2, rect, 24).ratio;
+    t.ok(d1 > 0.1, 'open and closed look different (' + (d1 * 100).toFixed(0) + ' %)');
+    t.ok(d2 < d1 / 2, 'the third press opened it again (' + (d2 * 100).toFixed(0) + ' %)');
+  }, { timeout: 60000 });
+
+  test('right click: the action mode and back; held on the ground the movement menu; Esc closes it', async (t) => {
+    const g = t.game, x = 420, y = 330;
+    const right = () => g.doc.querySelector('#ja2-mouse [data-act="right"]').classList.contains('on');
+    t.eq(state(g).uiMode, UI.MOVE, 'move mode');
+    await rightTap(g, x, y);
+    t.eq([state(g).uiMode, right()], [UI.ACTION, false], 'a right tap: action mode, and taps are left clicks again');
+    await rightTap(g, x, y);
+    t.eq(state(g).uiMode, UI.MOVE, 'again: move mode');
+    await press(g, x + 80, y - 40, 80, 600);
+    t.eq(state(g).touchTarget, 'move', 'a left tap elsewhere sets a move target');
+    await rightTap(g, x, y);
+    t.eq([state(g).uiMode, state(g).touchTarget], [UI.ACTION, null], 'a right tap after it is not held by that target');
+    await rightTap(g, x, y);
+    await rightTap(g, x, y, 900);
+    t.eq(state(g).uiMode, UI.MENU, 'held: the movement menu');
+    g.doc.querySelector('#ja2-mouse [data-act="esc"]').click();
+    await sleep(500);
+    t.eq(state(g).uiMode, UI.MOVE, 'the Esc button closes it');
+  }, { timeout: 60000 });
+
+  // Options_Screen.cc: the sliders at x 56, 107, 158 and y 126 to 384 of the 640×480 screen. The one touched
+  // last jumped to the next finger that came down, wherever that was (Slider.cc).
+  test('volume sliders: each follows its own finger and stays where it was let go', async (t) => {
+    const g = t.game, X = [56, 107, 158];
+    const drag = async (x, y0, y1) => {
+      let pt = at(g, 65, ...g.std(x, y0));
+      g.touch('touchstart', [pt]); await sleep(80);
+      for (let i = 1; i <= 6; i++) { pt = at(g, 65, ...g.std(x, y0 + (y1 - y0) * i / 6)); g.touch('touchmove', [pt]); await sleep(40); }
+      await sleep(100); g.touch('touchend', [pt]); await sleep(400);
+    };
+    // Where the knobs are, in 640×480 px: the highest light block in each column (the scale's lines are light
+    // as well, but one row high). It is the knob's upper half; its middle is 8 px further down.
+    const knobs = async () => {
+      const f = await g.frame(), [ox, oy] = g.std(0, 0);
+      return X.map((x) => {
+        let run = 0, best = 0, mid = null;
+        for (let y = 112; y <= 398; y++) {
+          let lit = 0;
+          for (let dx = -16; dx <= 16; dx++) { const i = ((oy + y) * f.w + ox + x + dx) * 4; if (f.data[i] + f.data[i + 1] + f.data[i + 2] > 200) lit++; }
+          run = lit > 20 ? run + 1 : 0;
+          if (run > best) { best = run; mid = Math.round(y - run / 2) + 8; }
+        }
+        return best > 4 ? mid : null;
+      });
+    };
+    const near = (a, b) => a.length === b.length && a.every((v, i) => v !== null && Math.abs(v - b[i]) <= 8);
+    await g.press('o', 'KeyO', 79);
+    await g.waitScreen(SCREEN.OPTIONS);
+    await sleep(1500);
+    await drag(X[0], 250, 170);
+    await drag(X[1], 250, 330);
+    await drag(X[2], 380, 220);
+    const set = await knobs();
+    t.ok(near(set, [170, 330, 220]), 'effects 170, speech 330, music 220: ' + JSON.stringify(set));
+    await press(g, ...g.std(320, 60), 80, 600);          // a tap on the title
+    t.ok(near(await knobs(), set), 'a tap elsewhere moves none of them (' + JSON.stringify(await knobs()) + ')');
+    await g.press('Escape', 'Escape', 27);
+    await g.waitScreen(SCREEN.GAME);
+    await sleep(1000);
+  }, { timeout: 60000 });
+
+  test('Stracciatella\'s own controls: a tap opens the menu beside the target, and the gestures come back', async (t) => {
+    const g = t.game, C = g.win.__ja2Controls, x = 420, y = 330;
+    try {
+      C.original(true);
+      await press(g, x, y, 80, 700);
+      const m = state(g).touchMenu;
+      t.ok(m && m.mode === 'move' && m.h >= 150, 'the menu with all its buttons (' + JSON.stringify(m) + ')');
+      await g.press('Escape', 'Escape', 27);
+      await sleep(400);
+    } finally { C.original(false); }
+    await press(g, x, y, 80, 700);
+    t.eq([state(g).touchMenu, state(g).touchTarget], [null, 'move'], 'gestures: a target and no menu');
+    await g.press('Escape', 'Escape', 27);
+    await sleep(400);
+  });
+
+  const beside = (g) => { const p = merc(g, 'Mud66').pos; return [p.x - 117, p.y - 23]; };
+  async function loadTruck(t, g) {
+    g.FS.writeFile(SAVES + '/' + TRUCK_SAVE.file, files.truck);
+    await quickLoad(t, g, TRUCK_SAVE);
+    // The state is the same sector before the load as well; nobody sits in the truck after it.
+    await waitFor(() => !merc(g, 'Truck') && merc(g, 'Mud66') && merc(g, 'Mud66').pos, 30000, 'the truck to be empty');
+    await sleep(1500);
+    // They stand at the view's upper edge in this window: scroll up a little.
+    for (let i = 0; i < 12 && merc(g, 'Mud66').pos.y < 140; i++) { await g.press('ArrowUp', 'ArrowUp', 38); await sleep(350); }
+    await sleep(500);
+    t.ok(merc(g, 'Mud66').pos.y >= 140, 'Mud66 well inside the view (' + JSON.stringify(merc(g, 'Mud66').pos) + ')');
+  }
+  const inTruck = (g) => state(g).mercs.filter((m) => m.name !== 'Truck' && m.pos && merc(g, 'Truck') &&
+    m.pos.x === merc(g, 'Truck').pos.x && m.pos.y === merc(g, 'Truck').pos.y).map((m) => m.name).sort();
+
+  test('two taps on the truck: the selected merc gets in', async (t) => {
+    const g = t.game;
+    await loadTruck(t, g);
+    const [x, y] = beside(g);
+    await press(g, x, y, 80, 250);
+    t.eq(state(g).touchTarget, 'vehicle', 'the first tap: the truck is the target');
+    await press(g, x, y, 80, 5000);
+    t.eq(inTruck(g), ['Mud66'], 'the second: Mud66 sits in it');
+  }, { timeout: 90000 });
+
+  test('a long press on the truck with three selected: all three get in, the last ones wait for the place beside it', async (t) => {
+    const g = t.game;
+    await loadTruck(t, g);
+    const [x, y] = beside(g), p = merc(g, 'Mud66').pos;
+    // Escape with no button held used to swallow the next release: the rubber band after it stayed open.
+    await press(g, 420, 330, 80, 700);
+    await g.press('Escape', 'Escape', 27);
+    await sleep(400);
+    // Rubber band over the three.
+    let pt = at(g, 64, p.x + 100, p.y - 100);
+    g.touch('touchstart', [pt]);
+    for (let i = 1; i <= 8; i++) { await sleep(40); pt = at(g, 64, p.x + 100 - 20 * i, p.y - 100 + 25 * i); g.touch('touchmove', [pt]); }
+    await sleep(300);
+    g.touch('touchend', [pt]);
+    await sleep(700);
+    t.eq(state(g).mercs.filter((m) => m.multi).map((m) => m.name).sort(), ['Cliff', 'Hamous', 'Mud66'], 'three selected');
+    t.eq(state(g).uiMode, UI.MOVE, 'the rubber band is closed');
+    await press(g, x, y, 450, 500);
+    await waitFor(() => inTruck(g).length === 3, 10000, 'all three in the truck').catch(() => {});
+    t.eq(inTruck(g), ['Cliff', 'Hamous', 'Mud66'], 'all three sit in it');
+  }, { timeout: 90000 });
 
   test('no serious errors in the session', async (t) => {
     t.eq(seriousErrors(t.game), [], 'no serious errors');

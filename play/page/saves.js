@@ -1,9 +1,57 @@
 // --- Savegame backup on the hosting Mac (hosted data, e.g. an iPad over Tailscale) ---------------
 // server.py keeps ja2-saves-backup/. At boot, pull what is newer there or missing here; on every
-// __ja2Sync, push what changed here. Newest wins and deletions are never propagated (a backup must not
-// lose files); the server moves an overwritten save to history/. Offline, saves stay in IDBFS and are
-// pushed on the first sync that reaches the Mac.
-var __macSaves = false, __macMirrored = {}, __macBusy = false, __macAgain = false;
+// __ja2Sync, push what changed here. Deletions are never propagated (a backup must not lose files); the
+// server moves an overwritten save to history/. Offline, saves stay in IDBFS and are pushed on the first
+// sync that reaches the Mac.
+// Several devices (decisions/2026-12-29-savegames-on-several-devices.md): the quick save and the autosaves
+// belong to the device, on the Mac they are "QuickSave-from-iPad.sav" etc.; another device gets that quick
+// save under this name, for its load screen. Of any other save __macSynced knows the version last seen by
+// both sides; when both have changed it since, both are kept, the one here as "<name>-from-<device>.sav".
+var __macSaves = false, __macBusy = false, __macAgain = false;
+var MAC_OWN = /^(QuickSave|Auto\d+)\.sav$/i, MAC_OTHERS = /^(QuickSave|Auto\d+)-from-.+\.sav$/i;
+var __macSynced = {}, __macDevice = {};
+try { __macSynced = JSON.parse(localStorage.getItem('ja2_synced')) || {}; } catch(e){}
+try { __macDevice = JSON.parse(localStorage.getItem('ja2_device')) || {}; } catch(e){}
+if (!__macDevice.id) __macDevice.id = Array.from(crypto.getRandomValues(new Uint8Array(12)), function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
+function macKind(){
+  var u = navigator.userAgent;
+  return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || /Macintosh/.test(u) && navigator.maxTouchPoints > 1 ? 'iPad' :
+    /Android/.test(u) ? 'Android' : /Macintosh/.test(u) ? 'Mac' : /Windows/.test(u) ? 'PC' : 'Browser';
+}
+// The Mac gives the device its name. A server.py from before this sends none: then all saves are shared, as they were.
+function __macDeviceSet(r){
+  var name = r.headers.get('X-Device-Name');
+  if (!name) return;
+  __macDevice.name = name;
+  try { localStorage.setItem('ja2_device', JSON.stringify(__macDevice)); } catch(e){}
+}
+function macSynced(name, mtime){
+  if (__macSynced[name] === mtime) return;
+  __macSynced[name] = mtime;
+  try { localStorage.setItem('ja2_synced', JSON.stringify(__macSynced)); } catch(e){}
+}
+function macTime(name){ try { return FS.stat(__JA2_SAVES + '/' + name).mtime.getTime(); } catch(e){ return null; } }
+async function macPull(from, name, mtime, before){
+  var fr = await macFetch('ja2-saves/' + encodeURIComponent(from), {}, 30000);
+  if (!fr.ok) throw new Error('HTTP ' + fr.status);
+  var data = new Uint8Array(await fr.arrayBuffer());
+  if (before) before();
+  FS.writeFile(__JA2_SAVES + '/' + name, data);
+  FS.utime(__JA2_SAVES + '/' + name, mtime, mtime);
+  macSynced(name, mtime);
+}
+// Changed here and on another device: the save here gets a name of its own, then the other one comes in.
+async function macKeepBoth(name, mtime){
+  var m = /^(.*?)(\.sav)?$/i.exec(name), stem = m[1] + '-from-' + (__macDevice.name || macKind()), copy, n = 1;
+  await macPull(name, name, mtime, function(){
+    do { copy = stem + (n > 1 ? '.' + n : '') + (m[2] || ''); n++; } while (macTime(copy) !== null);
+    var at = macTime(name), p = __JA2_SAVES + '/' + copy;
+    FS.writeFile(p, FS.readFile(__JA2_SAVES + '/' + name));
+    FS.utime(p, at, at);
+  });
+  console.log('[mac-saves] ' + name + ' was saved on two devices, both kept: ' + copy);
+  try { window.__ja2Toast('A savegame was changed on two devices: both are kept'); } catch(e){}
+}
 function macFetch(url, init, ms){
   var ctl = new AbortController(), t = setTimeout(function(){ ctl.abort(); }, ms || 5000);
   return fetch(url, Object.assign({ signal: ctl.signal, cache: 'no-store' }, init))
@@ -15,7 +63,7 @@ async function setupMacSaves(){
   __macSaves = true;
   var list;
   try {
-    var r = await macFetch('ja2-saves/');
+    var r = await macFetch('ja2-saves/', { headers: { 'X-Device': __macDevice.id + ';' + macKind() } });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     list = await r.json();
   } catch(e){
@@ -23,17 +71,24 @@ async function setupMacSaves(){
     macNote('Saves: Mac not reachable');
     return;
   }
-  var pulled = 0;
+  __macDeviceSet(r);
+  var pulled = 0, own = __macDevice.name && '-from-' + __macDevice.name + '.sav';
+  function has(name){ return list.some(function(x){ return x.name === name; }); }
   for (var i = 0; i < list.length; i++){
-    var it = list[i], p = __JA2_SAVES + '/' + it.name, local = null;
-    try { local = FS.stat(p).mtime.getTime(); } catch(e){}
-    if (local !== null && local >= it.mtime){ if (local === it.mtime) __macMirrored[it.name] = local; continue; }
+    var it = list[i], name = it.name, m = MAC_OTHERS.exec(name), known;
+    if (m && own && name.slice(-own.length) === own) name = m[1] + '.sav';       // this device's own
+    else if (m && !/^quick/i.test(m[1])) continue;                               // others' autosaves: backup only
+    var here = macTime(name);
+    // The shared quick save from before there were devices: only where there is no other.
+    if (own && MAC_OWN.test(it.name) && (here !== null || has(it.name.slice(0, -4) + own))) continue;
+    if (here === it.mtime){ macSynced(name, here); continue; }
+    known = __macSynced[name];
     try {
-      var fr = await macFetch('ja2-saves/' + encodeURIComponent(it.name), {}, 30000);
-      if (!fr.ok) throw new Error('HTTP ' + fr.status);
-      FS.writeFile(p, new Uint8Array(await fr.arrayBuffer()));
-      FS.utime(p, it.mtime, it.mtime);
-      __macMirrored[it.name] = it.mtime;
+      if (here !== null && known !== undefined && here > known && !MAC_OWN.test(name) && !m){
+        if (it.mtime === known) continue;                                        // changed here only: pushed below
+        await macKeepBoth(name, it.mtime);
+      } else if (here !== null && here > it.mtime) continue;
+      else await macPull(it.name, name, it.mtime);
       pulled++;
     } catch(e){ console.warn('[mac-saves] loading ' + it.name + ' failed', e); }
   }
@@ -49,13 +104,16 @@ async function mirrorSavesToMac(){
     var names = []; try { names = FS.readdir(__JA2_SAVES).filter(function(n){ return n !== '.' && n !== '..'; }); } catch(e){}
     for (var i = 0; i < names.length; i++){
       var n = names[i], st; try { st = FS.stat(__JA2_SAVES + '/' + n); if (!FS.isFile(st.mode)) continue; } catch(e){ continue; }
-      var mt = st.mtime.getTime();
-      if (__macMirrored[n] === mt) continue;
+      var mt = st.mtime.getTime(), own = MAC_OWN.test(n) && __macDevice.name;
+      if (__macSynced[n] === mt || MAC_OTHERS.test(n)) continue;
       try {
-        var r = await macFetch('ja2-saves/' + encodeURIComponent(n),
-          { method: 'PUT', headers: { 'X-Mtime': String(mt) }, body: FS.readFile(__JA2_SAVES + '/' + n) }, 30000);
-        // 409: the Mac has a newer copy (kept). Other 4xx (bad name, too big) won't improve on retry.
-        if (r.ok || (r.status >= 400 && r.status < 500)) __macMirrored[n] = mt;
+        var headers = { 'X-Mtime': String(mt) };
+        if (!MAC_OWN.test(n) && __macSynced[n] !== undefined) headers['X-Base'] = String(__macSynced[n]);
+        var r = await macFetch('ja2-saves/' + encodeURIComponent(own ? n.replace(/\.sav$/i, '-from-' + __macDevice.name + '.sav') : n),
+          { method: 'PUT', headers: headers, body: FS.readFile(__JA2_SAVES + '/' + n) }, 30000);
+        // 409: another device's version is on the Mac. Other 4xx (bad name, too big) won't improve on retry.
+        if (r.status === 409 && !MAC_OWN.test(n)){ await macKeepBoth(n, (await r.json()).newer); __macAgain = true; }
+        else if (r.ok || (r.status >= 400 && r.status < 500)) macSynced(n, mt);
       } catch(e){ break; }                       // Mac unreachable: retry on the next sync
     }
   } catch(e){ console.warn('[mac-saves] backup failed', e); }

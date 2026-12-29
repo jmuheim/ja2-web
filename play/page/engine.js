@@ -319,7 +319,7 @@ function startPump(){
 Module.onGameReady = function(){
   window.__ja2Booted = true; boot.end(true); layoutCanvas();
   if (__ja2Missing.length) return __ja2ShowMissing();   // controls.js, found missing while the engine loaded
-  if (/[?&]autoplay\b/.test(location.search)) startPump();
+  if (resuming || /[?&]autoplay\b/.test(location.search)){ startPump(); resumeQuickSave(); }
   else {
     statusEl.classList.remove('indet', 'err');
     if (ldFillEl) ldFillEl.style.width = '100%';

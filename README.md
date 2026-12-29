@@ -34,6 +34,8 @@ This file lists what we changed and added compared with the release. The reasons
 - **Backup to the Mac** after every save ([decision](decisions/2026-12-13-savegame-backup-to-mac.md)).
 - **Export and import** on the main menu ([decision](decisions/2026-12-13-savegame-export-import.md)).
 - **Quick save and quick load buttons** at the top right on the tactical screen and the strategic map; Load asks once before it throws the game away ([decision](decisions/2026-12-20-quick-save-buttons.md)).
+- **Restart** below "Load?": loads the app again and then the quick save, in seconds and without another tap. A bar offers the same when the game seems to be stuck ([decision](decisions/2026-12-29-clock-cursor-freeze.md)).
+- **Several devices**: each has its own quick save and autosaves on the Mac, and the others' quick saves are in the load screen, e.g. "QuickSave (iPad)". A save changed on two devices is kept twice ([decision](decisions/2026-12-29-savegames-on-several-devices.md)).
 - **The savegame database is reopened** when a write fails, which iOS causes after an app switch ([decision](decisions/2026-12-20-reopen-savegame-database.md)).
 
 ## Display and sound
@@ -46,6 +48,7 @@ This file lists what we changed and added compared with the release. The reasons
 - **A Play button after loading** (iOS needs a touch before sound), and a closing screen instead of a restart when the game quits ([decision](decisions/2026-12-20-play-button-and-no-restart-on-quit.md)).
 - **Sound comes back** after an app switch, also on a touch ([decision](decisions/2026-12-20-resume-audio-after-app-switch.md)), and plays when the iPhone is set to silent ([decision](decisions/2026-12-15-sound-in-silent-mode.md)).
 - **The music volume starts at 0** in a new installation (engine patch 0014, [decision](decisions/2026-12-20-music-volume-starts-at-zero.md)).
+- **The volume sliders** stay where the finger lets them go (engine patch 0028, [decision](decisions/2026-12-29-sliders-and-escape-fixes.md)).
 
 ## Touch controls
 
@@ -54,14 +57,15 @@ All in [controls.js](controls.js), on top of Stracciatella's touch mode, through
 | Gesture | Does |
 |---|---|
 | Tap | selects a merc, or shows the target of a move or an action |
-| Second tap on the same tile | does it: walk there, open the door, talk, cut the fence with wire cutters in action mode, also right after the first tap ([decision](decisions/2026-12-20-no-touch-menu.md), [action targets](decisions/2026-12-13-double-tap-runs.md)) |
+| Second tap on the same tile | does it: walk there, open the door, get into the vehicle, talk, cut the fence with wire cutters in action mode, also right after the first tap ([decision](decisions/2026-12-20-no-touch-menu.md), [action targets](decisions/2026-12-13-double-tap-runs.md)) |
 | Double tap | the mercs run there, in real time and in turn-based combat; crouched and prone mercs keep their stance ([decision](decisions/2026-12-13-double-tap-runs.md)) |
 | Tap on an enemy | the crosshair with a small menu: Do (shoot), Aim, Mode |
-| Long press (0.2 s) | on the selected merc: the movement menu, or he bandages himself when he bleeds and holds a first aid kit; on another merc of ours: bandage him with a first aid kit in hand, else his assignment menu; with a tool in hand on a spot that fits it: use it at once (wire cutters on a fence, tool kit or gas can on a vehicle; not weapons) ([decision](decisions/2026-12-20-long-press-on-the-battlefield.md)) |
+| Long press (0.2 s) | on the selected merc: the movement menu, or he bandages himself when he bleeds and holds a first aid kit; on another merc of ours: bandage him with a first aid kit in hand, else his assignment menu; with a tool in hand on a spot that fits it: use it at once (wire cutters on a fence, tool kit or gas can on a vehicle; not weapons); on a door, container, switch or items: use the hand, so it opens and closes doors; on a vehicle: all selected mercs get in ([decision](decisions/2026-12-20-long-press-on-the-battlefield.md)) |
 | Drag | draws the selection rubber band ([decision](decisions/2026-12-13-drag-draws-rubber-band.md)) |
 | Two fingers drag | scrolls the map |
-| Two-finger tap | Escape: closes a menu or stops the mercs ([decision](decisions/2026-12-14-two-finger-tap-closes-touch-menu.md)) |
+| Two-finger tap | the next tap is a right click, held as long as the finger rests; then taps are left clicks again ([decision](decisions/2026-12-29-right-click-and-original-controls.md)) |
 
+- **Left/Right and Esc buttons** at the bottom left: which mouse button the next tap is, and Escape. On the options screen, "Touch: Original" switches to Stracciatella's own touch controls ([decision](decisions/2026-12-29-right-click-and-original-controls.md)).
 - **Stance and stealth buttons** at the battlefield's bottom left, beside or above the panel, for the selected mercs: stand, crouch, prone (icons from the game's movement menu) and sneak, like the keys S, C, P and Z ([decision](decisions/2026-12-20-stance-buttons.md)). Sneaking makes a running merc walk (engine patch 0019).
 - **The engine's touch menu beside the finger**, with bigger buttons, drawn on top (engine patches 0004 and 0010, [decision](decisions/2026-12-13-touch-menu-at-finger-needs-engine-build.md)).
 - **A keyboard button** on the screens with text fields (laptop, save names), since iOS shows no keyboard otherwise ([decision](decisions/2026-12-13-ios-keyboard-button.md)).
@@ -98,6 +102,13 @@ In [engine/patches/](engine/patches/), on ja2-web v1.0.4:
 | 0020 | Game state `talking` says "panel" or "quote", and `subtitles` |
 | 0021 | The movement menu's action button (wire cutters, first aid kit, tool kit) keeps action mode ([decision](decisions/2026-12-22-movement-menu-action-keeps-action-mode.md)) |
 | 0022 | A long press with a tool in hand uses it at once ([decision](decisions/2026-12-20-long-press-on-the-battlefield.md)) |
+| 0023 | The game state reports the lock behind the clock cursor, `ja2_diag()` what it waits for ([decision](decisions/2026-12-29-clock-cursor-freeze.md)) |
+| 0024 | Fix: the clock cursor no longer stays after a double tap without a path, or after a quick load in the enemy's turn |
+| 0025 | Fix: quick load works from a pause, a menu and the main menu |
+| 0026 | The load screen says which device a savegame comes from ([decision](decisions/2026-12-29-savegames-on-several-devices.md)) |
+| 0027 | A long press closes doors, uses the hand and boards vehicles, also with several mercs; Stracciatella's own controls as an option ([decision](decisions/2026-12-29-right-click-and-original-controls.md)) |
+| 0028 | Fix: a volume slider follows only the finger that is on it ([decision](decisions/2026-12-29-sliders-and-escape-fixes.md)) |
+| 0029 | Fix: Escape no longer swallows the next release, which left a rubber band open |
 
 ## Debugging and tests
 
@@ -105,6 +116,7 @@ In [engine/patches/](engine/patches/), on ja2-web v1.0.4:
 - **The engine log** on the options screen, with a Copy button ([decision](decisions/2026-12-14-engine-log-on-options-screen.md)).
 - **A flight recorder** for the 15 s hangs in turn-based combat, shown after the engine log, also from the run before a reload ([decision](decisions/2026-12-20-flight-recorder.md)). It also notes how long each tap and long press on the battlefield rested, to check the long press's 0.2 s ([decision](decisions/2026-12-29-tap-durations-in-flight-recorder.md)).
 - **Regression tests** in the browser and for the server, run before engine changes ([tests/README.md](tests/README.md), [decision](decisions/2026-12-19-regression-tests-before-engine-changes.md)).
+- **A headless Chrome** that runs the regression tests (`node tests/run.mjs`) and drives the game for checks and screenshots ([decision](decisions/2026-12-29-headless-chrome-for-the-tests.md)).
 
 ## Licence
 

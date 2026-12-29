@@ -1,6 +1,6 @@
 # The page's scripts and styles in files by topic, not in index.html
 
-- **Status:** implemented in the worktree branch `worktree-split-index-html`, regression tests done, iPad test pending
+- **Status:** implemented, regression tests done, iPad test pending
 - **Date:** 2026-12-29
 
 ## Request
@@ -38,6 +38,12 @@ The user (2026-12-29): Claude's context fills up quickly. Can the big files be m
 
 Function hoisting does not cross files: code that runs while a file loads can only use what the files before it define. References to later files are fine inside functions that run later, e.g. `saveTransfer` and `scaleSetting` in `__ja2SetScreen()`.
 
+## Changes made to `index.html` meanwhile
+
+Another session changed `index.html` on the main branch while this was a worktree branch (`a581099`: savegames per device, restart and stuck watch, touch setting). A script split that version at the same places, proved that the parts put together give it back byte for byte, and merged each part into its file in `page/`. The restart and the stuck watch stand where they stood, between the flight recorder and the engine log, so they are in `page/options.js`.
+
+Decisions from before the split name `index.html` for code that is in `page/` now.
+
 ## Checks
 
 A script cut the file by line ranges. Put back together, the files are byte for byte the `index.html` of commit `71e022b`.
@@ -55,6 +61,8 @@ With the game data, in desktop Chrome (2026-12-29, engine `ddc5e424b0e9`, port 8
 - Full run: 79 of 98 tests passed. 18 of the 19 failures came from the tab being hidden for part of the run (Chrome then draws 0 frames and runs timers once per second). Run again with the tab visible, their sessions pass: phone 13 of 13, tablets and gestures 44 of 44.
 - The remaining failure is the frame of the options screen (0.256 % differ): only the music slider. A new port has no saved settings, so the [music starts at 0](2026-12-20-music-volume-starts-at-zero.md); the reference engine `0e09913446df` is older than that decision.
 - The old version was not run again for comparison. One of its runs of the same morning on port 8797 has the same failures in the phone session (probably a hidden tab, too); run alone, that session passed.
+
+After the merge with `a581099`, in the headless Chrome (`tests/run.mjs`, engine `19ab4a98e8be`): all 115 tests pass. The options frame no longer compares the music slider.
 
 ## Alternatives
 

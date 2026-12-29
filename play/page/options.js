@@ -6,7 +6,7 @@
 var scaleSetting = (function(){
   var OPTIONS = 18;                                    // ScreenIDs.h OPTIONS_SCREEN
   var FACTORS = [1, 1.25, 1.5, 1.75, 2];
-  var box = null, row = null;
+  var box = null, row = null, touchRow = null, note = null, noteTimer = 0;
 
   function stored(){ var s; try { s = +localStorage.getItem('ja2_scale'); } catch(e){} return s > 1 ? s : 1; }
   function render(){
@@ -20,6 +20,21 @@ var scaleSetting = (function(){
       return '<button type="button" data-scale="' + f + '"' + (f === cur ? ' class="on"' : '') + '>' + f + '×</button>';
     }).join('');
   }
+  function renderTouch(){
+    var C = window.__ja2Controls, on = !!(C && C.touch && C.original);
+    touchRow.hidden = !on;
+    if (!on) return;
+    var orig = C.original();
+    touchRow.innerHTML = '<span>Touch</span>' +
+      '<button type="button" data-touch="gestures"' + (orig ? '' : ' class="on"') + '>Gestures</button>' +
+      '<button type="button" data-touch="original"' + (orig ? ' class="on"' : '') + '>Original</button>';
+  }
+  // What a choice means, for a while after it: the box is over the game's options, so it stays small otherwise.
+  function say(text){
+    note.textContent = text; note.hidden = false;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(function(){ note.hidden = true; }, 7000);
+  }
   function choose(f){
     try { localStorage.setItem('ja2_scale', String(f)); } catch(e){}
     // A ?scale in the address would set the old value again when the page reloads.
@@ -28,20 +43,31 @@ var scaleSetting = (function(){
       try { history.replaceState(history.state, '', location.pathname + q + location.hash); } catch(e){}
     }
     render();
+    say('Takes effect in the tactical view after a restart: Quit on the main menu and tap Play again, or close and reopen the app.');
+  }
+  function chooseTouch(orig){
+    window.__ja2Controls.original(orig);
+    renderTouch();
+    say(orig
+      ? 'Stracciatella\u2019s own touch controls: a tap opens its menu (Do, Run, Item, Aim, Mode, X), a drag moves the pointer.'
+      : 'Tap to choose, tap again to do it, hold to use what is there. Two fingers: the next tap is a right click.');
   }
   function build(){
     box = document.createElement('div');
     box.id = 'ja2-scale'; box.hidden = true;
     row = document.createElement('div');
     row.className = 'row';
-    var note = document.createElement('div');
-    note.className = 'note';
-    note.textContent = 'Takes effect in the tactical view after a restart: Quit on the main menu and tap Play again, or close and reopen the app.';
+    note = document.createElement('div');
+    note.className = 'note'; note.hidden = true;
     var line = document.createElement('div');          // the scale, then the log (logView) mid-game
     line.className = 'line';
     line.appendChild(row);
     line.insertAdjacentHTML('beforeend', '<span class="sep"></span><button type="button" data-act="log">Log</button>');
-    box.appendChild(line); box.appendChild(note);
+    box.appendChild(line);
+    // Which touch controls (controls.js): the gestures, or Stracciatella's own with its menu. At once.
+    touchRow = document.createElement('div');
+    touchRow.className = 'row';
+    box.appendChild(touchRow); box.appendChild(note);
     document.body.appendChild(box);
     // SDL listens for mouseup on the whole document: a click here is not one for the game.
     box.addEventListener('mouseup', function(e){ e.stopPropagation(); });
@@ -50,6 +76,7 @@ var scaleSetting = (function(){
       if (!b) return;
       b.blur();                                        // Space/Enter belong to the game, not this button
       if (b.dataset.act === 'log') logView.open();
+      else if (b.dataset.touch) chooseTouch(b.dataset.touch === 'original');
       else choose(+b.dataset.scale);
     });
   }
@@ -57,7 +84,7 @@ var scaleSetting = (function(){
     update: function(){
       if (!box) build();
       var show = !!window.__ja2Booted && window.__ja2Screen === OPTIONS;
-      if (show && box.hidden) render();
+      if (show && box.hidden){ render(); renderTouch(); note.hidden = true; }
       box.hidden = !show;
     }
   };
@@ -101,7 +128,7 @@ var flight = (function(){
     return title + ' - started ' + new Date(run.start).toLocaleString() + ', ' + run.ev.length + ' events\n' + run.ev.map(fmt).join('\n') + '\n';
   }
 
-  var FIELDS = ['screen', 'sector', 'level', 'battle', 'ourTurn', 'enemies', 'uiMode', 'laptop', 'mapSel', 'canSave', 'canLoad'];
+  var FIELDS = ['screen', 'sector', 'level', 'battle', 'ourTurn', 'enemies', 'uiMode', 'lock', 'laptop', 'mapSel', 'canSave', 'canLoad'];
   function selOf(s){ return (s && s.mercs || []).filter(function(m){ return m.sel; }).map(function(m){ return m.name; }).join('+'); }
   function menuOf(s){ return s && s.touchMenu ? s.touchMenu.mode : null; }
   function onState(s){
@@ -192,6 +219,86 @@ var flight = (function(){
   };
   window.__ja2Flight = api;                            // controls.js notes there what it did with a touch
   return api;
+})();
+
+// --- Restart, and what is stuck -----------------------------------------------------------------------
+// decisions/2026-12-29-clock-cursor-freeze.md. Restart: the page is loaded again (the game data stays in the
+// browser, so it takes seconds), and the quick save is loaded from the main menu without a tap.
+var RESUME = 'ja2_resume';
+var resuming = false;
+try { resuming = sessionStorage.getItem(RESUME) === 'quick'; sessionStorage.removeItem(RESUME); } catch(e){}
+function quickSaveTime(){ try { return FS.stat('/userdata/.ja2/SavedGames/QuickSave.sav').mtime; } catch(e){ return null; } }
+window.__ja2Restart = function(why){
+  var gone = false;
+  function go(){
+    if (gone) return;
+    gone = true;
+    flight.save();
+    location.reload();
+  }
+  flight.add('restart', why || 'asked for');
+  try { sessionStorage.setItem(RESUME, 'quick'); } catch(e){}
+  // A quick save made just now may still be in memory only. With a broken engine the flush may never end.
+  setTimeout(go, 2500);
+  try { syncSaves(go); } catch(e){ go(); }
+};
+// After a restart: loads the quick save as soon as the main menu takes it.
+function resumeQuickSave(){
+  if (!resuming) return;
+  resuming = false;
+  var menuAt = 0;
+  (function next(){
+    if (window.__ja2Screen !== 15 || !Module._ja2_quick_load){
+      if (menuAt) return;                               // the player was faster
+      setTimeout(next, 100); return;
+    }
+    menuAt = menuAt || performance.now();
+    if (!quickSaveTime()){ window.__ja2Toast('There is no quick save to load'); return; }
+    if (Module._ja2_quick_load()){ flight.add('restart', 'quick load after ' + Math.round(performance.now() - menuAt) + ' ms in the main menu'); return; }
+    if (performance.now() - menuAt < 5000){ setTimeout(next, 100); return; }
+    flight.add('restart', 'quick load refused');
+    window.__ja2Toast('The quick save could not be loaded', 'err');
+  })();
+}
+
+// Watches for a game that has stopped although its frames go on: the clock cursor (state.lock) or the fade
+// before a load, with nothing changing in what the engine waits for (ja2_diag). Notes it in the recorder with
+// everything ja2_diag knows, and offers the restart.
+(function(){
+  var FADE = 13, NOTE_MS = 5000, OFFER_MS = 12000;
+  var sig = '', since = 0, noted = false, bar = null, dismissed = false;
+  function hide(){ if (bar){ bar.remove(); bar = null; } }
+  function offer(){
+    if (bar || dismissed) return;
+    var t = quickSaveTime();
+    bar = document.createElement('div');
+    bar.id = 'ja2-stuck';
+    bar.innerHTML = '<span></span><button type="button" data-act="restart"></button><button type="button" data-act="wait">Wait</button>';
+    bar.children[0].textContent = 'The game seems to be stuck.';
+    bar.children[1].textContent = t ? 'Restart and load the quick save (' + t.toLocaleString([], { weekday:'short', hour:'2-digit', minute:'2-digit' }) + ')' : 'Restart';
+    bar.addEventListener('click', function(e){
+      var act = e.target.getAttribute('data-act');
+      if (act === 'restart'){ bar.children[1].textContent = 'Restarting…'; window.__ja2Restart('stuck'); }
+      if (act === 'wait'){ dismissed = true; hide(); }
+    });
+    ['mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(function(n){ bar.addEventListener(n, function(e){ e.stopPropagation(); }); });
+    document.body.appendChild(bar);
+  }
+  function reset(){ if (noted) flight.add('unstuck', 'after ' + Math.round((performance.now() - since) / 1000) + ' s'); sig = ''; since = 0; noted = dismissed = false; hide(); }
+  setInterval(function(){
+    var s = window.__ja2GameState, M = window.Module;
+    if (document.hidden || !window.__ja2Booted || !s || !M._ja2_diag) return;
+    // Someone talks: the game may be waiting for the player's tap.
+    if (!(s.lock && !s.talking) && s.screen !== FADE){ if (since) reset(); return; }
+    var d;
+    try { M._ja2_diag(); d = JSON.parse(window.__ja2Diag); } catch(e){ return; }
+    var full = window.__ja2Diag;
+    ['clock', 'lockAge', 'aiSince', 'released'].forEach(function(k){ delete d[k]; });
+    var now = performance.now(), sg = JSON.stringify(d);
+    if (sg !== sig){ if (noted) reset(); sig = sg; since = now; return; }
+    if (now - since > NOTE_MS && !noted){ noted = true; flight.add('stuck', full); flight.save(); }
+    if (now - since > OFFER_MS) offer();
+  }, 500);
 })();
 
 // --- Engine log (options screen) --------------------------------------------------------------------

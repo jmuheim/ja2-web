@@ -1,6 +1,6 @@
 # Back up savegames to the Mac
 
-- **Status:** implemented
+- **Status:** implemented; since 2026-12-29 "the newest file wins" no longer holds between devices, see [Savegames on several devices](2026-12-29-savegames-on-several-devices.md)
 - **Date:** 2026-12-13
 
 ## Context

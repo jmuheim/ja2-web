@@ -1,6 +1,6 @@
 # The page's files start as one set of one version
 
-- **Status:** implemented in the worktree branch `worktree-split-index-html`, tested in desktop Chrome, iPad and iPhone test pending
+- **Status:** implemented, tested in desktop and headless Chrome, iPad and iPhone test pending
 - **Date:** 2026-12-29
 
 ## Context
@@ -37,7 +37,9 @@ Files are compared by equal `Last-Modified` and `Content-Length`. `If-Modified-S
 - `tests/test_sw.mjs`: tests with a simulated server, cache and clock. 16 of the 20 for the set fail with the worker of the first step.
 - Desktop Chrome, without game data: update from the version before the split (first start under the old worker without errors, second start with HEAD requests only); a server that never answers (10.0 s, then all files within 14 ms); a 502; an update with a missing file, and its completion; missing `page/saves.js`, `page/style.css` and `controls.js` without a worker; `?dev` with a changed `controls.js` and `guide.js`; the question about the cached version with both answers, also at the iPhone's size.
 - Regression tests with the engine and the game data (engine `ddc5e424b0e9`): 97 of 98 pass. The one failure is the music slider on the options frame, see [the first step](2026-12-29-page-in-files-by-topic.md).
-- Not tested: a start without network with the game data on the device, and Safari.
+- After the merge with `a581099` (engine `19ab4a98e8be`), in the headless Chrome: all 115 regression tests pass.
+- Starts without network with the game data on the device, in the headless Chrome with a proxy in front of the test server and a restart of the browser before each start. Both with every connection refused and with a 502: main menu after about 2 s, archives read from the device, the quick save from before is there and loads, no errors. With a new version whose engine did not arrive: the question comes, "Try again" without connection asks again, "Start the cached version" starts the engine from before, "Try again" with connection starts the new version, which then also starts without network.
+- Not tested: Safari, the iPad and the iPhone.
 
 ## Alternatives
 

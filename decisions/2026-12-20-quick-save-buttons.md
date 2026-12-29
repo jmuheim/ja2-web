@@ -1,6 +1,6 @@
 # Quick save and quick load buttons
 
-- **Status:** implemented, tested in desktop Chrome, iPad test pending
+- **Status:** implemented, works on the iPad; since 2026-12-29 Load also offers a restart and stays tappable while a quick load is not possible, see [The clock cursor that stays](2026-12-29-clock-cursor-freeze.md)
 - **Date:** 2026-12-20
 - **Builds on:** [Quick save and quick load buttons (idea)](2026-12-15-quick-save-and-load-idea.md) and [the engine hooks](2026-12-19-quick-save-and-load-hooks.md)
 

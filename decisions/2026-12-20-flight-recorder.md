@@ -2,6 +2,7 @@
 
 - **Status:** implemented; tested in desktop Chrome (a blocked main thread shows up), iPad test pending
 - **Date:** 2026-12-20
+- **Explained on 2026-12-29:** the hangs were locks that nobody took away, see [The clock cursor that stays](2026-12-29-clock-cursor-freeze.md)
 
 ## Context
 

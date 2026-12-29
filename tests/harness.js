@@ -248,13 +248,15 @@ async function loadFrame(path) {
   x.drawImage(bmp, 0, 0);
   return { w: c.width, h: c.height, data: new Uint8Array(x.getImageData(0, 0, c.width, c.height).data.buffer) };
 }
-// Share of pixels where a channel differs by more than tol, inside rect [x, y, w, h] (default all).
-function frameDiff(a, b, rect, tol) {
+// Share of pixels where a channel differs by more than tol, inside rect [x, y, w, h] (default all) and
+// outside the rect ignore.
+function frameDiff(a, b, rect, tol, ignore) {
   if (a.w !== b.w || a.h !== b.h) return { ratio: 1, size: a.w + 'x' + a.h + ' vs ' + b.w + 'x' + b.h };
   const [rx, ry, rw, rh] = rect || [0, 0, a.w, a.h], t = tol == null ? 8 : tol;
   let n = 0;
-  const mask = new Uint8Array(a.w * a.h);
+  const mask = new Uint8Array(a.w * a.h), [ix, iy, iw, ih] = ignore || [0, 0, 0, 0];
   for (let y = ry; y < ry + rh; y++) for (let x = rx; x < rx + rw; x++) {
+    if (x >= ix && x < ix + iw && y >= iy && y < iy + ih) continue;
     const i = (y * a.w + x) * 4;
     if (Math.abs(a.data[i] - b.data[i]) > t || Math.abs(a.data[i + 1] - b.data[i + 1]) > t || Math.abs(a.data[i + 2] - b.data[i + 2]) > t) { n++; mask[y * a.w + x] = 1; }
   }
@@ -280,7 +282,7 @@ async function checkFrame(t, f, name, opts) {
   if (ENGINE_ID === REF) { t.note(name + ': stored as reference'); return; }
   const ref = await loadFrame('frames/' + REF + '/' + name + '.png');
   if (!ref) { t.note(name + ': no reference frame from ' + REF + ' yet (run the suite with ?engine=' + REF + ' first)'); return; }
-  const d = frameDiff(f, ref, o.rect, o.tol);
+  const d = frameDiff(f, ref, o.rect, o.tol, o.ignore);
   if (d.ratio > o.maxRatio) {
     if (d.mask) await putFile('frames/' + ENGINE_ID + '/' + name + '.diff.png', await toPng(diffImage(f, d)));
     t.fail(name + ': ' + (d.size || (d.ratio * 100).toFixed(3) + '% of pixels differ from ' + REF + ' (allowed ' + (o.maxRatio * 100).toFixed(3) + '%)') +
