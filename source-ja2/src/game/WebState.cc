@@ -29,8 +29,11 @@
 //             traps, one per tile, in framebuffer px, with their kind (trap, hidden, buried, box,
 //             unseen), the name of the most telling one, its count (n, or the dollars) and how many
 //             others lie there (more); else null
+//   itemsLeft with itemMarks, how many such items and traps the whole sector has, else null: it changes
+//             when one is found or picked up, so the page knows when to read its list anew
 //   look      while ja2_look_at shows somebody: profile id, name, whether one of the player's mercs
-//             sees him (else the engine does not draw him) and where he stands, in framebuffer px; else null
+//             sees him (else the engine does not draw him) and where he stands, in framebuffer px; while
+//             ja2_look_at_tile shows a place: grid, roof and where it is; else null
 #include "WebState.h"
 
 #include "ContentManager.h"
@@ -124,9 +127,12 @@ int gSelectProfile = -1;      // Pending::Select: whom (profile id), -1 for nobo
 bool gSelectOnly = false;     // Pending::Select: first drop everyone else from the multi-selection
 int gPanelWant = -1;          // ja2_panel: -1 nothing, 0 the team panel, 1 the single-merc panel
 int gLookProfile = -1;        // ja2_look_at: whom the page points out (profile id), -1 for nobody
+int gLookGrid = -1;           // ja2_look_at_tile: the place the page points out instead, -1 for none
+bool gLookRoof = false;       // ... on the roof there
+SGPSector gLookSector;        // ... and the sector it is in
 double gLookUntil = 0;        // until when (emscripten_get_now)
-int gLookSteps = 0;           // how many steps the view still takes towards him
-int gLookUp = 0;              // how far above the middle he comes to stand, framebuffer px
+int gLookSteps = 0;           // how many steps the view still takes towards it
+int gLookUp = 0;              // how far above the middle it comes to stand, framebuffer px
 
 // Switch the bottom panel at the end of the frame, with the guards of the portrait's right click
 // (Interface_Panels.cc MercFacePanelCallbackSecondary): never for the dead, an EPC or somebody in a
@@ -216,24 +222,54 @@ SOLDIERTYPE* inSector(int const profile)
 	return nullptr;
 }
 
-// One step of the view towards the person ja2_look_at points out. The engine's own slide (SlideTo) stops
-// as soon as he is on the screen, which can be under the page's buttons; this brings him to the middle, in
-// a third of a second.
+// Where the person or the place is that the page points out; false when there is none (any more).
+bool lookPlace(FLOAT& x, FLOAT& y, bool& roof)
+{
+	if (guiCurrentScreen != GAME_SCREEN) return false;
+	if (gLookProfile >= 0)
+	{
+		SOLDIERTYPE const* const s = inSector(gLookProfile);
+		if (!s) return false;
+		x = s->dXPos;
+		y = s->dYPos;
+		roof = s->bLevel != 0;
+		return true;
+	}
+	if (gLookGrid < 0 || !gfWorldLoaded || gWorldSector != gLookSector) return false;
+	INT16 cx, cy;
+	ConvertGridNoToCenterCellXY((INT16)gLookGrid, &cx, &cy);
+	x = cx;
+	y = cy;
+	roof = gLookRoof;
+	return true;
+}
+
+// One step of the view towards the person ja2_look_at points out, or the place of ja2_look_at_tile. The
+// engine's own slide (SlideTo) stops as soon as he is on the screen, which can be under the page's buttons;
+// this brings him to the middle, in a third of a second.
 void runLook()
 {
-	SOLDIERTYPE const* const s = guiCurrentScreen == GAME_SCREEN && emscripten_get_now() < gLookUntil ? inSector(gLookProfile) : nullptr;
-	if (!s)
+	FLOAT px, py;
+	bool roof;
+	if (emscripten_get_now() >= gLookUntil || !lookPlace(px, py, roof))
 	{
-		gLookProfile = -1;
+		gLookProfile = gLookGrid = -1;
 		return;
 	}
 	if (gLookSteps == 0) return;
 	--gLookSteps;
 	INT16 ux, uy;
 	FromScreenToCellCoordinates(0, (INT16)gLookUp, &ux, &uy);
-	int const dx = (int)s->dXPos + ux - gsRenderCenterX, dy = (int)s->dYPos + uy - gsRenderCenterY;
+	int const dx = (int)px + ux - gsRenderCenterX, dy = (int)py + uy - gsRenderCenterY;
 	int const part = gLookSteps ? 3 : 1;
 	if (dx || dy) SetRenderCenter((INT16)(gsRenderCenterX + dx / part), (INT16)(gsRenderCenterY + dy / part));
+}
+
+void startLook(int const up)
+{
+	gLookUntil = emscripten_get_now() + 6000;
+	gLookSteps = 10;
+	gLookUp = std::clamp(up, 0, 400);
 }
 
 // The middle of a tile, or of a soldier's place, in framebuffer px; false when it is off the view.
@@ -380,13 +416,22 @@ std::string buildState()
 	j += ']';
 
 	j += ",\"look\":";
-	SOLDIERTYPE const* const look = guiCurrentScreen == GAME_SCREEN && gLookProfile >= 0 ? inSector(gLookProfile) : nullptr;
+	FLOAT px, py;
+	bool roof;
 	INT32 lx, ly;
-	if (look && onView(look->dXPos, look->dYPos, look->bLevel, lx, ly))
+	if (lookPlace(px, py, roof) && onView(px, py, roof, lx, ly))
 	{
-		j += "{\"id\":"; num(j, look->ubProfile);
-		j += ",\"name\":"; str(j, look->name.c_str());
-		j += ",\"seen\":"; j += look->bTeam == OUR_TEAM || look->bVisible != -1 ? "true" : "false";
+		if (SOLDIERTYPE const* const look = gLookProfile >= 0 ? inSector(gLookProfile) : nullptr)
+		{
+			j += "{\"id\":"; num(j, look->ubProfile);
+			j += ",\"name\":"; str(j, look->name.c_str());
+			j += ",\"seen\":"; j += look->bTeam == OUR_TEAM || look->bVisible != -1 ? "true" : "false";
+		}
+		else
+		{
+			j += "{\"grid\":"; num(j, gLookGrid);
+			j += ",\"roof\":"; j += gLookRoof ? "true" : "false";
+		}
 		j += ",\"x\":"; num(j, lx);
 		j += ",\"y\":"; num(j, ly);
 		j += '}';
@@ -400,6 +445,7 @@ std::string buildState()
 	{
 		struct Mark { int kind; WORLDITEM const* wi; int more; };
 		std::map<INT32, Mark> tiles; // by grid * 2 + roof
+		int left = 0;
 		CFOR_EACH_WORLD_ITEM(wi)
 		{
 			if (wi.o.usItem == NOTHING || wi.sGridNo == NOWHERE) continue;
@@ -407,6 +453,7 @@ std::string buildState()
 			if (wi.bVisible == VISIBLE && !trap) continue;
 			int const kind = trap ? 0 : wi.bVisible == HIDDEN_ITEM ? 1 : wi.bVisible == BURIED ? 2 : wi.bVisible == HIDDEN_IN_OBJECT ? 3 : 4;
 			INT32 const key = wi.sGridNo * 2 + (wi.ubLevel ? 1 : 0);
+			++left;
 			auto const it = tiles.find(key);
 			if (it == tiles.end()) tiles[key] = { kind, &wi, 0 };
 			else if (kind < it->second.kind) it->second = { kind, &wi, it->second.more + 1 };
@@ -434,9 +481,9 @@ std::string buildState()
 			j += ",\"more\":"; num(j, t.second.more);
 			j += '}';
 		}
-		j += ']';
+		j += "],\"itemsLeft\":"; num(j, left);
 	}
-	else j += "null";
+	else j += "null,\"itemsLeft\":null";
 	j += '}';
 	return j;
 }
@@ -564,7 +611,8 @@ void itemList(std::string& j, SGPSector const& sec, std::vector<WORLDITEM> const
 		if (!wi.fExists || wi.o.usItem == NOTHING || wi.sGridNo == NOWHERE) continue;
 		if (!first) j += ',';
 		first = false;
-		j += "{\"name\":"; str(j, GCM->getItem(wi.o.usItem)->getName().c_str());
+		// An action item is the level designer's trigger, with a name nobody should read.
+		j += "{\"name\":"; str(j, wi.o.usItem == ACTION_ITEM ? "" : GCM->getItem(wi.o.usItem)->getName().c_str());
 		j += ",\"n\":"; num(j, wi.o.usItem == MONEY ? (long)wi.o.uiMoneyAmount : wi.o.ubNumberOfObjects);
 		j += ",\"money\":"; j += wi.o.usItem == MONEY ? "true" : "false";
 		j += ",\"vis\":"; num(j, wi.bVisible);
@@ -913,18 +961,28 @@ extern "C" EMSCRIPTEN_KEEPALIVE int ja2_mute(int const profile, int const on)
 // where the page's panel covers the lower half. Returns 1, or 0 when he is not there. -1 ends it.
 extern "C" EMSCRIPTEN_KEEPALIVE int ja2_look_at(int const profile, int const up)
 {
-	gLookProfile = -1;
+	gLookProfile = gLookGrid = -1;
 	if (guiCurrentScreen != GAME_SCREEN || profile < 0 || !inSector(profile)) return 0;
 	gLookProfile = profile;
-	gLookUntil = emscripten_get_now() + 6000;
-	gLookSteps = 10;
-	gLookUp = std::clamp(up, 0, 400);
+	startLook(up);
+	return 1;
+}
+
+// The same for a place, for the items the guide lists: grid and roof as in the item lists (ja2_world_report).
+extern "C" EMSCRIPTEN_KEEPALIVE int ja2_look_at_tile(int const grid, int const roof, int const up)
+{
+	gLookProfile = gLookGrid = -1;
+	if (guiCurrentScreen != GAME_SCREEN || !gfWorldLoaded || grid < 0 || grid >= WORLD_MAX) return 0;
+	gLookGrid = grid;
+	gLookRoof = roof != 0;
+	gLookSector = gWorldSector;
+	startLook(up);
 	return 1;
 }
 
 void ReportWebGameState()
 {
-	if (gLookProfile >= 0) runLook();
+	if (gLookProfile >= 0 || gLookGrid >= 0) runLook();
 	if (gPanelWant >= 0) runPanel();
 	if (gPending != Pending::None) runPending();
 	static std::string last;
