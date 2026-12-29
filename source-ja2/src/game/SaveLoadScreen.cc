@@ -170,6 +170,7 @@ BOOLEAN		gfCameDirectlyFromGame = FALSE;
 BOOLEAN		gfLoadedGame = FALSE;	//Used to know when a game has been loaded, the flag in gtacticalstatus might have been reset already
 
 BOOLEAN		gfLoadGameUponEntry = FALSE;
+BOOLEAN		gfQuickLoadUponEntry = FALSE;
 
 static BOOLEAN gfHadToMakeBasementLevels = FALSE;
 
@@ -356,6 +357,18 @@ static void SelectedSaveRegionCallBack(MOUSE_REGION* pRegion, UINT32 iReason);
 static void SelectedSaveRegionMovementCallBack(MOUSE_REGION* pRegion, UINT32 reason);
 static void StartFadeOutForSaveLoadScreen(void);
 
+
+// The quick save's place in the list, or -1
+static INT32 FindQuickSave()
+{
+	INT32 found = -1;
+	for (auto i = gSavedGamesList.begin(); i < gSavedGamesList.end(); i++) {
+		if (IsQuickSaveName((*i).name())) found = std::distance(gSavedGamesList.begin(), i);
+	}
+	return found;
+}
+
+
 static void EnterSaveLoadScreen()
 {
 	// Display Dead Is Dead games for saving by default if we are to choose the Dead is Dead Slot
@@ -455,6 +468,18 @@ static void EnterSaveLoadScreen()
 				break;
 			}
 		}
+	}
+
+	if (gfQuickLoadUponEntry)
+	{
+		gfQuickLoadUponEntry = FALSE;
+		INT32 const quick = FindQuickSave();
+		if (quick != -1)
+		{
+			gbSelectedSaveLocation = quick;
+			gfLoadGameUponEntry    = TRUE;
+			StartFadeOutForSaveLoadScreen();
+		} // else the player picks a savegame here
 	}
 
 	EnableButton(guiSlgSaveLoadBtn, gbSelectedSaveLocation != -1);
@@ -1420,13 +1445,7 @@ void DoQuickLoad()
 {
 	// Reload saves
 	InitSaveGameArray();
-
-	gbSelectedSaveLocation = -1;
-	for (auto i = gSavedGamesList.begin(); i < gSavedGamesList.end(); i++) {
-		if (IsQuickSaveName((*i).name())) {
-			gbSelectedSaveLocation = std::distance(gSavedGamesList.begin(), i);
-		}
-	}
+	gbSelectedSaveLocation = FindQuickSave();
 
 	if (gbSelectedSaveLocation == -1) return;
 

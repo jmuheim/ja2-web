@@ -49,7 +49,11 @@
 #include "Map_Screen_Interface_Bottom.h"
 #include "Map_Screen_Interface_Map.h"
 #include "MercProfile.h"
+#include "MainMenuScreen.h"
 #include "Options_Screen.h"
+#include "Overhead_Map.h"
+#include "Strategic_Exit_GUI.h"
+#include "Tactical_Placement_GUI.h"
 #include "Overhead.h"
 #include "PreBattle_Interface.h"
 #include "QuestText.h"
@@ -90,8 +94,9 @@ bool canQuickSave()
 }
 bool canQuickLoad()
 {
-	if (guiCurrentScreen == GAME_SCREEN) return !(gTacticalStatus.uiFlags & ENGAGED_IN_CONV);
+	if (guiCurrentScreen == GAME_SCREEN) return !(gTacticalStatus.uiFlags & ENGAGED_IN_CONV) && !gfTacticalPlacementGUIActive;
 	if (guiCurrentScreen == MAP_SCREEN) return AllowedToExitFromMapscreenTo(MAP_EXIT_TO_LOAD);
+	if (guiCurrentScreen == MAINMENU_SCREEN) return AreThereAnySavedGameFiles();
 	return false;
 }
 
@@ -110,7 +115,24 @@ void runPending()
 	}
 	else if (p == Pending::Load && canQuickLoad())
 	{
-		if (guiCurrentScreen == GAME_SCREEN) LeaveTacticalScreen(GAME_SCREEN);
+		if (guiCurrentScreen == MAINMENU_SCREEN)
+		{
+			QuickLoadFromMainMenu();
+			return;
+		}
+		// The button works in states the keys do not reach: with a menu open, the game paused, the overview
+		// map up. The load waits behind a fade-out that needs the clock running and the tactical screen's
+		// normal frame, so with any of those it never came.
+		guiPreviousOptionScreen = guiCurrentScreen;
+		if (guiCurrentScreen == GAME_SCREEN)
+		{
+			ClearInterface();
+			if (gfInSectorExitMenu) RemoveSectorExitMenu(FALSE);
+			if (InOverheadMap()) KillOverheadMap();
+			if (gfTacticalIsModal) EndModalTactical();
+			LeaveTacticalScreen(GAME_SCREEN);
+		}
+		PauseTime(FALSE);
 		DoQuickLoad();
 	}
 }
@@ -606,7 +628,8 @@ extern "C" EMSCRIPTEN_KEEPALIVE int ja2_diag()
 
 // For buttons on the page: a quick save or load, as with Alt+S and Alt+L. Returns 1 when it is
 // possible now; it then runs at the end of this frame, between game cycles (ReportWebGameState).
-// The quick load does nothing without a quick save (DoQuickLoad).
+// The quick load does nothing without a quick save (DoQuickLoad). It also works on the main menu, for the
+// page's restart (index.html): there it goes through the load screen, which stays open without a quick save.
 extern "C" EMSCRIPTEN_KEEPALIVE int ja2_quick_save()
 {
 	if (!canQuickSave()) return 0;

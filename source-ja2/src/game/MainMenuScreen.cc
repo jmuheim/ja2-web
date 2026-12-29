@@ -205,6 +205,13 @@ void InitMainMenu(void)
 }
 
 
+void QuickLoadFromMainMenu()
+{
+	gfQuickLoadUponEntry = TRUE;
+	gbHandledMainMenu    = LOAD_GAME;
+}
+
+
 static void ExitMainMenu(void)
 {
 	CreateDestroyMainMenuButtons(FALSE);

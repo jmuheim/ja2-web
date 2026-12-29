@@ -23,6 +23,8 @@ void DoQuickSave(void);
 void DoAutoSave(void);
 void DoDeadIsDeadSave(void);
 void DoQuickLoad(void);
+// Set before the load screen opens: it loads the quick save at once (QuickLoadFromMainMenu)
+extern BOOLEAN gfQuickLoadUponEntry;
 
 bool AreThereAnySavedGameFiles();
 
