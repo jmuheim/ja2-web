@@ -273,6 +273,7 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
 
   stubTest(test, 'stance and stealth buttons press the engine\'s keys on the tactical screen', async (t, s) => {
     const box = s.doc.getElementById('ja2-stance');
+    s.screen(15);                                   // the stub starts on the tactical screen
     t.ok(box && box.hidden, 'hidden off the tactical screen');
     s.screen(5);
     t.ok(!box.hidden, 'shown on the tactical screen');

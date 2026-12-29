@@ -117,8 +117,15 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
 
   test('main menu frame', async (t) => {
     const g = t.game;
-    const f = await g.frame();
+    // The German edition shows a SirTech/TopWare splash over the whole frame on the main menu screen
+    // first. The menu itself is 640x480 in the middle: wait until the left edge is black.
+    let f = await g.frame();
+    for (let end = Date.now() + 20000; frameStats(f, [0, 300, 150, 300]).lit > 0.01 && Date.now() < end; ) {
+      await sleep(500);
+      f = await g.frame();
+    }
     t.ok(frameStats(f).lit > 0.15, 'the main menu is drawn');
+    t.ok(frameStats(f, [0, 300, 150, 300]).lit <= 0.01, 'the splash is gone (left edge black)');
     await checkFrame(t, f, 'mainmenu');
   });
 
@@ -223,10 +230,9 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
     if (logBtn) {
       logBtn.click();
       const box = await waitFor(() => g.doc.getElementById('ja2-log'), 5000, '#ja2-log');
-      const fr = box.querySelector('iframe');
-      // The page syncs the log to IndexedDB first, then opens settings.html on its Logs tab.
-      await waitFor(() => /settings\.html/.test(fr.src), 10000, 'the log view to open settings.html').catch((e) => t.fail(e.message));
-      await waitFor(() => fr.contentDocument && /ja2|stracciatella|log/i.test(fr.contentDocument.body.innerText || ''), 10000, 'the log text').catch((e) => t.fail(e.message));
+      // The page reads ja2.log straight from the engine's filesystem into a <pre> (logView in index.html).
+      const pre = box.querySelector('pre');
+      t.ok(pre && /ja2|stracciatella|log/i.test(pre.textContent) && !/cannot read/.test(pre.textContent), 'the log text');
       box.querySelector('[data-act=close]').click();
       t.ok(!g.doc.getElementById('ja2-log'), 'Close removes the log view');
     }
@@ -740,8 +746,11 @@ session('tablet 1180x706, touch, zoom slider', { w: 1180, h: 706, query: 'side=0
     if (!st) return;
     // Zoom in with + (around the middle of the battlefield) on a merc who is not selected and near the middle.
     const cxf = c.width / 2, cyf = v.bfH / 2;
-    const m = st.mercs.find((x) => x.pos && !x.sel && Math.abs(x.pos.x - cxf) < c.width * 0.2 && Math.abs(x.pos.y - cyf) < v.bfH * 0.2);
-    if (!t.ok(m, 'a merc near the middle who is not selected')) return;
+    // The one closest to the middle; the zoom keeps about the middle 60 % in view.
+    const dist = (x) => Math.max(Math.abs(x.pos.x - cxf) / c.width, Math.abs(x.pos.y - cyf) / v.bfH);
+    const m = st.mercs.filter((x) => x.pos && !x.sel).sort((a, b) => dist(a) - dist(b))[0];
+    const where = st.mercs.map((x) => x.name + (x.sel ? '*' : '') + '@' + (x.pos ? x.pos.x + ',' + x.pos.y : '-')).join(' ');
+    if (!t.ok(m && dist(m) < 0.25, 'a merc near the middle who is not selected (' + where + ', middle ' + cxf + ',' + cyf + ')')) return;
     await press(g, 0.6);
     t.ok(level(g) > 1.5, 'zoomed to ' + level(g).toFixed(2) + 'x');
     // Move the view: a pan right by 60 px moves the canvas with the fingers (unless at the frame's edge).
@@ -896,14 +905,21 @@ session('play button', { w: 800, h: 600, autoplay: false }, (test) => {
     t.ok(!btn.hidden, 'the Play button is shown once the game is ready');
     t.ok(!st.classList.contains('hide'), 'the loading screen stays up');
     t.eq(g.doc.getElementById('ld-status').textContent, 'Ready', 'the status line says Ready');
+    // The engine may upload a frame while it starts up; after that nothing until the pump runs.
+    const before = g.frameCount;
     await sleep(1500);
-    t.eq(g.frameCount, 0, 'the game draws nothing before the tap (the pump has not started)');
+    t.eq(g.frameCount, before, 'the game draws nothing more before the tap (the pump has not started)');
+    // A scripted click carries no user activation, so Chrome keeps the audio suspended; check that
+    // the tap asks for it (resumeAudio), as a real tap on the iPad does.
+    const ctxs = [g.win.Module.SDL2 && g.win.Module.SDL2.audioContext, g.win.__ja2AudioCtx].filter(Boolean);
+    let resumed = 0;
+    ctxs.forEach((c) => { const r = c.resume.bind(c); c.resume = () => { resumed++; return r(); }; });
     btn.click();
-    await waitFor(() => g.frameCount > 0, 20000, 'the first frame after the tap');
+    await waitFor(() => g.frameCount > before, 20000, 'the first frame after the tap');
     t.ok(btn.hidden, 'the button is gone after the tap');
     t.ok(st.classList.contains('hide'), 'the loading screen fades out');
-    const ctx = g.win.Module.SDL2 && g.win.Module.SDL2.audioContext;
-    t.ok(!ctx || ctx.state === 'running', 'the audio context runs after the tap (' + (ctx && ctx.state) + ')');
+    t.ok(!ctxs.length || resumed > 0 || ctxs.every((c) => c.state === 'running'),
+      'the tap resumes the audio (' + ctxs.map((c) => c.state).join(', ') + ', resume called ' + resumed + '×)');
   });
 });
 

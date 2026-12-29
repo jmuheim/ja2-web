@@ -58,3 +58,7 @@ They are listed in `saves.txt`; `serve.sh` seeds the test backup from `tests/sav
 - The load screen fades in after it reports itself; clicks during the fade are lost. `waitScreen` waits until the raw screen calls (fades 13, message boxes 14) have settled.
 - `index.html` runs `controls.js` while the page is still parsing, possibly before the harness makes the frame a touch device; the harness runs it again after boot.
 - `offsetParent` is `null` for `position:fixed` elements; `shown()` looks at the client rects instead.
+- The German edition shows a SirTech/TopWare splash over the whole frame while the engine already reports the main menu. The main menu frame test waits until the left edge (outside the 640x480 menu) is black.
+- The runner page shares its origin with the game frame. A session that breaks off can leave settings behind (`ja2_panel_hidden`); `run.html` removes them before each session boots.
+- A reference frame only makes sense from an engine that has the feature: the reference engine `0e09913446df` is older than the panel over the map, so `tablet-overlay-tactical` has no reference.
+- A scripted `click()` carries no user activation, so Chrome keeps the audio context suspended; the Play test checks that the tap asks for `resume()`.
