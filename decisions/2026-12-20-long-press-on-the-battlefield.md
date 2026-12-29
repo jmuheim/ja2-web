@@ -50,4 +50,4 @@ Tried in desktop Chrome with synthetic touch events on the user's quick save: a 
 
 ## Open
 
-- Whether 0.2 s feels right on the iPad (100 ms if no tap turns into a long press).
+- Whether 0.2 s feels right on the iPad (100 ms if no tap turns into a long press). Since 2026-12-29 the flight recorder notes how long each tap rested, to decide it on the user's own taps: [The flight recorder notes how long each tap rested](2026-12-29-tap-durations-in-flight-recorder.md).

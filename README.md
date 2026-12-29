@@ -40,7 +40,7 @@ This file lists what we changed and added compared with the release. The reasons
 - **Bigger game**: `?scale`, and a scale setting on the options screen ([parameter](decisions/2026-12-13-scale-parameter.md), [setting](decisions/2026-12-14-scale-setting-on-options-screen.md)).
 - **The bottom panel over the map**, so the battlefield fills the window; a × hides it, and it comes up by itself when a merc is selected ([decision](decisions/2026-12-20-panel-over-the-map.md)).
 - **Side panel on wide screens** (the iPhone): the merc panel beside the battlefield ([decision](decisions/2026-12-15-side-panel-on-wide-screens.md)).
-- **Zoom slider** at the bottom right, stepless and animated, instead of a pinch ([decision](decisions/2026-12-20-zoom-buttons.md)). During a conversation, and outside combat while someone speaks with subtitles on, the view zooms out so the speech is visible; not for the short calls in combat.
+- **Zoom slider** at the battlefield's bottom right, beside the panel ([placement](decisions/2026-12-29-controls-beside-the-panel.md)), stepless and animated, instead of a pinch ([decision](decisions/2026-12-20-zoom-buttons.md)). During a conversation, and outside combat while someone speaks with subtitles on, the view zooms out so the speech is visible; not for the short calls in combat.
 - **The canvas's clip box** takes the window's size, so the picture fits after an app switch ([decision](decisions/2026-12-20-clip-box-from-window-size.md)).
 - **A Play button after loading** (iOS needs a touch before sound), and a closing screen instead of a restart when the game quits ([decision](decisions/2026-12-20-play-button-and-no-restart-on-quit.md)).
 - **Sound comes back** after an app switch, also on a touch ([decision](decisions/2026-12-20-resume-audio-after-app-switch.md)), and plays when the iPhone is set to silent ([decision](decisions/2026-12-15-sound-in-silent-mode.md)).
@@ -61,7 +61,7 @@ All in [controls.js](controls.js), on top of Stracciatella's touch mode, through
 | Two fingers drag | scrolls the map |
 | Two-finger tap | Escape: closes a menu or stops the mercs ([decision](decisions/2026-12-14-two-finger-tap-closes-touch-menu.md)) |
 
-- **Stance and stealth buttons** at the bottom left for the selected mercs: stand, crouch, prone (icons from the game's movement menu) and sneak, like the keys S, C, P and Z ([decision](decisions/2026-12-20-stance-buttons.md)). Sneaking makes a running merc walk (engine patch 0019).
+- **Stance and stealth buttons** at the battlefield's bottom left, beside or above the panel, for the selected mercs: stand, crouch, prone (icons from the game's movement menu) and sneak, like the keys S, C, P and Z ([decision](decisions/2026-12-20-stance-buttons.md)). Sneaking makes a running merc walk (engine patch 0019).
 - **The engine's touch menu beside the finger**, with bigger buttons, drawn on top (engine patches 0004 and 0010, [decision](decisions/2026-12-13-touch-menu-at-finger-needs-engine-build.md)).
 - **A keyboard button** on the screens with text fields (laptop, save names), since iOS shows no keyboard otherwise ([decision](decisions/2026-12-13-ios-keyboard-button.md)).
 - **On the desktop**, the map stops scrolling when the mouse leaves the page.
@@ -102,7 +102,7 @@ In [engine/patches/](engine/patches/), on ja2-web v1.0.4:
 
 - **`?dev`** reloads `controls.js`, `guide.js` and `guide.json` live while the game runs ([decision](decisions/2026-12-13-controls-js-live-reload.md)); `?engine=<hash>` starts another engine build ([engine/README.md](engine/README.md)).
 - **The engine log** on the options screen, with a Copy button ([decision](decisions/2026-12-14-engine-log-on-options-screen.md)).
-- **A flight recorder** for the 15 s hangs in turn-based combat, shown after the engine log, also from the run before a reload ([decision](decisions/2026-12-20-flight-recorder.md)).
+- **A flight recorder** for the 15 s hangs in turn-based combat, shown after the engine log, also from the run before a reload ([decision](decisions/2026-12-20-flight-recorder.md)). It also notes how long each tap and long press on the battlefield rested, to check the long press's 0.2 s ([decision](decisions/2026-12-29-tap-durations-in-flight-recorder.md)).
 - **Regression tests** in the browser and for the server, run before engine changes ([tests/README.md](tests/README.md), [decision](decisions/2026-12-19-regression-tests-before-engine-changes.md)).
 
 ## Licence

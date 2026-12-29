@@ -285,6 +285,37 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     }
   });
 
+  // decisions/2026-12-29-controls-beside-the-panel.md: the zoom slider and the stance buttons stay on the
+  // battlefield (not over the side panel's column) and off the strip and the × that the page lists in view.keep.
+  stubTest(test, 'zoom slider and stance buttons keep clear of the panel', async (t, s) => {
+    const w = s.win, W = w.innerWidth, H = w.innerHeight;
+    const zoom = s.doc.getElementById('ja2-zoom'), stance = s.doc.getElementById('ja2-stance');
+    const hit = (r, k) => r.left < k.left + k.width && r.right > k.left && r.top < k.top + k.height && r.bottom > k.top;
+    const place = async (view) => {
+      w.__ja2View = view;
+      w.dispatchEvent(new w.CustomEvent('ja2view'));
+      await sleep(50);
+      return [zoom.getBoundingClientRect(), stance.getBoundingClientRect()];
+    };
+    w.__ja2Zoom = { by: () => {}, pan: (dx, dy) => [dx, dy], level: () => 1, get: () => ({ z: 1, ox: 0, oy: 0 }), set: () => {} };
+    s.screen(5);
+    // The overlay: the strip over the battlefield's bottom edge, only 20 px from the window's sides, the × above it.
+    const strip = { left: 20, top: H - 120, width: W - 40, height: 120 }, x = { left: W - 57, top: H - 155, width: 44, height: 44 };
+    let [z, st] = await place({ left: 0, top: 0, width: W, height: H, scale: 1, fbW: W, bfH: H, keep: [strip, x] });
+    t.ok(!zoom.hidden && !stance.hidden, 'both shown');
+    t.ok(![strip, x].some((k) => hit(z, k)), 'the slider is off the strip and the × (' + JSON.stringify(z) + ')');
+    t.ok(![strip, x].some((k) => hit(st, k)), 'the stance buttons are off the strip (' + JSON.stringify(st) + ')');
+    t.ok(z.top >= 0 && st.top >= 0, 'both still in the window');
+    // Room beside the strip: they stay at the bottom.
+    const narrow = { left: 100, top: H - 120, width: W - 200, height: 120 };
+    [z, st] = await place({ left: 0, top: 0, width: W, height: H, scale: 1, fbW: W, bfH: H, keep: [narrow] });
+    t.ok(z.bottom > H - 20 && st.bottom > H - 20, 'beside a narrower strip, at the bottom');
+    // The side panel's column right of the battlefield: the slider stays left of it.
+    [z, st] = await place({ left: 0, top: 0, width: W - 250, height: H, scale: 1, fbW: W, bfH: H, keep: [] });
+    t.ok(z.right <= W - 250, 'the slider is left of the column (right edge ' + z.right + ')');
+    delete w.__ja2View; delete w.__ja2Zoom;
+  });
+
   stubTest(test, 'keyboard button on the laptop and the save screen types into SDL', async (t, s) => {
     const btn = s.doc.getElementById('ja2-kbd'), input = s.doc.getElementById('ja2-kbd-input'), w = s.win;
     t.ok(btn.hidden, 'hidden on the tactical screen');

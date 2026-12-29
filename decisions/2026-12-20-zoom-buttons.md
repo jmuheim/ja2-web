@@ -35,3 +35,7 @@ Found in a review of the changes: `DialogueActive()` is also true for every shor
 - `controls.js` (`speaks()`): a talk panel always zooms out; a quote only with subtitles on and not in turn-based combat (`battle`). An older engine's `true` zooms out as before.
 - `controls.js` (`hold()`): a finger on the battlefield while zoomed out for a quote keeps the view as it is (nothing put back); taps on a talk panel do not count, so after a conversation the zoom comes back.
 - Not run: tests (`suite-engine.js` has no speech test yet); check on the iPad: zoomed in, talk to someone (out and back), a fight with calls (stays zoomed), a quote outside combat with subtitles on, then a tap during it (stays at 1x).
+
+## 2026-12-29: placed beside the panel
+
+The slider sits in the battlefield's bottom right corner, beside the iPhone's column, and above the strip or the × where it would cover them: [The zoom slider and the stance buttons keep clear of the panel](2026-12-29-controls-beside-the-panel.md).

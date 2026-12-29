@@ -843,6 +843,7 @@ function layoutCanvas(){
     strip = !side;
   }
   var tx = null, ty = 0;                              // the overlay's ×: left edge, top
+  var keepStrip = null;                               // where the strip is while it is up (view.keep)
   if (ov && view){
     // The strip over the battlefield's bottom edge, right edge level with the panel's. The engine's
     // Do/Run/X menu is drawn in the canvas, under the strip: while it overlaps the strip, the strip steps
@@ -855,11 +856,24 @@ function layoutCanvas(){
     tx = sl + sw - 30; ty = strip ? st - 28 : vh - 36;
     sidePanel.setStrip(strip && !menuCovered);
     if (strip && !menuCovered) sidePanel.placeStrip(sl, st, view.scale);
+    if (strip) keepStrip = { left: sl, top: st, width: sw, height: ph * view.scale };   // also while it steps aside
   } else {
     sidePanel.setStrip(strip);
-    if (strip) sidePanel.placeStrip(view.left + (fbW - 640) / 2 * view.scale, view.top + view.bfH * view.scale, view.scale);
+    if (strip){
+      keepStrip = { left: view.left + (fbW - 640) / 2 * view.scale, top: view.top + view.bfH * view.scale,
+                    width: 640 * view.scale, height: sidePanel.panelHeight() * view.scale };
+      sidePanel.placeStrip(keepStrip.left, keepStrip.top, view.scale);
+    }
   }
   sidePanel.placeToggle(tx, ty);
+  // What the page's controls over the battlefield (controls.js: zoom slider, stance buttons) keep clear of,
+  // in CSS px: the panel's strip and the overlay's × (30 px, 44 px to tap). decisions/2026-12-29-controls-
+  // beside-the-panel.md.
+  if (view){
+    view.keep = [];
+    if (keepStrip) view.keep.push(keepStrip);
+    if (tx != null) view.keep.push({ left: tx - 7, top: ty - 7, width: 44, height: 44 });
+  }
   _fitBusy = true;
   c.style.setProperty('width',  cssW + 'px', 'important');
   c.style.setProperty('height', cssH + 'px', 'important');
@@ -868,7 +882,15 @@ function layoutCanvas(){
   c.style.setProperty('clip-path', clip, 'important');
   _fitBusy = false;
   if (!side) sidePanel.place();
+  // The battlefield or what to keep clear changed (a resize, the × hid the strip, the other panel came up):
+  // a 'ja2view' event, as after a zoom, so controls.js and the guide's marks follow.
+  var vkey = view ? JSON.stringify([view.left, view.top, view.width, view.height, view.keep]) : '';
+  if (vkey !== _viewKey){
+    _viewKey = vkey;
+    try { window.dispatchEvent(new CustomEvent('ja2view')); } catch(e){}
+  }
 }
+var _viewKey = '';
 // onGameReady still calls fitCanvas() - keep the name as an alias.
 function fitCanvas(){ layoutCanvas(); }
 window.addEventListener('resize', layoutCanvas);

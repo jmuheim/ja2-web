@@ -23,3 +23,7 @@ The user asked for icons cut out of the long press's movement menu instead of te
 - On the iPad the buttons lie over the left end of the panel strip.
 - 58 x 36 px: whether that is easy to hit, and whether text labels are clear enough.
 - Not in the buttons: run (R) and burst mode (B), which the shot menu has.
+
+## 2026-12-29: placed beside the panel
+
+The open point "the buttons lie over the left end of the panel strip": they sit in the battlefield's bottom left corner and move above the strip where it reaches that far: [The zoom slider and the stance buttons keep clear of the panel](2026-12-29-controls-beside-the-panel.md).

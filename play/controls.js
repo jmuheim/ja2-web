@@ -224,6 +224,32 @@
     later(function(){ el.remove(); }, 500);
   }
 
+  // A control of ours in a bottom corner (side: 'left' or 'right') of the battlefield as shown
+  // (window.__ja2View): beside the side panel's column, not over it, and above what the page asks to keep
+  // clear (view.keep: the panel's strip, its ×) where it would cover that. Beside the strip if there is room.
+  // Placed anew only when the view, the window or the control's size changed: it measures the page.
+  // decisions/2026-12-29-controls-beside-the-panel.md.
+  function placeCorner(box, side){
+    var v = window.__ja2View, vw = window.innerWidth, vh = window.innerHeight, M = 8;
+    if (box.hidden || !v) return;
+    var key = JSON.stringify([v.left, v.top, v.width, v.height, v.keep, vw, vh, box.offsetWidth, box.offsetHeight]);
+    if (box.getAttribute('data-placed') === key) return;
+    box.setAttribute('data-placed', key);
+    var x = side === 'left' ? Math.max(0, v.left) : Math.max(0, vw - (v.left + v.width));
+    var b = Math.max(0, vh - (v.top + v.height));
+    box.style[side] = 'max(calc(env(safe-area-inset-' + side + ') + ' + M + 'px), ' + (x + M) + 'px)';
+    box.style.bottom = 'max(calc(env(safe-area-inset-bottom) + ' + M + 'px), ' + (b + M) + 'px)';
+    for (var i = 0; i < 4; i++){                     // over one thing to keep clear may put it on the next
+      var r = box.getBoundingClientRect(), up = 0;
+      (v.keep || []).forEach(function(k){
+        if (r.left < k.left + k.width && r.right > k.left && r.top < k.top + k.height && r.bottom > k.top)
+          up = Math.max(up, vh - k.top + M);
+      });
+      if (!up) return;
+      box.style.bottom = up + 'px';
+    }
+  }
+
   // Trackpad (two-finger swipe) or mouse wheel over the battlefield scrolls the map - also on a
   // desktop, where the engine has no use for the wheel there: the content follows the fingers, as
   // on a web page. Momentum doesn't pile up beyond WHEEL_CAP steps. Pinch (ctrl + wheel) is
@@ -529,7 +555,7 @@
               second:second, pressed:false, dragging:false, ended:false };
         later(function(){
           if (g !== held || held.mode !== 'hold') return;
-          held.mode = 'wait'; ring(held.x0, held.y0); longPress(held);   // the lift only ends the gesture
+          held.mode = 'wait'; held.long = true; ring(held.x0, held.y0); longPress(held);   // the lift only ends the gesture
         }, LONG_MS);
         last = null;
         return;
@@ -541,7 +567,10 @@
       if (!t) return;                                // another finger we already ignore
       g.x = t.clientX; g.y = t.clientY;
 
-      if (g.mode === 'wait'){ if (e.type !== 'touchmove') g = null; return; }   // finger rests or lifts
+      if (g.mode === 'wait'){                        // finger rests or lifts
+        if (e.type !== 'touchmove'){ if (g.long) note('long press lifted after ' + Math.round(e.timeStamp - g.t0) + ' ms'); g = null; }
+        return;
+      }
       if (e.type === 'touchmove'){
         if (g.mode === 'hold' && !near(g.x, g.y, g.x0, g.y0, MOVE_SLOP)) startDrag();
         else if (g.dragging) dragTo('mousemove', 1);
@@ -556,6 +585,9 @@
       }
       var h = g; g = null;
       if (e.type === 'touchcancel') return;          // the engine never saw it - nothing to undo
+      // How long the finger rested, for the flight recorder: plain taps close to LONG_MS mean the long press
+      // takes taps that were meant as taps (decisions/2026-12-29-tap-durations-in-flight-recorder.md).
+      note((h.second ? 'double tap ' : 'tap ') + Math.round(e.timeStamp - h.t0) + ' ms');
       var gs = window.__ja2GameState;
       // On a shot's or an action's target (wire cutters on a fence, a first aid kit, a tool kit, a bomb) a second tap
       // is a plain tap: the engine's second tap does it (Touch_UI.cc), the shot is fired with the menu's Do, never by
@@ -727,6 +759,7 @@
       var show = !!canvas && window.__ja2Booted && window.__ja2Screen === GAME_SCREEN && !!zm && !!v;
       box.hidden = !show;
       if (!show) return;
+      placeCorner(box, 'right');
       var f = (zm.level() - 1) / (ZOOM_MAX - 1), h = box.clientHeight - 2 * PAD;
       knob.style.bottom = (PAD + f * h) + 'px';
       fill.style.height = (f * 100) + '%';
@@ -785,6 +818,7 @@
     function update(){
       var show = touch && !!canvas && window.__ja2Booted && window.__ja2Screen === GAME_SCREEN;
       box.hidden = !show;
+      if (show) placeCorner(box, 'left');
     }
     on(box, 'click', function(e){
       e.stopPropagation();
@@ -792,6 +826,7 @@
       if (b) press(b.getAttribute('data-key'));
     });
     ['mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(function(t){ on(box, t, function(e){ e.stopPropagation(); }); });   // SDL listens on document
+    on(window, 'ja2view', update);
     on(window, 'ja2state', update);
     return { update: update };
   })();
