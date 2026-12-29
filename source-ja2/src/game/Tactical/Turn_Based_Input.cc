@@ -2271,7 +2271,9 @@ void GetKeyboardInput(UIEventKind* const puiNewEvent)
 			//EscapeUILock( );
 			// Cancel out of spread burst...
 			gfBeginBurstSpreadTracking = FALSE;
-			gfRTClickLeftHoldIntercepted = TRUE;
+			// Only a click that is being held is called off. Without one the flag stayed and swallowed the
+			// next release: a click did nothing, a rubber band stayed open.
+			if (fLeftButtonDown) gfRTClickLeftHoldIntercepted = TRUE;
 			SOLDIERTYPE* const sel = GetSelectedMan();
 			if (sel != NULL) sel->fDoSpread = FALSE;
 
