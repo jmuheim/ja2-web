@@ -17,36 +17,45 @@ Checked on 2026-12-14:
 - Fork `Virtastic/ja2-web` on GitHub as **`jmuheim/ja2-web`**. A public fork is fine.
 - Port our work onto a branch `touch-devices-and-walkthrough` (first called `ipad`, renamed 2026-12-20), started from tag `v1.0.4`. Keep the history by replaying our commits with rewritten paths.
 - Keep **all commits** (user, 2026-12-20): one commit stays one commit, with its reasons in the message.
-- Rewrite the author and committer email to the user's **GitHub noreply address** (user, 2026-12-20). The personal address would be scraped from the public commits, and it stays in every clone and fork once pushed. The rewrite covers the commits and the `From:` headers of the engine patches. The address is `1814983+jmuheim@users.noreply.github.com` (from the user, 2026-12-20; it is meant to be public).
+- Rewrite the author and committer email to the user's **GitHub noreply address** (user, 2026-12-20). The personal address would be scraped from the public commits, and it stays in every clone and fork once pushed. The rewrite covers our web commits and our engine commits. Patch 0001 is a backport and keeps its author from Stracciatella. The address is `1814983+jmuheim@users.noreply.github.com` (from the user, 2026-12-20; it is meant to be public).
 - Wait until the current version has proven stable on the iPad.
 - A public site hosts no game data. Players import a ZIP of their own game in the browser, see [Import the player's own game ZIP in the browser](2026-12-16-import-own-game-zip-in-browser.md) (added 2026-12-16).
 
 ## Where our files go
 
+Checked on 2026-12-29 against the full checkout of the original in `/private/tmp/claude-501/ja2-engine/src`: apart from the engine hash and the old `?import` workaround, the web files of our import commit equal the original's `play/` at `v1.0.4`.
+
 | This repository | Fork |
 |---|---|
-| `index.html`, `server.py` (changed) | `play/index.html`, `play/server.py` |
-| `controls.js`, `sw.js`, `manifest.webmanifest` (new) | `play/` |
-| `ja2_compress_audio.py` | e.g. `wasm-build/` |
-| `decisions/`, `CLAUDE.md` | repository root |
-| `.gitignore` additions | merged into the existing `.gitignore` |
+| `index.html`, `page/`, `controls.js`, `guide.js`, `guide.json`, `data-worker.js`, `sw.js`, `server.py`, `manifest.webmanifest`, `icons/`, `launcher.html`, `settings.html` | `play/` |
+| `engine/patches/` | gone: 40 ordinary commits on `source-ja2/` and `fsroot/` |
+| `engine/` scripts | `engine/`, building from the fork itself |
+| `e/` (17 builds) | not in git, neither now nor in the history |
+| `ja2_compress_audio.py` | `wasm-build/` |
+| `decisions/`, `tests/`, `walkthrough/`, `CLAUDE.md` | repository root |
+| `README.md` | repository root, merged with the original's `README.md` |
+| `.gitignore` | merged into the original's |
+| Release bundle only: `Dockerfile`, `docker-compose.yml`, `nginx.conf`, `README.txt`, `50x.html`, `index.html.orig` | not carried over: the original has its own (`tests/` and `CLAUDE.md` mention `50x.html`, use another page there) |
 
-Small changes to the original files come with it:
-- `Dockerfile`: add the three new files to the runtime `COPY` line.
-- `infra/nginx.conf`: make sure `sw.js` and `controls.js` are not cached long.
-- Update the file paths in the decisions and in `CLAUDE.md`.
+## Steps (updated 2026-12-29)
 
-## Steps
+Claude prepares the fork locally from that checkout, so the user needs no clone first. The conversion is a script: it can run again when more commits arrive here.
 
-1. The user forks on GitHub and clones the fork outside this folder, e.g. to `~/Projects/ja2-web`. Claude's sandbox cannot reach GitHub with `gh`.
-2. In a Claude Code session opened in the clone: create the `touch-devices-and-walkthrough` branch from `v1.0.4`, replay the commits with rewritten paths, then apply the changes above.
-3. Engine (changed 2026-12-20): the prebuilt v1.0.4 engine is gone and our own build is the default ([Own engine as default](2026-12-20-own-engine-as-default.md)). In the fork, engine patches 0001–0009 become ordinary commits on top of `v1.0.4` (`git am`, as `engine/setup-source.sh` does), and `engine/patches/` and the builds in `e/` are not carried over; `engine/build.sh` builds from the fork itself. Check that the build gives `459a8a0c854c` or differs only in embedded paths, then run the regression tests.
-4. This folder then becomes plain output (data package, savegame backup, TLS certificate), not a repository.
-5. The user pushes once everything checks out.
+1. Claude: clone the checkout to `/private/tmp/claude-501/ja2-fork`, branch `touch-devices-and-walkthrough` from `engine-patches` (`v1.0.4` plus our 40 engine commits).
+2. Claude: rewrite a copy of this repository with `git filter-repo` (paths as above, email through a mailmap, no `e/` and `engine/patches/`), then replay the 82 commits on the engine commits with `git rebase --rebase-merges`; there is one merge commit (`d1ea280`). A replay, not a graft: our commits do not contain the original's source, so a graft would look as if we had deleted it.
+3. Claude: one or more commits that fit our files to the fork:
+   - `Dockerfile`: copy `page/`, `icons/` and the new files in `play/`. `infra/nginx.conf` needs no change, it already sends `no-cache` for everything but the engine.
+   - `index.html`: back to the placeholder `__ENGINE_VERSION__`, which `wasm-build/version-engine.sh` fills in.
+   - The 1 GB memory maximum moves from `engine/build.sh` to `wasm-build/env.sh`, so the Docker build has it too.
+   - Paths in `engine/build.sh`, `tests/`, `walkthrough/build-guide.py`, `CLAUDE.md`, `README.md` and the decisions.
+4. Claude: build the engine from the fork and compare it with `7e8f2dd4684a`, run all tests, check the points below.
+5. User: the fork exists since 2026-12-21 and is still untouched (only `main`, same commit as the original); switch Actions off in its settings, move the prepared folder out of `/private/tmp` (macOS empties it), push.
+6. User: move the ignored files the work needs into the new folder: data package, savegame backup, TLS certificate, `engine/toolchain/`, `walkthrough/raw/`.
 
 ## Before pushing
 
-- **Author email:** rewritten to the noreply address, see the decision above. Check with `git log --format='%ae %ce' | sort -u` and `grep -r 'the personal address'` that the personal address is gone everywhere.
-- **Walkthrough texts:** spot check on 2026-12-20 for verbatim runs of 7 or more words between the sources in `walkthrough/raw/` and our notes, guide and `guide.json`: 78 runs, most of them short facts and name lists. Twelve sentences in the notes were too close to the source (`west.md`, `gamefaqs.md`, `manual.md`) and two tips in the guide (`guide/west.md` Tony, `guide/south.md` tank); all were reworded the same day and `guide.json` rebuilt. 44 runs of 7 to 10 words are left: name lists, game facts, button names and a few short manual phrases. The check only finds exact runs; reworded copies need a read. The sources with their own licences (the translated JAS guide, StrategyWiki) were not saved locally and are not covered.
-- **License:** keep `LICENSE` and `NOTICE`. Add a section to the README that this is a fork and how it differs from the original (GPL-3.0 asks for a notice of modifications).
-- **GitHub Actions:** the original's workflows run on Virtastic's self-hosted runner, and one deploys to their server. Workflows are disabled in forks by default; keep it that way.
+- **Author email:** `git log --format='%ae %ce' v1.0.4..` shows only the noreply address, except the author of patch 0001; `git log -S'the personal address' v1.0.4..` finds nothing.
+- **Menu icons (decided 2026-12-29):** three stance icons were cut out of the game's movement menu, which is game art. The buttons now have [text labels](2026-12-20-stance-buttons.md), and the files are gone. The rewrite also takes them out of the history: `icons/menu-stand.png`, `menu-crouch.png`, `menu-prone.png` and the data URIs in the older versions of `controls.js`.
+- **Walkthrough texts:** spot check on 2026-12-20 for verbatim runs of 7 or more words between the sources in `walkthrough/raw/` and our notes, guide and `guide.json`: 78 runs, most of them short facts and name lists. Twelve sentences in the notes were too close to the source (`west.md`, `gamefaqs.md`, `manual.md`) and two tips in the guide (`guide/west.md` Tony, `guide/south.md` tank); all were reworded the same day and `guide.json` rebuilt. 44 runs of 7 to 10 words are left: name lists, game facts, button names and a few short manual phrases. The check only finds exact runs; reworded copies need a read. The sources with their own licences (the translated JAS guide, StrategyWiki) were not saved locally and are not covered. Checked again on 2026-12-29 with the new how-to and obscure tips: nothing new that is too close, `guide.json` has no run longer than 9 words.
+- **License:** keep `LICENSE`, `NOTICE` and `THIRD-PARTY-LICENSES.md`. Our `README.md` already lists all changes (GPL-3.0 asks for a notice of modifications).
+- **GitHub Actions:** the original's workflows run on Virtastic's self-hosted runner, one deploys to their server, one runs on every `v*` tag. Workflows are disabled in forks by default; keep it that way.

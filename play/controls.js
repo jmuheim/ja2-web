@@ -185,10 +185,8 @@
     ' background:rgba(12,10,8,.7);color:#f3e2bd;font:600 11px/1 system-ui,-apple-system,sans-serif;cursor:pointer;',
     ' display:flex;align-items:center;justify-content:center;',
     ' touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
-    // The icons are cut out of the movement menu (icons/menu-*.png), black on transparent, here in cream.
-    '#ja2-stance img{display:block;width:calc(var(--w) * 2px);height:calc(var(--h) * 2px);image-rendering:pixelated;',
-    ' filter:invert(.93) sepia(.3);pointer-events:none}',
     '#ja2-stance button:active,#ja2-mouse button:active,#ja2-keys button:active{background:rgba(198,154,82,.35);border-color:#c69a52}',
+    '#ja2-stance button{font-size:10px}',
     '#ja2-keys button{flex-direction:column;gap:2px;font-size:10px}',
     '#ja2-keys button:disabled{color:rgba(243,226,189,.3);cursor:default}',
     '#ja2-keys button svg{width:20px;height:20px;display:block}',
@@ -1097,17 +1095,10 @@
     var LETTERS = { s:[83, 'KeyS'], c:[67, 'KeyC'], p:[80, 'KeyP'], z:[90, 'KeyZ'] };
     var box = add(document.createElement('div'), bar);
     box.id = 'ja2-stance'; box.hidden = true;
-    // Cut out of the movement menu's screenshot (decisions/2026-12-20-stance-buttons.md), with their pixel sizes.
-    var ICON = {
-      stand:  ['data:,', 13, 18],
-      crouch: ['data:,', 14, 14],
-      prone:  ['data:,', 18, 9]
-    };
-    function icon(n){ var d = ICON[n]; return '<img src="' + d[0] + '" style="--w:' + d[1] + ';--h:' + d[2] + '" alt="">'; }
     box.innerHTML =
-      '<button type="button" data-key="s" title="Stand up (S)" aria-label="Stand up">' + icon('stand') + '</button>' +
-      '<button type="button" data-key="c" title="Crouch (C)" aria-label="Crouch">' + icon('crouch') + '</button>' +
-      '<button type="button" data-key="p" title="Lie down (P)" aria-label="Lie down">' + icon('prone') + '</button>' +
+      '<button type="button" data-key="s" title="Stand up (S)" aria-label="Stand up">Stand</button>' +
+      '<button type="button" data-key="c" title="Crouch (C)" aria-label="Crouch">Crouch</button>' +
+      '<button type="button" data-key="p" title="Lie down (P)" aria-label="Lie down">Prone</button>' +
       '<button type="button" data-key="z" title="Toggle stealth (Z)" aria-label="Toggle stealth">Sneak</button>';
     function press(k){
       var d = LETTERS[k];
