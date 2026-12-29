@@ -59,11 +59,27 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     t.ok(b && b.t - a.t >= 45, 'the touchend trails the touchstart by about one engine frame (' + (b && b.t - a.t) + ' ms)');
   });
 
+  // Off the battlefield a finger waits 60 ms for a second one (the two-finger tap), no longer.
   stubTest(test, 'the bottom panel and the Do/Run/X menu pass straight through', async (t, s) => {
     const p = { id: 1, x: 500, y: 700 };
     s.touch('touchstart', [p]);
-    t.eq(s.types(), ['touchstart'], 'a touch on the panel reaches SDL at once');
+    t.eq(s.types(), [], 'a touch on the panel waits a moment for a second finger');
+    await sleep(100);
+    t.eq(s.types(), ['touchstart'], 'then it reaches SDL, the finger still down');
     s.touch('touchend', [p]);
+    await sleep(100);
+    t.eq(s.types(), ['touchstart', 'touchend'], 'and so does its lift');
+    s.clear();
+    await s.tap(500, 700, 30);
+    await sleep(120);
+    t.eq(s.types(), ['touchstart', 'touchend'], 'a quick tap on the panel as well');
+    t.ok(s.events[1] && s.events[1].t - s.events[0].t >= 45, 'its up trails its down by about one engine frame');
+    s.clear();
+    s.touch('touchstart', [p]);
+    s.touch('touchmove', [{ id: 1, x: 540, y: 700 }]);
+    t.eq(s.types(), ['touchstart', 'touchmove'], 'a finger that moves there reaches SDL at once');
+    s.touch('touchend', [{ id: 1, x: 540, y: 700 }]);
+    await sleep(100);
     s.clear();
     // Where the engine reports the menu (framebuffer px; the stub's canvas is 1024×768 at 1:1).
     s.win.__ja2GameState = { touchMenu: { mode: 'move', x: 300, y: 200, w: 70, h: 130 } };
@@ -144,7 +160,7 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
   });
 
   // The engine's second tap on the target does it (Touch_UI.cc); a double click would bypass it.
-  for (const target of ['shoot', 'action']) {
+  for (const target of ['shoot', 'action', 'vehicle']) {
     stubTest(test, 'a quick second tap on a target "' + target + '" stays a plain tap', async (t, s) => {
       await s.tap(400, 300);
       s.win.__ja2GameState = { touchMenu: null, touchTarget: target };   // what the engine reports after the first
@@ -229,16 +245,157 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     t.eq(s.events.map((e) => e.type), [], 'nothing after the long press');
   });
 
-  stubTest(test, 'two-finger tap is Escape (closes the Do/Run/X menu)', async (t, s) => {
-    const a = { id: 1, x: 400, y: 300 }, b = { id: 2, x: 480, y: 310 };
+  // decisions/2026-12-29-right-click-and-original-controls.md
+  const mouseBtn = (s) => s.doc.querySelector('#ja2-mouse [data-act="right"]');
+  const isRight = (s) => mouseBtn(s).classList.contains('on');
+  async function twoFingerTap(s, x, y) {
+    const a = { id: 1, x: x - 40, y }, b = { id: 2, x: x + 40, y };
     s.touch('touchstart', [a]);
     await sleep(30);
     s.touch('touchstart', [a, b], [b]);
     await sleep(80);
     s.touch('touchend', [a, b], [b]);
     s.touch('touchend', [a], [a]);
+  }
+  const mouse = (s) => s.events.filter((e) => /mouse/.test(e.type)).map((e) => e.type + (e.type === 'mousemove' ? '' : ':' + e.button));
+
+  for (const [where, y] of [['on the battlefield', 300], ['on the bottom panel', 700]]) {
+    stubTest(test, 'two-finger tap ' + where + ': the next tap is a right click, then taps are left clicks again', async (t, s) => {
+      t.ok(!isRight(s), 'left click first');
+      await twoFingerTap(s, 440, y);
+      await sleep(150);
+      t.ok(isRight(s), 'the button shows the right click');
+      t.eq(s.types(), [], 'the two fingers themselves are nothing for SDL');
+      await s.tap(400, y);
+      await sleep(250);
+      t.eq(s.types(/touch/), [], 'the tap is no touch');
+      t.eq(mouse(s), ['mousemove', 'mousedown:2', 'mouseup:2'], 'but the right button, down and up where the finger was');
+      const [m, d, u] = s.events;
+      t.ok(d && d.x === 400 && d.y === y && d.buttons === 2 && d.t - m.t >= 15, 'the pointer is there a frame before the button');
+      t.ok(u && u.t - d.t >= 15, 'and the button is held for a frame (' + (u && u.t - d.t) + ' ms)');
+      t.ok(!isRight(s), 'back to the left click');
+      s.clear();
+      await s.tap(400, y);
+      await sleep(200);
+      t.eq(s.types(), ['touchstart', 'touchend'], 'the next tap is a plain one');
+    });
+  }
+
+  stubTest(test, 'two-finger tap twice: left click again; its word appears at the fingers', async (t, s) => {
+    await twoFingerTap(s, 440, 300);
+    await sleep(50);
+    const w = s.doc.querySelector('.ja2-word');
+    t.eq(w && w.textContent, 'Right click', 'says what it switched to');
+    await twoFingerTap(s, 440, 300);
+    await sleep(50);
+    t.ok(!isRight(s), 'left again');
+    await sleep(1300);
+    t.ok(!s.doc.querySelector('.ja2-word'), 'the word is gone after a second');
+  });
+
+  stubTest(test, 'a resting finger holds the right button until it lifts (the menus); a second finger scrolls instead', async (t, s) => {
+    mouseBtn(s).click();
+    t.ok(isRight(s), 'the button switches to the right click as well');
+    const p = { id: 1, x: 400, y: 300 };
+    s.touch('touchstart', [p]);
+    await sleep(100);
+    t.eq(mouse(s), ['mousemove'], 'no button yet: it may become a two-finger drag');
+    await sleep(500);
+    t.eq(mouse(s), ['mousemove', 'mousedown:2'], 'then the button is down and stays down');
+    s.touch('touchend', [p]);
+    await sleep(150);
+    t.eq(mouse(s), ['mousemove', 'mousedown:2', 'mouseup:2'], 'up after the lift');
+    t.ok(!isRight(s), 'back to the left click');
+    s.clear();
+    mouseBtn(s).click();
+    const at = (i) => [{ id: 1, x: 500 - 40 * i, y: 300 }, { id: 2, x: 600 - 40 * i, y: 300 }];
+    s.touch('touchstart', [at(0)[0]]);
+    await sleep(40);
+    s.touch('touchstart', at(0), [at(0)[1]]);
+    for (let i = 1; i <= 6; i++) { await sleep(30); s.touch('touchmove', at(i)); }
+    s.touch('touchend', at(6), [at(6)[1]]);
+    s.touch('touchend', [at(6)[0]]);
+    await sleep(600);
+    t.eq(s.types(/mousedown|mouseup/), [], 'no button at all');
+    t.ok(s.types(/keydown/).includes('keydown:ArrowRight'), 'the map scrolled');
+    t.ok(isRight(s), 'and the next tap still is the right click');
+  });
+
+  stubTest(test, 'the Esc button presses Escape and goes back to the left click', async (t, s) => {
+    mouseBtn(s).click();
+    s.doc.querySelector('#ja2-mouse [data-act="esc"]').click();
     await sleep(200);
     t.eq(s.types(), ['keydown:Escape', 'keyup:Escape'], 'Escape down and up, nothing else');
+    t.ok(!isRight(s), 'left click');
+  });
+
+  stubTest(test, 'the mouse buttons: bottom left on the battlefield, top right on the map, nowhere else', async (t, s) => {
+    const box = s.doc.getElementById('ja2-mouse');
+    t.ok(!box.hidden && box.parentNode.id === 'ja2-left', 'the battlefield');
+    s.screen(9);
+    t.ok(!box.hidden && box.parentNode.id === 'ja2-right', 'the map screen');
+    mouseBtn(s).click();
+    s.screen(15);
+    t.ok(box.hidden, 'the main menu');
+    s.screen(5);
+    t.ok(!isRight(s), 'leaving goes back to the left click');
+    const r = (id) => s.doc.getElementById(id).getBoundingClientRect(), m = r('ja2-mouse'), st = r('ja2-stance');
+    t.ok(m.bottom <= st.top || m.right <= st.left || st.right <= m.left, 'they do not overlap the stance buttons');
+  });
+
+  // A touch on the panel's own canvas (index.html, sidePanel): the page sends it on to the game's canvas with
+  // identifiers from 1000000 on. The two together are one finger.
+  stubTest(test, 'a finger on the panel\'s own canvas, forwarded by the page: a tap there, no battlefield gesture', async (t, s) => {
+    const side = s.doc.createElement('canvas');
+    side.id = 'ja2-side'; side.style.cssText = 'position:fixed;left:200px;top:620px;width:600px;height:140px';
+    s.doc.body.appendChild(side);
+    // What the page does with it: the upper edge of the inventory panel lies on the battlefield's last 20 px.
+    const both = (type, points, changed) => {
+      s.touch(type, points.map((p) => ({ ...p, target: side })), (changed || points).map((p) => ({ ...p, target: side })));
+      const far = (p) => ({ id: 1000000 + p.id, x: p.x, y: p.y });
+      s.touch(type, points.map(far), (changed || points).map(far));
+    };
+    const p = { id: 1, x: 500, y: 635 };
+    both('touchstart', [p]);
+    await sleep(400);
+    t.eq(s.types(), ['touchstart'], 'a resting finger: SDL has the touch, and no long press');
+    both('touchend', [p]);
+    await sleep(100);
+    t.eq(s.types(), ['touchstart', 'touchend'], 'and its lift');
+    s.clear();
+    const b = { id: 2, x: 580, y: 700 };
+    both('touchstart', [p]);
+    both('touchstart', [p, b], [b]);
+    await sleep(80);
+    both('touchend', [p, b], [b]);
+    both('touchend', [p], [p]);
+    await sleep(100);
+    t.ok(isRight(s), 'two fingers there: the right click');
+    t.eq(s.types(), [], 'and nothing for SDL');
+  });
+
+  stubTest(test, 'Stracciatella\'s own controls: every touch reaches SDL, the engine is told', async (t, s) => {
+    const C = s.win.__ja2Controls, told = [];
+    s.win.Module._ja2_original_touch = (v) => told.push(v);
+    try {
+      C.original(true);
+      const p = { id: 1, x: 400, y: 300 };
+      s.touch('touchstart', [p]);
+      t.eq(s.types(), ['touchstart'], 'at once');
+      await sleep(400);
+      s.touch('touchend', [p]);
+      t.eq(s.types(), ['touchstart', 'touchend'], 'no long press either');
+      t.ok(mouseBtn(s).hidden, 'no button for the right click');
+      t.ok(!s.doc.querySelector('#ja2-mouse [data-act="esc"]').hidden, 'Esc stays');
+      t.eq(s.win.localStorage.getItem('ja2_touch'), 'original', 'remembered');
+    } finally { C.original(false); }
+    t.eq(told, [1, 0], 'on, off');
+    t.eq(s.win.localStorage.getItem('ja2_touch'), null, 'the gestures are the default');
+    s.clear();
+    const q = { id: 1, x: 400, y: 300 };
+    s.touch('touchstart', [q]);
+    t.eq(s.types(), [], 'and work again');
+    s.touch('touchend', [q]);
   });
 
   stubTest(test, 'two fingers moving scroll the map with them', async (t, s) => {
@@ -252,7 +409,7 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     await sleep(800);
     t.eq(s.types(/touch|mouse/), [], 'nothing reaches SDL as touch or mouse');
     t.ok(s.types(/keydown/).includes('keydown:ArrowRight'), 'fingers to the left: the view moves right (' + s.types(/keydown/).join(', ') + ')');
-    t.ok(!s.types(/keydown/).includes('keydown:Escape'), 'not taken for a two-finger tap');
+    t.ok(!isRight(s), 'not taken for a two-finger tap');
   });
 
   // No pinch: fingers whose distance drifts (15 % over a long drag) keep scrolling the map and never zoom.
@@ -347,7 +504,7 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     const held = new Set();
     s.events.forEach((e) => { if (e.type === 'keydown') held.add(e.key); if (e.type === 'keyup') held.delete(e.key); });
     t.eq(Array.from(held), [], 'no key left held');
-    t.ok(!s.doc.getElementById('ja2-kbd') && !s.doc.getElementById('ja2-quick'), 'its elements are gone');
+    t.ok(!['ja2-kbd', 'ja2-quick', 'ja2-mouse', 'ja2-left', 'ja2-right'].some((id) => s.doc.getElementById(id)), 'its elements are gone');
     t.ok(s.win.Module._ja2_pump_frame.toString().indexOf('pumped') >= 0, 'the pump is the page\'s own again');
   });
 

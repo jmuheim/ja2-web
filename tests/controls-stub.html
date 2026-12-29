@@ -31,7 +31,7 @@ var canvas = document.getElementById('canvas'), t0 = performance.now();
   canvas.addEventListener(type, function(e){
     var p = e.changedTouches && e.changedTouches[0];
     window.events.push({ type: type, t: Math.round(performance.now() - t0),
-      x: p ? p.clientX : e.clientX, y: p ? p.clientY : e.clientY, buttons: e.buttons, key: e.key, charCode: e.charCode,
+      x: p ? p.clientX : e.clientX, y: p ? p.clientY : e.clientY, button: e.button, buttons: e.buttons, key: e.key, charCode: e.charCode,
       touches: e.touches ? e.touches.length : undefined });
   });
 });

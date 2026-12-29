@@ -53,8 +53,13 @@
     // As far as the page shows the battlefield (the panel over it, or beside it); else above the panel.
     var v = window.__ja2View, bottom = v ? v.bfH : canvas.height - PANEL_H;
     if (fy < 0 || fy >= bottom || fx < 0 || fx >= canvas.width) return false;
-    var m = window.__ja2GameState && window.__ja2GameState.touchMenu, pad = 8;
-    return !(m && fx >= m.x - pad && fx < m.x + m.w + pad && fy >= m.y - pad && fy < m.y + m.h + pad);
+    return !onTouchMenu(x, y);
+  }
+  function onTouchMenu(x, y){
+    var r = canvas.getBoundingClientRect(), m = window.__ja2GameState && window.__ja2GameState.touchMenu, pad = 8;
+    if (!m || !r.width || !r.height) return false;
+    var fx = (x - r.left) * canvas.width / r.width, fy = (y - r.top) * canvas.height / r.height;
+    return fx >= m.x - pad && fx < m.x + m.w + pad && fy >= m.y - pad && fy < m.y + m.h + pad;
   }
   // Synthetic input on the canvas: SDL's emscripten handlers take it like a real mouse/keyboard, and
   // the engine then runs its mouse code path (gfIsUsingTouch off until the next real touch).
@@ -90,15 +95,18 @@
     '#ja2-kbd.on{background:rgba(12,10,8,.85);color:#f3e2bd;border-color:#dcb56c;animation:none}',   // keyboard up
     '#ja2-kbd svg{width:30px;height:30px;display:block}',
     // Quick save and load, under the guide's book (guide.js: 40 px at the top right, badges below it).
-    '#ja2-quick{position:fixed;z-index:50;top:calc(env(safe-area-inset-top) + 80px);right:calc(env(safe-area-inset-right) + 8px);',
-    ' display:flex;flex-direction:column;align-items:flex-end;gap:8px}',
+    '#ja2-right{position:fixed;z-index:50;top:calc(env(safe-area-inset-top) + 80px);right:calc(env(safe-area-inset-right) + 8px);',
+    ' display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}',
+    '#ja2-right>*,#ja2-left>*{pointer-events:auto}',
+    '#ja2-quick{display:flex;flex-direction:column;align-items:flex-end;gap:8px}',
     '#ja2-quick[hidden]{display:none}',
     '#ja2-quick button{min-width:44px;height:44px;padding:0 6px;border-radius:10px;border:1px solid rgba(201,189,160,.45);',
     ' background:rgba(12,10,8,.55);color:#c9bda0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;',
     ' font:600 9px/1 system-ui,-apple-system,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;',
     ' -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background .12s ease,opacity .12s ease}',
     '#ja2-quick button:active{background:rgba(198,154,82,.35);border-color:#c69a52}',
-    '#ja2-quick button:disabled{opacity:.35;cursor:default}',
+    '#ja2-quick button:disabled,#ja2-quick button.dim:not(.arm){opacity:.35;cursor:default}',
+    '#ja2-quick button[hidden]{display:none}',
     '#ja2-quick button svg{width:20px;height:20px;display:block}',
     '#ja2-quick button.arm{flex-direction:row;gap:6px;padding:0 12px;font-size:13px;color:#1b140c;border-color:#f3e2bd;',
     ' background:linear-gradient(#dcb56c,#b98a42)}',
@@ -113,17 +121,31 @@
     '#ja2-zoom .knob{position:absolute;left:50%;width:28px;height:28px;margin:0 0 -14px -14px;border-radius:50%;',
     ' background:linear-gradient(#f3e2bd,#c69a52);box-shadow:0 2px 6px rgba(0,0,0,.6)}',
     // Stance and stealth for the selected mercs, in the window's bottom left corner (stanceCtl).
-    '#ja2-stance{position:fixed;z-index:45;left:calc(env(safe-area-inset-left) + 8px);bottom:calc(env(safe-area-inset-bottom) + 8px);',
-    ' display:flex;flex-direction:column;gap:6px}',
-    '#ja2-stance[hidden]{display:none}',
-    '#ja2-stance button{width:48px;height:44px;padding:0;border-radius:10px;border:1px solid rgba(198,154,82,.55);',
+    '#ja2-left{position:fixed;z-index:45;left:calc(env(safe-area-inset-left) + 8px);bottom:calc(env(safe-area-inset-bottom) + 8px);',
+    ' display:flex;flex-direction:column;align-items:flex-start;gap:14px;pointer-events:none}',
+    // A phone is too low for one column of six.
+    '@media (max-height:460px){#ja2-left{flex-direction:row-reverse;align-items:flex-end;gap:6px}}',
+    '#ja2-stance,#ja2-mouse{display:flex;flex-direction:column;gap:6px}',
+    '#ja2-stance[hidden],#ja2-mouse[hidden],#ja2-mouse button[hidden]{display:none}',
+    '#ja2-stance button,#ja2-mouse button{width:48px;height:44px;padding:0;border-radius:10px;border:1px solid rgba(198,154,82,.55);',
     ' background:rgba(12,10,8,.7);color:#f3e2bd;font:600 11px/1 system-ui,-apple-system,sans-serif;cursor:pointer;',
     ' display:flex;align-items:center;justify-content:center;',
     ' touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
     // The icons are cut out of the movement menu (icons/menu-*.png), black on transparent, here in cream.
     '#ja2-stance img{display:block;width:calc(var(--w) * 2px);height:calc(var(--h) * 2px);image-rendering:pixelated;',
     ' filter:invert(.93) sepia(.3);pointer-events:none}',
-    '#ja2-stance button:active{background:rgba(198,154,82,.35);border-color:#c69a52}',
+    '#ja2-stance button:active,#ja2-mouse button:active{background:rgba(198,154,82,.35);border-color:#c69a52}',
+    // Which mouse button a tap is, and Esc (clicks): a mouse with that button filled; gold while it is the right one.
+    '#ja2-mouse button{flex-direction:column;gap:2px;font-size:10px}',
+    '#ja2-mouse svg{width:22px;height:24px;display:block}',
+    '#ja2-mouse .btn{fill:none}',
+    '#ja2-mouse button:not(.on) .l,#ja2-mouse button.on .r{fill:currentColor}',
+    '#ja2-mouse button.on{color:#1b140c;border-color:#f3e2bd;background:linear-gradient(#dcb56c,#b98a42)}',
+    // What a two-finger tap switched to, above the fingers.
+    '.ja2-word{position:fixed;z-index:51;pointer-events:none;transform:translate(-50%,-100%);margin-top:-44px;padding:8px 14px;border-radius:10px;',
+    ' background:rgba(12,10,8,.85);border:1px solid rgba(198,154,82,.6);color:#f3e2bd;font:600 15px/1 system-ui,-apple-system,sans-serif;',
+    ' white-space:nowrap;animation:ja2-word 1.1s ease-out forwards}',
+    '@keyframes ja2-word{0%,70%{opacity:1}100%{opacity:0}}',
     // Focusable for iOS (no display:none, not fully transparent), unseen, 16 px so focusing doesn't
     // zoom the page.
     '#ja2-kbd-input{position:fixed;top:0;left:0;width:2px;height:2px;padding:0;border:0;opacity:.01;font-size:16px;',
@@ -249,6 +271,91 @@
       box.style.bottom = up + 'px';
     }
   }
+
+  // The groups of buttons in two flex columns: left, at the bottom (the mouse, the stances), and right, under
+  // the guide's book (quick save and load; the mouse off the battlefield).
+  function column(id){ var el = add(document.createElement('div')); el.id = id; return el; }
+  var leftCol = column('ja2-left'), rightCol = column('ja2-right');
+
+  // Stracciatella's own touch controls instead of the gestures below: the option on the options screen
+  // (index.html, touchSetting). The engine then shows its menu for every tap (ja2_original_touch, Touch_UI.cc).
+  var original = (function(){
+    var on = false, told = null;
+    try { on = localStorage.getItem('ja2_touch') === 'original'; } catch(e){}
+    function tell(){
+      var M = window.Module;
+      if (told === on || !window.__ja2Booted || !M || typeof M._ja2_original_touch !== 'function') return;
+      M._ja2_original_touch(on ? 1 : 0);
+      told = on;
+    }
+    return {
+      on: function(){ return on; },
+      set: function(v){
+        on = !!v;
+        try { if (on) localStorage.setItem('ja2_touch', 'original'); else localStorage.removeItem('ja2_touch'); } catch(e){}
+        tell();
+      },
+      tell: tell
+    };
+  })();
+
+  // Which mouse button a tap is, and Esc (decisions/2026-12-29-right-click-and-original-controls.md). A finger is
+  // the left button; the button here or a tap with two fingers makes the next one the right button, held as long as
+  // the finger rests, and then it is the left one again. With that the touch screen has everything a mouse has.
+  var clicks = (function(){
+    var SCREENS = [GAME_SCREEN, 9, 19];              // MAP_SCREEN, SHOPKEEPER_SCREEN
+    var right = false;
+    var box = add(document.createElement('div'), leftCol);
+    box.id = 'ja2-mouse'; box.hidden = true;
+    box.innerHTML =
+      '<button type="button" data-act="right" aria-pressed="false"><svg viewBox="0 0 22 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true">' +
+      '<path class="btn l" d="M11 1.5v9H3.5V9A7.5 7.5 0 0 1 11 1.5z"/><path class="btn r" d="M11 1.5v9h7.5V9A7.5 7.5 0 0 0 11 1.5z"/>' +
+      '<path class="btn" d="M3.5 10.5h15V15a7.5 7.5 0 0 1-15 0z"/></svg><span></span></button>' +
+      '<button type="button" data-act="esc" title="Escape: cancel, close, stop"><span style="font-size:13px">Esc</span></button>';
+    var btn = box.children[0], label = btn.lastChild;
+    function shown(){ return touch && !!canvas && window.__ja2Booted && SCREENS.indexOf(window.__ja2Screen) >= 0; }
+    function draw(){
+      btn.classList.toggle('on', right);
+      btn.setAttribute('aria-pressed', right ? 'true' : 'false');
+      btn.title = right ? 'The next tap is a right click' : 'Taps are left clicks. Tap here, or anywhere with two fingers, for a right click';
+      label.textContent = right ? 'Right' : 'Left';
+    }
+    function set(v){ v = !!v && shown() && !original.on(); if (v !== right){ right = v; draw(); } }
+    function escape(){
+      keyEvent('keydown', 'Escape');
+      later(function(){ keyEvent('keyup', 'Escape'); }, STEP_MS);
+    }
+    draw();
+    on(box, 'click', function(e){
+      e.stopPropagation();
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b === btn) set(!right); else { set(false); escape(); }
+    });
+    ['mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(function(t){ on(box, t, function(e){ e.stopPropagation(); }); });   // SDL listens on document
+    return {
+      right: function(){ return right; },
+      set: set,
+      // The two-finger tap: say at the fingers what it switched to.
+      toggle: function(x, y){
+        set(!right);
+        ring(x, y);
+        var el = add(document.createElement('div'));
+        el.className = 'ja2-word'; el.textContent = right ? 'Right click' : 'Left click';
+        el.style.left = Math.max(70, Math.min(window.innerWidth - 70, x)) + 'px'; el.style.top = Math.max(90, y) + 'px';
+        later(function(){ el.remove(); }, 1100);
+      },
+      // The screens where a right click means something.
+      here: shown,
+      update: function(){
+        var show = shown(), col = window.__ja2Screen === GAME_SCREEN ? leftCol : rightCol;
+        if (box.parentNode !== col) col.insertBefore(box, col === leftCol ? col.firstChild : null);
+        box.hidden = !show;
+        btn.hidden = original.on();
+        if (!show || original.on()) set(false);
+      }
+    };
+  })();
 
   // Trackpad (two-finger swipe) or mouse wheel over the battlefield scrolls the map - also on a
   // desktop, where the engine has no use for the wheel there: the content follows the fingers, as
@@ -392,9 +499,11 @@
   //  • two fingers → the map follows their midpoint, once one of them has moved (zoomed: first what
   //                  is shown, then the map at the frame's edge). The zoom has + and - buttons
   //                  (index.html, window.__ja2Zoom.step); no pinch.
-  //  • two-finger tap → Escape (GetKeyboardInput): changes to move mode, which drops the tap's target and
-  //                  lets go of the cursor - and, as on a desktop, stops the selected merc.
-  // Everything on the bottom panel passes through untouched.
+  //  • two-finger tap → the next tap is a right click (clicks, above), also on the panel and the map screen
+  //  • right click → the mouse's right button where the finger is, down as long as it rests: a tap changes to
+  //                  action mode (aim, bandage, cut, repair) or back, a resting finger opens the menus
+  // Everything on the bottom panel passes through untouched, only a moment later (TWO_MS), so that a second
+  // finger can still make it a two-finger tap. With Stracciatella's own controls (original) everything does.
   // To tell these apart, the touchstart is held back until the finger moves, lifts, rests or a
   // second finger lands. A held touch is replayed by dispatching the same event object again
   // (allowed once its first dispatch has finished; SDL doesn't look at isTrusted).
@@ -406,12 +515,18 @@
     var TAP_UP_MS = 50;   // replayed touchend trails its touchstart by ≥ 1 engine frame, so the
                           // engine has looked at what's under the finger before the up arrives
     var PRESS_MS = 100;   // drag: hover → press → follow, so the press sees what's under the cursor
+    var TWO_MS = 60;      // off the battlefield: how long the first finger waits for a second one
+    var RIGHT_MS = 160;   // right click: a finger resting this long holds the button down (before, it may still be a two-finger drag)
     var LONG_MS = 200;    // a finger resting this long is a long press: it acts at once, not at the lift
                           // (a plain tap lasts about 60-150 ms)
 
-    var g = null;         // the gesture we hold: {mode:'hold'|'drag'|'wait'|'pan', id, start, x0, y0, x, y, ...}
+    var g = null;         // the gesture we hold: {mode:'hold'|'drag'|'wait'|'pan'|'right'|'early', id, start, x0, y0, x, y, ...}
     var last = null;      // previous plain tap {t, x, y} - a candidate first tap of a double tap
     var passAll = false;  // not ours: let every event through until the last finger lifts
+    var PANEL_IDS = 1000000;   // index.html, sidePanel: identifiers from here on are fingers on the panel's canvas
+    var passedAt = 0;     // when the engine got the touchstart we had held back
+    var sideAt = null;    // the fingers on the panel's own canvas (#ja2-side), {x, y}: the page moves their touches
+                          // to where the panel is on the game's canvas, and these come here as well
     var replaying = new WeakSet();
 
     function near(x, y, px, py, slop){ return Math.abs(x - px) <= slop && Math.abs(y - py) <= slop; }
@@ -477,10 +592,57 @@
       })(0);
     }
 
-    function escape(x, y){
-      ring(x, y);
-      keyEvent('keydown', 'Escape');
-      later(function(){ keyEvent('keyup', 'Escape'); }, STEP_MS);
+    // The right button: the pointer goes there at once, the button down when the finger lifts or has rested
+    // RIGHT_MS, and up a frame or two after the lift. Then taps are left clicks again.
+    function startRight(e, t){
+      var h = g = { mode:'right', id:t.identifier, t0:e.timeStamp, at:performance.now(), x0:t.clientX, y0:t.clientY, x:t.clientX, y:t.clientY, pressed:false, right:true };
+      mouseAt('mousemove', 0, h.x0, h.y0);
+      later(function(){ if (g === h && !h.ended) pressRight(h); }, RIGHT_MS);
+    }
+    function pressRight(h){
+      if (h.pressed) return;
+      h.pressed = true;
+      mouseAt('mousedown', 2, h.x0, h.y0, 2);
+    }
+    function onRightTouch(e){
+      swallow(e);
+      var h = g, t = null;
+      if (e.type === 'touchstart'){ if (!h.pressed && !h.ended && e.touches.length > 1) startPan(e); return; }
+      for (var i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === h.id) t = e.changedTouches[i];
+      if (!t || h.ended) return;
+      h.x = t.clientX; h.y = t.clientY;
+      if (e.type === 'touchmove'){ if (h.pressed) mouseAt('mousemove', 2, h.x, h.y); return; }
+      if (e.type === 'touchcancel' && !h.pressed){ g = null; return; }
+      h.ended = true;
+      note('right click ' + Math.round(e.timeStamp - h.t0) + ' ms');
+      later(function(){
+        pressRight(h);
+        later(function(){
+          mouseAt('mouseup', 0, h.x, h.y, 2);
+          if (g === h) g = null;
+          clicks.set(false);
+        }, STEP_MS);
+      }, Math.max(0, STEP_MS - (performance.now() - h.at)));
+    }
+
+    // A first finger off the battlefield: to the game after TWO_MS, or when it moves or lifts.
+    function startEarly(e, t){
+      var h = g = { mode:'early', id:t.identifier, start:e, t0:e.timeStamp, x0:t.clientX, y0:t.clientY };
+      later(function(){ if (g === h){ g = null; pass(h); } }, TWO_MS);
+    }
+    function pass(h){ passAll = true; passedAt = performance.now(); replay(h.start); }
+    function onEarlyTouch(e){
+      var h = g, t = e.changedTouches[0];
+      if (e.type === 'touchstart'){ swallow(e); startPan(e); return; }
+      if (e.type === 'touchmove'){
+        if (near(t.clientX, t.clientY, h.x0, h.y0, MOVE_SLOP)){ swallow(e); return; }
+        g = null; pass(h);                           // and this move right after it
+        return;
+      }
+      swallow(e); g = null;
+      if (e.type === 'touchcancel') return;
+      replay(h.start);
+      later(function(){ replay(e); }, TAP_UP_MS);
     }
 
     // The tap as usual, with the engine's long press armed between its down and its up, so the up does
@@ -502,7 +664,7 @@
     // has its + and - buttons now, index.html.)
     function startPan(e){
       if (zoomCtl) zoomCtl.stop();
-      var t0 = g && g.mode === 'hold' ? g.t0 : e.timeStamp;
+      var t0 = g ? g.t0 : e.timeStamp;              // held back so far: since the first finger
       var m = midpoint(e.touches);
       g = { mode:'pan', mx:m.x, my:m.y, ids:m.ids, t0:t0, x0:m.x, y0:m.y, from:{}, fingers:e.touches.length, moved:false };
       for (var i = 0; i < e.touches.length; i++) g.from[e.touches[i].identifier] = [e.touches[i].clientX, e.touches[i].clientY];
@@ -518,11 +680,14 @@
       g.fingers = Math.max(g.fingers, e.touches.length);
       if (e.touches.length === 0){
         var h = g; g = null;
-        if (e.type === 'touchend' && !h.moved && h.fingers === 2 && e.timeStamp - h.t0 <= TAP2_MS) escape(h.x0, h.y0);
+        if (e.type === 'touchend' && !h.moved && h.fingers === 2 && e.timeStamp - h.t0 <= TAP2_MS){
+          if (sideAt) clicks.toggle(sideAt.x, sideAt.y); else clicks.toggle(h.x0, h.y0);
+          note('two-finger tap: ' + (clicks.right() ? 'right' : 'left') + ' click');
+        }
         return;
       }
       var m = midpoint(e.touches), Z = window.__ja2Zoom;
-      if (e.type === 'touchmove' && m.ids === g.ids && g.moved){
+      if (e.type === 'touchmove' && m.ids === g.ids && g.moved && window.__ja2Screen === GAME_SCREEN){
         var rest = Z ? Z.pan(m.x - g.mx, m.y - g.my) : [m.x - g.mx, m.y - g.my];
         scroller.add(-rest[0], -rest[1]);
       } else if (e.type === 'touchmove' && m.ids === g.ids) return;   // the first move past the slop catches up from here
@@ -530,9 +695,19 @@
     }
 
     function onTouch(e){
-      if (replaying.has(e)) return;                  // our own replay: SDL gets it
-      if (passAll){ if (e.type !== 'touchstart' && e.touches.length === 0) passAll = false; return; }
+      if (replaying.has(e) || original.on()) return;   // our own replay, or Stracciatella's controls: SDL gets it
+      if (e.target && e.target.id === 'ja2-side'){ if (e.type === 'touchstart') sideAt = midpoint(e.touches); return; }
+      if (e.isTrusted) sideAt = null;
+      if (passAll){
+        if (e.type !== 'touchstart' && e.touches.length === 0) passAll = false;
+        // The finger lifted right after TWO_MS: the engine needs a frame between the two.
+        var wait = e.type === 'touchend' ? passedAt + TAP_UP_MS - performance.now() : 0;
+        if (wait > 0){ swallow(e); later(function(){ replay(e); }, wait); }
+        return;
+      }
       if (g && g.mode === 'pan'){ onPanTouch(e); return; }
+      if (g && g.mode === 'right'){ onRightTouch(e); return; }
+      if (g && g.mode === 'early'){ onEarlyTouch(e); return; }
       var i, t = null;
 
       if (e.type === 'touchstart'){
@@ -542,8 +717,21 @@
           swallow(e); return;                             // mid-drag or waiting: extra fingers are ignored
         }
         t = e.changedTouches[0];
-        if (e.target !== canvas || window.__ja2Screen !== GAME_SCREEN || !onBattlefield(t.clientX, t.clientY)){
-          last = null; passAll = true; return;
+        // A touch the page moved here from the panel's own canvas (index.html, finger) is never on the battlefield,
+        // though the inventory panel reaches 20 px higher than the other one.
+        var field = e.target === canvas && window.__ja2Screen === GAME_SCREEN && t.identifier < PANEL_IDS && onBattlefield(t.clientX, t.clientY);
+        if (e.target === canvas && clicks.right() && e.touches.length === 1 && !scroller.active()){
+          swallow(e); last = null;
+          if (zoomCtl && field) zoomCtl.hold();
+          startRight(e, t);
+          return;
+        }
+        if (!field){
+          last = null;
+          if (e.target !== canvas || !clicks.here() || onTouchMenu(t.clientX, t.clientY)){ passAll = true; return; }
+          swallow(e);
+          if (e.touches.length > 1) startPan(e); else startEarly(e, t);
+          return;
         }
         swallow(e);
         if (zoomCtl) zoomCtl.hold();                   // zoomed out for a quote: stays so
@@ -592,10 +780,12 @@
       // On a shot's or an action's target (wire cutters on a fence, a first aid kit, a tool kit, a bomb) a second tap
       // is a plain tap: the engine's second tap does it (Touch_UI.cc), the shot is fired with the menu's Do, never by
       // a double click, and running means nothing there.
+      // On a vehicle too: the second tap gets the merc in, and the double click's second one would send him to the
+      // vehicle's own tile instead.
       // The double click goes where the first tap was, whose target the player saw and touchTarget describes: the
       // second may land up to TAP_SLOP beside it, on the next tile or an enemy's sprite, where the click would fire.
       var target = gs && gs.touchTarget;
-      if (h.second && target !== 'shoot' && target !== 'action'){ doubleClick(h.second.x, h.second.y); return; }
+      if (h.second && target !== 'shoot' && target !== 'action' && target !== 'vehicle'){ doubleClick(h.second.x, h.second.y); return; }
       replay(h.start);                               // plain tap
       later(function(){ replay(e); }, TAP_UP_MS);
       last = { t:h.t0, x:h.x0, y:h.y0 };
@@ -606,27 +796,30 @@
         on(window, type, onTouch, { capture:true, passive:false });
       });
       // Don't leave the engine with a left button held down by a half-replayed drag.
-      cleanups.push(function(){ if (g && g.pressed) mouseAt('mouseup', 0, g.x, g.y); g = null; });
+      cleanups.push(function(){ if (g && g.pressed) mouseAt('mouseup', 0, g.x, g.y, g.right ? 2 : 0); g = null; });
     }
   })();
 
   // Quick save and quick load, as Alt+S and Alt+L on a desktop (decisions/2026-12-20-quick-save-buttons.md).
   // The engine's hooks check what those keys check and run at the end of the frame; the game state says
   // when each is possible (canSave, canLoad). Loading throws the game in progress away, so the first tap
-  // only asks ("Load?") and a second within 3 s loads.
+  // only asks ("Load?") and a second within 3 s loads. While it asks, "Restart" stands below it: that loads
+  // the whole app again and then the quick save, for a game that is stuck (index.html, window.__ja2Restart).
+  // So Load stays tappable while the engine refuses a quick load (dim), and then offers only the restart.
   var quick = (function(){
     var SCREENS = [GAME_SCREEN, 9];                  // MAP_SCREEN
     var FILE = '/userdata/.ja2/SavedGames/QuickSave.sav';
-    var box = add(document.createElement('div'));
+    var box = add(document.createElement('div'), rightCol);
     box.id = 'ja2-quick'; box.hidden = true;
     var icon = function(d){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
     box.innerHTML =
       '<button type="button" data-act="save" title="Quick save">' + icon('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>') + '<span>Save</span></button>' +
-      '<button type="button" data-act="load" title="Quick load">' + icon('<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4v4h4"/>') + '<span>Load</span></button>';
-    var saveBtn = box.children[0], loadBtn = box.children[1], armTimer = 0, watch = 0;
+      '<button type="button" data-act="load" title="Quick load">' + icon('<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4v4h4"/>') + '<span>Load</span></button>' +
+      '<button type="button" data-act="restart" title="Restart the app, then load the quick save" hidden>' + icon('<path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/>') + '<span>Restart</span></button>';
+    var saveBtn = box.children[0], loadBtn = box.children[1], restartBtn = box.children[2], armTimer = 0, watch = 0;
     function toast(msg, kind){ if (window.__ja2Toast) window.__ja2Toast(msg, kind); }
     function mtime(){ try { return window.FS.stat(FILE).mtime.getTime(); } catch(e){ return 0; } }
-    function disarm(){ cancel(armTimer); loadBtn.classList.remove('arm'); loadBtn.lastChild.textContent = 'Load'; }
+    function disarm(){ cancel(armTimer); loadBtn.classList.remove('arm'); loadBtn.lastChild.textContent = 'Load'; restartBtn.hidden = true; }
     function save(){
       var M = window.Module, before = mtime(), t0 = Date.now();
       if (!M._ja2_quick_save()){ toast('Quick save is not possible right now'); return; }
@@ -641,7 +834,10 @@
     }
     function load(){
       if (!loadBtn.classList.contains('arm')){
-        loadBtn.classList.add('arm'); loadBtn.lastChild.textContent = 'Load?';
+        cancel(armTimer);
+        if (loadBtn.classList.contains('dim')) toast('Quick load is not possible right now');
+        else { loadBtn.classList.add('arm'); loadBtn.lastChild.textContent = 'Load?'; }
+        restartBtn.hidden = typeof window.__ja2Restart !== 'function';
         armTimer = later(disarm, 3000);
         return;
       }
@@ -656,14 +852,16 @@
       box.hidden = !show;
       if (!show){ disarm(); return; }
       saveBtn.disabled = !(st && st.canSave);
-      loadBtn.disabled = !(st && st.canLoad && mtime());
+      loadBtn.disabled = !mtime();
+      loadBtn.classList.toggle('dim', !(st && st.canLoad));
       if (loadBtn.disabled) disarm();
     }
     on(box, 'click', function(e){
       e.stopPropagation();
       var b = e.target.closest('button');
       if (!b || b.disabled) return;
-      if (b === saveBtn) save(); else load();
+      if (b === restartBtn){ cancel(armTimer); restartBtn.lastChild.textContent = 'Restarting…'; window.__ja2Restart('button'); }
+      else if (b === saveBtn) save(); else load();
     });
     ['mousedown', 'mouseup'].forEach(function(t){ on(box, t, function(e){ e.stopPropagation(); }); });   // SDL listens on document
     on(window, 'ja2state', update);
@@ -793,7 +991,7 @@
   // one selected. The page presses the key, so a change in the engine's keys needs no change here.
   var stanceCtl = (function(){
     var LETTERS = { s:[83, 'KeyS'], c:[67, 'KeyC'], p:[80, 'KeyP'], z:[90, 'KeyZ'] };
-    var box = add(document.createElement('div'));
+    var box = add(document.createElement('div'), leftCol);
     box.id = 'ja2-stance'; box.hidden = true;
     // Cut out of the movement menu's screenshot (decisions/2026-12-20-stance-buttons.md), with their pixel sizes.
     var ICON = {
@@ -818,7 +1016,7 @@
     function update(){
       var show = touch && !!canvas && window.__ja2Booted && window.__ja2Screen === GAME_SCREEN;
       box.hidden = !show;
-      if (show) placeCorner(box, 'left');
+      if (show) placeCorner(leftCol, 'left');
     }
     on(box, 'click', function(e){
       e.stopPropagation();
@@ -832,7 +1030,10 @@
   })();
 
   window.__ja2Controls = {
-    update: function(){ keyboard.update(); quick.update(); zoomCtl.update(); stanceCtl.update(); },
+    update: function(){ original.tell(); keyboard.update(); quick.update(); zoomCtl.update(); clicks.update(); stanceCtl.update(); },
+    // The option on the options screen: Stracciatella's own touch controls (index.html, touchSetting).
+    touch: touch,
+    original: function(v){ if (v !== undefined){ original.set(v); window.__ja2Controls.update(); } return original.on(); },
     destroy: function(){
       dead = true;
       timers.forEach(clearTimeout); timers.clear();

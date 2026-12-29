@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Part of ja2-web (adapted from openmw-wasm).
-import http.server, socketserver, os, re, json, time, urllib.parse
+import http.server, socketserver, os, re, json, threading, time, urllib.parse
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 # Load play/.env (KEY=VALUE, # comments) WITHOUT clobbering real env vars, so the launcher
@@ -42,10 +42,16 @@ TLS_KEY = os.environ.get('TLS_KEY', 'tls-key.pem')
 # Savegame backup for the hosted setup (e.g. an iPad over Tailscale): index.html pulls saves that are
 # newer here at boot and pushes the ones it changed. Newest wins and nothing is ever deleted: an
 # overwritten save moves to history/ (last SAVE_HISTORY copies per name are kept).
+# Several devices (decisions/2026-12-29-savegames-on-several-devices.md): X-Device "<id>;<kind>" on the
+# list gets the device's name back in X-Device-Name ("iPad", a second one "iPad2"), kept in
+# .devices.json. X-Base on a PUT is the time of the version the device's save is based on; when another
+# device has replaced that version meanwhile, the upload is refused (409) and the device keeps both.
 SAVE_DIR = os.environ.get('SAVE_DIR', 'ja2-saves-backup')
 SAVE_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9 ._-]{0,120}$')
 SAVE_MAX = 32 * 1024 * 1024
 SAVE_HISTORY = 20
+DEVICE = re.compile(r'^([A-Za-z0-9-]{8,64});([A-Za-z]{1,16})$')
+DEVICE_LOCK = threading.Lock()
 
 # Test runs (tests/serve.sh): tests/run.html stores its results and reference frames here with PUT.
 # Off unless set, and only from this machine.
@@ -85,13 +91,36 @@ class H(http.server.SimpleHTTPRequestHandler):
         if self.command != 'HEAD':
             self.wfile.write(data)
 
-    def _send_json(self, code, obj):
+    def _send_json(self, code, obj, headers={}):
         data = json.dumps(obj).encode()
         self.send_response(code)
+        for k, v in headers.items():
+            self.send_header(k, v)
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(data)))
         self.end_headers()
         self.wfile.write(data)
+
+    def _device_name(self):
+        m = DEVICE.match(self.headers.get('X-Device') or '')
+        if not m:
+            return None
+        p = os.path.join(SAVE_DIR, '.devices.json')
+        with DEVICE_LOCK:
+            try:
+                with open(p) as f:
+                    names = json.load(f)
+            except (OSError, ValueError):
+                names = {}
+            if m[1] not in names:
+                n = 1
+                while m[2] + (str(n) if n > 1 else '') in names.values():
+                    n += 1
+                names[m[1]] = m[2] + (str(n) if n > 1 else '')
+                with open(p + '.tmp', 'w') as f:
+                    json.dump(names, f, indent=1)
+                os.replace(p + '.tmp', p)
+            return names[m[1]]
 
     def _saves(self):
         os.makedirs(os.path.join(SAVE_DIR, 'history'), exist_ok=True)
@@ -103,7 +132,8 @@ class H(http.server.SimpleHTTPRequestHandler):
                 if SAVE_NAME.match(n) and os.path.isfile(p):
                     st = os.stat(p)
                     items.append({'name': n, 'size': st.st_size, 'mtime': st.st_mtime_ns // 1000000})
-            return self._send_json(200, items)
+            device = self._device_name()
+            return self._send_json(200, items, {'X-Device-Name': device} if device else {})
         if not SAVE_NAME.match(name):
             return self.send_error(400, 'bad save name')
         p = os.path.join(SAVE_DIR, name)
@@ -131,6 +161,9 @@ class H(http.server.SimpleHTTPRequestHandler):
                 return self._send_json(200, {'stored': False})          # already backed up
             if have > mtime:
                 return self._send_json(409, {'stored': False, 'newer': have})   # keep the newer one
+            base = self.headers.get('X-Base')
+            if base is not None and base != str(have):
+                return self._send_json(409, {'stored': False, 'newer': have})   # another device's version
             stamp = time.strftime('%Y%m%d-%H%M%S', time.localtime(st.st_mtime))
             os.replace(p, os.path.join(SAVE_DIR, 'history', stamp + '_' + name))
             old = sorted(f for f in os.listdir(os.path.join(SAVE_DIR, 'history')) if f.endswith('_' + name))
@@ -265,7 +298,7 @@ class H(http.server.SimpleHTTPRequestHandler):
 
 socketserver.TCPServer.allow_reuse_address = True
 if os.path.isfile(TLS_CERT) and os.path.isfile(TLS_KEY):
-    import ssl, threading
+    import ssl
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.load_cert_chain(TLS_CERT, TLS_KEY)
     tls = socketserver.ThreadingTCPServer(('', TLS_PORT), H)

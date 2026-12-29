@@ -31,7 +31,8 @@ Press and hold, which stands for the right click, should take about half as long
 
 When several mercs are selected, a two-finger tap should deselect all of them except the one that is currently the main active merc.
 
-- Today a two-finger tap sends Escape (see [Two-finger tap closes the touch menu](2026-12-14-two-finger-tap-closes-touch-menu.md)), which changes to move mode. The new use would come on top: with a group selected, it also reduces the selection to the active merc.
+- Since 2026-12-29 a two-finger tap switches to the right click ([decision](2026-12-29-right-click-and-original-controls.md)), so this needs another gesture or a button.
+- Before that a two-finger tap sent Escape (see [Two-finger tap closes the touch menu](2026-12-14-two-finger-tap-closes-touch-menu.md)), which changes to move mode. The new use would come on top: with a group selected, it also reduces the selection to the active merc.
 - Open: what if the touch menu is open? The menu should probably close first, as now, and the selection stays.
 - Needs an engine call or a key that makes the active merc the only selected one; to check in the engine source.
 

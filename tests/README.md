@@ -5,11 +5,15 @@ Regression tests for the web layer and its seams with the engine. They answer on
 ## Running
 
 ```sh
-tests/serve.sh                      # test instance of server.py on port 8797
+node tests/run.mjs                  # everything, in the headless Chrome (Node 22.12 or newer)
+node tests/run.mjs --only '^phone'  # sessions and tests whose "session: name" matches
+node tests/run.mjs --engine <hash>  # another engine
 python3 -m unittest tests/test_server.py
 ```
 
-Then open http://localhost:8797/tests/run.html?auto in desktop Chrome. The page shows the results, stores them in `tests/out/results/` (`latest.json` and one file per run), and sets its title to `PASS` or `FAIL`. `tests/results.py` prints the last run.
+`run.mjs` starts the test server when none is running, runs several sessions at a time, each in a browser of its own, and prints the failures. A full run takes about two minutes. Set it up once as in [the decision](../decisions/2026-12-29-headless-chrome-for-the-tests.md).
+
+In a normal tab, or on the iPad: start `tests/serve.sh` (test instance of `server.py` on port 8797), then open http://localhost:8797/tests/run.html?auto. The page shows the results, stores them in `tests/out/results/` (`latest.json` and one file per run), and sets its title to `PASS` or `FAIL`. `tests/results.py` prints the last run.
 
 | Parameter | |
 |---|---|
@@ -19,11 +23,11 @@ Then open http://localhost:8797/tests/run.html?auto in desktop Chrome. The page 
 | `?auto` | start at once |
 | `?keep` | leave the last session's game running, reachable as `window.__game` |
 
-A full run takes about three minutes. The browser tab must stay visible: Chrome stops drawing in hidden tabs.
+There a full run takes a few minutes, and the tab must stay visible: Chrome stops drawing in hidden tabs.
 
 ## Why a test page and a test server
 
-- **No headless Chrome:** Claude's sandbox forbids what Chrome needs to start (`sysctl`), so the tests run in a normal tab, started through the Chrome extension, or by hand. The page also runs on the iPad.
+- **A normal tab:** when the suites were written, Claude's sandbox kept a headless Chrome from starting, so they run in a tab, started through the Chrome extension, or by hand. The page also runs on the iPad. Since 2026-12-29 `run.mjs` opens the same page in [a headless Chrome](../decisions/2026-12-29-headless-chrome-for-the-tests.md); `drive.mjs` is for single scripts.
 - **Port 8797 is another origin** than the game on 8795: its own IndexedDB, service worker and localStorage. The tests never see or change the saves of the game on this Mac.
 - **Its savegame backup is `tests/out/saves`**, seeded by `serve.sh` from `ja2-saves-backup/` with the saves in `saves.txt`. Uploads to the backup are answered by the harness and never sent, so even that folder only changes when `serve.sh` seeds it.
 
@@ -31,8 +35,8 @@ A full run takes about three minutes. The browser tab must stay visible: Chrome 
 
 | Suite | Runs | Covers |
 |---|---|---|
-| `suite-engine.js` | the game in an iframe, 1024×768 desktop and 734×393 phone with touch | boot, the calls out of the engine (`__ja2SetScreen`, `__ja2Sync`, `onGameReady`), the pump, data package and the archives read on demand, version line, audio, service worker, savegame export and import, the options screen with scale and log, loading a save with mouse and with taps, strategic map and tactical screen, the guide's sector from the map reads, the side panel (painted, a tap in the column reaches the engine), two fingers scrolling the battlefield, the Play button (the tests start with `?autoplay`), Quit showing "Game ended" and Play again reloading |
-| `suite-controls.js` | `controls.js` on `controls-stub.html` | which events each gesture hands to SDL: tap, drag, double tap (not on a shot's or an action's target), long press, two-finger tap and pan, arrow pad, keyboard button, wheel, mouse leaving the window, `destroy()` |
+| `suite-engine.js` | the game in an iframe, 1024×768 desktop and 734×393 phone with touch | boot, the calls out of the engine (`__ja2SetScreen`, `__ja2Sync`, `onGameReady`), the pump, data package and the archives read on demand, version line, audio, service worker, savegame export and import, the options screen with scale and log, loading a save with mouse and with taps, strategic map and tactical screen, the guide's sector from the map reads, the side panel (painted, a tap in the column reaches the engine), two fingers scrolling the battlefield, the Play button (the tests start with `?autoplay`), Quit showing "Game ended" and Play again reloading; doors, the vehicle, the right click, the volume sliders and the original touch controls |
+| `suite-controls.js` | `controls.js` on `controls-stub.html` | which events each gesture hands to SDL: tap, drag, double tap (not on a shot's or an action's target), long press, two-finger tap (right click) and pan, the Left/Right and Esc buttons, the original controls, touches forwarded by the panel, keyboard button, wheel, mouse leaving the window, `destroy()` |
 | `suite-guide.js` | `guide.js` on `guide-stub.html` | where the button shows, where the overlay opens, map keys from file names, tip groups, spoiler levels, Open all and full contents, categories, hidden places, badges, shortcut key, keys kept from the game |
 | `test_server.py` | a copy of `server.py` in a temporary folder | COOP/COEP/CORP and caching headers, Range requests, the savegame backup (newest wins, history), the test output |
 
@@ -50,10 +54,16 @@ They are listed in `saves.txt`; `serve.sh` seeds the test backup from `tests/sav
 
 `2026-12-22t12-52-08z-wire-cutters.sav` (in `tests/saves/`, the player's quick save of 2026-12-22, 13:52): day 1, Drassen airport (B13) in real time, Mud66 selected with wire cutters in hand at the airport fence. It loads on the tactical screen. The session "tablet 1180x706, touch, wire cutters" uses it: a long press on the fence cuts it, the movement menu's action button keeps action mode and two quick taps on the fence cut it. It finds the fence by trying the tiles around Mud66, and copies the save to `QuickSave.sav` so a quick load brings the fence back.
 
+`c13-bar-door.sav` (`tests/saves/`): Drassen (C13) in real time, Hitman beside the bar, whose door is unlocked. The door's tile is found from Cliff's place on the screen; open and closed are told apart by its pixels.
+
+`f12-ice-cream-truck.sav` (`tests/saves/`): F12 in real time, Mud66, Cliff and Hamous on foot beside the ice cream truck. One gets in with two taps, all three with a long press.
+
 `2026-12-13t21-31-37z-start.sav`: day 1, Drassen airport (B13), five mercs, the player's turn in a battle. Nothing moves until the player acts, which keeps the frames comparable. It was saved on the strategic map and loads there; Escape goes to the tactical screen. The tests remove every other save from the test origin first, so it is the only slot on the load screen.
 
 ## Pitfalls found while writing them
 
+- A quick load of a save in the same sector leaves the old game state in place for a moment: wait for something that differs (nobody in the truck).
+- What a saved setting shows (the music slider) differs between a fresh browser and a used one: `frameDiff`'s `ignore` leaves such places out of a frame.
 - On the options screen Escape leaves on key-down, and the main menu then quits on key-up: one Escape quits the game. The tests use the Done button.
 - The load screen fades in after it reports itself; clicks during the fade are lost. `waitScreen` waits until the raw screen calls (fades 13, message boxes 14) have settled.
 - `index.html` runs `controls.js` while the page is still parsing, possibly before the harness makes the frame a touch device; the harness runs it again after boot.

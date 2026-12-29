@@ -1,6 +1,6 @@
 # Long press on the battlefield
 
-- **Status:** implemented in engine patches 0012 and 0013 and `controls.js`; since 2026-12-22 a tool in hand is used at once (patch 0022, below); the tests of 0013 not run yet (the user saves credits), iPad test pending
+- **Status:** implemented in engine patches 0012 and 0013 and `controls.js`; since 2026-12-22 a tool in hand is used at once (patch 0022, below), since 2026-12-29 also doors, containers and vehicles (patch 0027, below); the tests of 0013 not run yet (the user saves credits), iPad test pending
 - **Date:** 2026-12-20
 - **Changes:** the open question of [No arrow pad, no long press to center the map](2026-12-20-no-arrow-pad-no-long-press.md)
 
@@ -47,6 +47,10 @@ Asked for by the user ("whenever something usable is in the hand, a long press d
 Weapons and explosives are left out on purpose: a long press must not fire, stab or throw without the shot's menu; a grenade in hand would otherwise be thrown by any long press on open ground. On a spot that does not fit the tool, the up stays a plain tap. Without enough action points nothing happens.
 
 Tried in desktop Chrome with synthetic touch events on the user's quick save: a long press on the fence beside Mud66, she cut it ([screenshot](../screenshots/long-press-wire-cutters-cut-the-fence.png), not in git); a long press on open ground with the wire cutters stayed a tap (move target). The other tools are not tried. Tests: written for the wire cutters (`suite-engine.js`, session "tablet 1180x706, touch, wire cutters", on a frozen copy of the player's quick save in `tests/saves/`), not run yet: the user wants to save credits (2026-12-22).
+
+## 2026-12-29: doors, containers and vehicles
+
+Engine patch 0027: a long press on a door, container, switch or items uses the hand there, so it opens and closes doors; on a vehicle all selected mercs get in. The order is tool in hand, vehicle, hand, plain tap. See [Left and right click, an Esc button, and the original controls](2026-12-29-right-click-and-original-controls.md).
 
 ## Open
 

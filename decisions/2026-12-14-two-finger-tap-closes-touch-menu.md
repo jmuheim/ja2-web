@@ -1,6 +1,6 @@
 # Two-finger tap closes the touch menu
 
-- **Status:** implemented, iPad test pending
+- **Status:** superseded on 2026-12-29: a two-finger tap switches to the right click, Escape is a button ([decision](2026-12-29-right-click-and-original-controls.md))
 - **Date:** 2026-12-14
 
 ## Problem

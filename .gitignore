@@ -101,3 +101,7 @@ engine/logs/
 
 # Test output: results and reference frames (frames are game art, see tests/README.md)
 tests/out/
+
+# Headless Chrome for the tests: npm packages and the browser (see decisions/)
+tests/node_modules/
+tests/.browsers/

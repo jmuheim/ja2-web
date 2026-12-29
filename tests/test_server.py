@@ -100,6 +100,24 @@ class ServerTest(unittest.TestCase):
         hist = os.listdir(os.path.join(self.dir, 'saves', 'history'))
         self.assertTrue(any(n.endswith('_A.sav') for n in hist), hist)
 
+    def test_saves_of_several_devices(self):
+        def name(device):
+            return self.req('/ja2-saves/', headers={'X-Device': device})[1].get('X-Device-Name')
+        self.assertEqual(name('aaaaaaaa;iPad'), 'iPad')
+        self.assertEqual(name('bbbbbbbb;iPad'), 'iPad2')
+        self.assertEqual(name('cccccccc;iPhone'), 'iPhone')
+        self.assertEqual(name('aaaaaaaa;iPad'), 'iPad')
+        self.assertIsNone(name('../x;iPad'))
+        self.assertFalse([i for i in json.loads(self.req('/ja2-saves/')[2]) if 'devices' in i['name']])
+        # Two devices change the same save: the second upload is refused although it is newer.
+        put = lambda data, mtime, base: self.req('/ja2-saves/B.sav', 'PUT', data, {'X-Mtime': mtime, 'X-Base': base})
+        self.assertEqual(self.req('/ja2-saves/B.sav', 'PUT', b'one', {'X-Mtime': '1000000'})[0], 200)
+        self.assertEqual(put(b'from the iPad', '2000000', '1000000')[0], 200)
+        st, _, body = put(b'from the iPhone', '3000000', '1000000')
+        self.assertEqual((st, json.loads(body)['newer']), (409, 2000000))
+        self.assertEqual(self.req('/ja2-saves/B.sav')[2], b'from the iPad')
+        self.assertEqual(put(b'iPad again', '4000000', '2000000')[0], 200)
+
     def test_saves_reject_bad_names(self):
         self.assertEqual(self.req('/ja2-saves/..%2Fserver.py')[0], 400)
         self.assertEqual(self.req('/ja2-saves/.hidden', 'PUT', b'x')[0], 400)

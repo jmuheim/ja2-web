@@ -1,0 +1,12 @@
+{
+  "name": "ja2-web-tests",
+  "private": true,
+  "description": "Headless Chrome that drives the game for checks and screenshots (browser.mjs, drive.mjs)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "devDependencies": {
+    "puppeteer": "^26.3.0"
+  }
+}
