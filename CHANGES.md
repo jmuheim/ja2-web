@@ -61,7 +61,7 @@ All in [controls.js](play/controls.js), on top of Stracciatella's touch mode, th
 | Tap | selects a merc, anywhere on the figure ([decision](decisions/2026-12-29-finger-finds-the-figure.md)), or shows the target of a move or an action |
 | Second tap on the same tile | does it: walk there, open the door, get into the vehicle, talk, cut the fence with wire cutters in action mode, also right after the first tap ([decision](decisions/2026-12-20-no-touch-menu.md), [action targets](decisions/2026-12-13-double-tap-runs.md)) |
 | Double tap | the mercs run there, in real time and in turn-based combat; crouched and prone mercs keep their stance ([decision](decisions/2026-12-13-double-tap-runs.md)) |
-| Tap on an enemy | the crosshair with a small menu: Do (shoot), Aim, Mode |
+| Tap on an enemy | the crosshair with a small menu: Do (shoot), Aim, Mode; from a roof also on an enemy on the ground, and the other way round, without Level; a grenade also goes to the empty ground or roof that is seen there; "Aim at: Level shown" on the options screen turns this off ([decision](decisions/2026-12-30-shoot-at-the-other-level.md)) |
 | Long press (0.2 s) | on the selected merc: the movement menu, or he bandages himself when he bleeds and holds a first aid kit; on another merc of ours: bandage him with a first aid kit in hand, else his assignment menu; with a tool in hand on a spot that fits it: use it at once (wire cutters on a fence, tool kit or gas can on a vehicle; not weapons); on a door, container, switch or items: use the hand, so it opens and closes doors; on a vehicle: all selected mercs get in ([decision](decisions/2026-12-20-long-press-on-the-battlefield.md)) |
 | Drag | draws the selection rubber band, from where the finger landed, without a flash of the move cursor before it ([decision](decisions/2026-12-13-drag-draws-rubber-band.md)) |
 | Two fingers drag | scrolls the map |
@@ -133,6 +133,7 @@ The first commits after v1.0.4, one for each, in this order (`git log --reverse 
 | 0041 | Fix: the SirTech/TopWare splash is as large as the main menu, no longer larger than the screen ([decision](decisions/2026-12-19-small-engine-fixes.md)) |
 | 0042 | Fix: "Continue" on the main menu wakes up when the first savegame is imported ([decision](decisions/2026-12-13-savegame-export-import.md)) |
 | 0043 | No cursor before the page's rubber band; a mouse and Stracciatella's own controls keep theirs ([decision](decisions/2026-12-13-drag-draws-rubber-band.md)) |
+| 0044 | An enemy on the other level is a target too: from a roof to the ground and up, with the mouse as well; a throw goes to the ground or the roof seen at the pointer; a call for the page's option that turns this off ([decision](decisions/2026-12-30-shoot-at-the-other-level.md)) |
 
 ## Debugging and tests
 

@@ -100,6 +100,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-29 | [Left and right click with a two-finger tap, an Esc button, and the original controls as an option](2026-12-29-right-click-and-original-controls.md) | implemented (patches 0027 and 0031), tests pass, iPad test pending |
 | 2026-12-29 | [Two old input bugs: volume sliders that jump, Escape that swallows the next release](2026-12-29-sliders-and-escape-fixes.md) | implemented (patches 0028 and 0029), tests pass, iPad test pending |
 | 2026-12-29 | [A finger finds our mercs by their figure, not by their tile](2026-12-29-finger-finds-the-figure.md) | implemented (patch 0036), tests pass, iPad test pending |
+| 2026-12-30 | [Shoot and throw from a roof to the ground, and up, without changing the level first](2026-12-30-shoot-at-the-other-level.md) | implemented (patch 0044), tests pass, iPad test pending; can be turned off on the options screen; two older bugs with the timing of taps are noted there, open |
 | 2026-12-29 | [Mercs that say nothing when tapped](2026-12-29-silent-mercs.md) | implemented (patches 0033, 0034, 0036 and 0039), tests pass, iPad test pending |
 | 2026-12-13 | [Scroll the map through simulated arrow keys](2026-12-13-map-scrolling-through-arrow-keys.md) | implemented; arrow pad removed 2026-12-20 |
 | 2026-12-13 | [iOS keyboard button for text fields](2026-12-13-ios-keyboard-button.md) | implemented |

@@ -4,4 +4,7 @@ c13-bar-door.sav
 f12-ice-cream-truck.sav
 c13-wounded.sav
 c13-on-the-roof.sav
+c13-enemy-below.sav
+c13-grenade-on-the-roof.sav
+c13-grenade-beside-the-house.sav
 c13-at-the-counter.sav

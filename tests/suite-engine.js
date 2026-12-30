@@ -385,6 +385,17 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
       scale.querySelector('[data-scale="1"]').click();
       t.ok(+(g.win.localStorage.getItem('ja2_scale') || 1) === 1, 'back to 1×');
     }
+    // Shots and throws at both levels, or only at the one shown: told to the engine at once, remembered.
+    const aim = (k) => scale.querySelector('[data-aim=' + k + ']'), key = () => g.win.localStorage.getItem('ja2_aim');
+    const told = [], M = g.win.Module, tell = M._ja2_aim_any_level;
+    M._ja2_aim_any_level = (on) => { told.push(on); tell(on); };
+    try {
+      t.ok(shown(aim('both')) && aim('both').classList.contains('on') && key() === null, 'both levels at first');
+      aim('shown').click();
+      t.eq([told, key(), aim('shown').classList.contains('on'), aim('both').classList.contains('on')], [[0], 'shown', true, false], 'only the level shown');
+      aim('both').click();
+      t.eq([told, key(), aim('both').classList.contains('on')], [[0, 1], null, true], 'and back');
+    } finally { M._ja2_aim_any_level = tell; }
     // The releases, as in releases.json. The question before an update: test_update.mjs.
     const releases = await (await g.win.fetch('releases.json')).json(), news = scale.querySelector('[data-act=new]');
     t.eq(news.textContent, 'What\u2019s new', 'a button for the releases');
@@ -1778,10 +1789,17 @@ session('tablet 1180x706, touch, doors, vehicle, right click', { w: 1180, h: 706
 });
 
 // Situations built with the game's own test keys from the save beside the bar (tests/make-saves.mjs), all in
-// Drassen (C13) in real time with Cliff selected: Hitman bleeding beside him, Cliff's first aid kit in his hand;
-// Cliff on the roof of the bar; Cliff in front of Herve at the counter.
+// Drassen (C13) with Cliff selected, in real time: Hitman bleeding beside him, Cliff's first aid kit in his hand;
+// Cliff on a flat roof; Cliff in front of Herve at the counter; Hitman, not Cliff, on that roof with a hand grenade in
+// his hand, and with it beside a house, one of whose rooms nobody has looked into, so its roof is still there. And in
+// a battle, our turn: an enemy on the street below the roof with Cliff.
 const WOUNDED_SAVE = { file: 'c13-wounded.sav', sector: 'C13', screen: SCREEN.GAME };
 const ROOF_SAVE = { file: 'c13-on-the-roof.sav', sector: 'C13', screen: SCREEN.GAME };
+const BELOW_SAVE = { file: 'c13-enemy-below.sav', sector: 'C13', screen: SCREEN.GAME };
+const ENEMY_BELOW = [140, 101];                            // the middle of his figure, from Cliff's reported place
+const GRENADE_SAVE = { file: 'c13-grenade-on-the-roof.sav', sector: 'C13', screen: SCREEN.GAME, who: 'Hitman' };
+const HOUSE_SAVE = { file: 'c13-grenade-beside-the-house.sav', sector: 'C13', screen: SCREEN.GAME, who: 'Hitman' };
+const HOUSE = { ROOF: [-210, -179], ROOM: [-317, -107] };   // the small room's roof, the large room's floor, from his place
 const COUNTER_SAVE = { file: 'c13-at-the-counter.sav', sector: 'C13', screen: SCREEN.GAME };
 // ShopKeeper_Interface.cc: its panel stands in the framebuffer's corner. The dealer's first item, "Transaction", "Done".
 const SHOP = { SCREEN: 19, ITEM: [198, 46], DEAL: [200, 243], DONE: [345, 243] };
@@ -1801,9 +1819,9 @@ session('tablet 1180x706, touch, wounded, roof, talk and shop', { w: 1180, h: 70
   const files = {};
   async function quickLoad(t, g, save) {
     g.FS.writeFile(SAVES + '/QuickSave.sav', files[save.file]);
-    const before = state(g);
+    const before = state(g), who = save.who || 'Cliff';
     t.eq(g.win.Module._ja2_quick_load(), 1, 'quick load of ' + save.file);
-    await waitFor(() => state(g) !== before && state(g) && state(g).screen === SCREEN.GAME && state(g).sector === save.sector && merc(g, 'Cliff') && merc(g, 'Cliff').sel, 60000, save.file);
+    await waitFor(() => state(g) !== before && state(g) && state(g).screen === SCREEN.GAME && state(g).sector === save.sector && merc(g, who) && merc(g, who).sel, 60000, save.file);
     await sleep(2500);
   }
   // Somebody of the sector in the middle of the view; the middle of their tile in framebuffer px.
@@ -1811,14 +1829,21 @@ session('tablet 1180x706, touch, wounded, roof, talk and shop', { w: 1180, h: 70
     g.win.Module._ja2_world_report();
     const w = JSON.parse(g.win.__ja2World);
     g.win.Module._ja2_look_at(w.people.find((p) => p.name === name).id, 0);
-    await sleep(1500);
+    await sleep(1000);
+    // On a busy computer the view slides longer than any fixed time: until everybody's place has stayed the same.
+    let last = '', since = 0;
+    await waitFor(() => {
+      const s = state(g), m = merc(g, name), now = JSON.stringify([s.look, s.mercs.map((m) => m.pos)]);
+      if (now !== last || m && !m.pos) { last = now; since = Date.now(); }
+      return Date.now() - since > 500;
+    }, 10000, 'the view to rest');
     return state(g).look;
   }
 
   test('boots and loads the save with the wounded merc', async (t) => {
     const g = t.game;
     await g.waitScreen(SCREEN.MAINMENU, 60000);
-    for (const s of [WOUNDED_SAVE, ROOF_SAVE, COUNTER_SAVE]) files[s.file] = g.FS.readFile(SAVES + '/' + s.file);
+    for (const s of [WOUNDED_SAVE, ROOF_SAVE, BELOW_SAVE, GRENADE_SAVE, HOUSE_SAVE, COUNTER_SAVE]) files[s.file] = g.FS.readFile(SAVES + '/' + s.file);
     await loadTestSave(t, g, 'tap', WOUNDED_SAVE);
     const st = gameState(t, g);
     if (!st) return;
@@ -1924,6 +1949,132 @@ session('tablet 1180x706, touch, wounded, roof, talk and shop', { w: 1180, h: 70
     const now = merc(g, 'Cliff').pos;
     t.eq([now.x - c.x, now.y - c.y], [60, 30], 'a double tap on the roof: he walks to that tile');
   }, { timeout: 90000 });
+
+  // The engine looked for a target only on the level shown: from a roof the player had to press Level first.
+  test('on the roof: a tap on an enemy on the street aims at him and Do shoots, without Level', async (t) => {
+    const g = t.game, AIMING = 7;                           // CONFIRM_ACTION_MODE
+    await quickLoad(t, g, BELOW_SAVE);
+    t.eq([state(g).battle, state(g).ourTurn], [true, true], 'a battle, our turn');
+    const level = async () => { await g.press('Tab', 'Tab', 9); await sleep(900); };
+    await lookAt(g, 'Cliff');
+    const y0 = merc(g, 'Cliff').pos.y;
+    await level();
+    if (merc(g, 'Cliff').pos.y < y0) await level();         // the roofs are shown now
+    const c = merc(g, 'Cliff').pos, ap = merc(g, 'Cliff').ap, him = [c.x + ENEMY_BELOW[0], c.y + ENEMY_BELOW[1]];
+    await press(g, him[0] - 80, him[1], 80, 1000);
+    t.eq([state(g).touchTarget, state(g).touchMenu], ['move', null], 'beside him: no shot');
+    // The move target goes first: with one shown, the engine takes a few frames to change to aiming, and on a busy
+    // computer the page's tap can be over before that, on whichever level the enemy is.
+    await g.press('Escape', 'Escape', 27);
+    await sleep(800);
+    t.eq(state(g).touchTarget, null, 'Esc: no target');
+    g.win.aimSetting.set(false);                            // the page's option (page/options.js)
+    await press(g, ...him, 80, 1000);
+    t.eq([state(g).touchTarget === 'shoot', state(g).uiMode === AIMING], [false, false], 'with "Level shown" on the options screen: no shot, as in the original');
+    await g.press('Escape', 'Escape', 27);
+    await sleep(800);
+    g.win.aimSetting.set(true);
+    await press(g, ...him, 80, 1200);
+    t.eq([state(g).touchTarget, state(g).uiMode], ['shoot', AIMING], 'on him: the shot menu');
+    t.eq(merc(g, 'Cliff').pos, c, 'the view has not moved');
+    const m = state(g).touchMenu;
+    if (!t.ok(m, 'its buttons are there')) return;
+    await press(g, m.x + m.w / 2, m.y + m.h - 24, 80, 4000);
+    t.ok(merc(g, 'Cliff').ap < ap, 'Do: he shoots (' + ap + ' to ' + merc(g, 'Cliff').ap + ' action points)');
+    t.eq(merc(g, 'Cliff').pos, c, 'and the roofs are still shown');
+  }, { timeout: 90000 });
+
+  // A throw goes to what is seen under the finger. With the roofs shown the picture lies 50 px lower, and a roof is
+  // drawn 50 px above its tile: the pointer's own tile is another one than the ground or the roof seen there.
+  const engineDiag = (g) => { g.win.Module._ja2_diag(); return JSON.parse(g.win.__ja2Diag); };
+  const hitman = (g) => merc(g, 'Hitman').pos;
+  async function showRoofs(g, on) {
+    await lookAt(g, 'Hitman');
+    const level = async () => { await g.press('Tab', 'Tab', 9); await sleep(900); };
+    const y0 = hitman(g).y;
+    await level();
+    if ((hitman(g).y > y0) !== on) await level();
+  }
+  // The tile the engine names at a place, from Hitman's, on the level shown.
+  async function tileAt(g, dx, dy) {
+    const c = hitman(g);
+    await press(g, c.x + dx, c.y + dy, 80, 900);
+    const tile = engineDiag(g).cursor;
+    await g.press('Escape', 'Escape', 27);
+    await sleep(500);
+    return tile;
+  }
+  // Hitman aims his grenade there: a two-finger tap and a tap (the right click) for the action mode, then a tap.
+  // true when the game takes the place as the target.
+  async function aimAt(g, dx, dy) {
+    const c = hitman(g), x = c.x + dx, y = c.y + dy;
+    const at = (id, x, y) => { const p = g.toClient(x, y); return { id, x: p.x, y: p.y }; };
+    const a = at(72, x - 40, y), b = at(73, x + 40, y);
+    // Right after a quick load the engine now and then misses a right click: then once more, as a player would.
+    for (let i = 0; i < 3 && state(g).uiMode !== 3; i++) {  // ACTION_MODE
+      g.touch('touchstart', [a]); await sleep(20); g.touch('touchstart', [a, b], [b]); await sleep(80);
+      g.touch('touchend', [a, b], [b]); g.touch('touchend', [a], [a]); await sleep(150);
+      await press(g, x, y, 80, 900);
+    }
+    await press(g, x, y, 80, 1000);
+    return state(g).touchTarget === 'action' && state(g).uiMode === 7;   // CONFIRM_ACTION_MODE
+  }
+  // And throws it with one more tap: the pointer's own tile, and where the throw goes.
+  async function throwAt(t, g, dx, dy) {
+    t.ok(await aimAt(g, dx, dy), 'the first tap: the target');
+    const c = hitman(g), cursor = engineDiag(g).cursor;
+    await press(g, c.x + dx, c.y + dy, 80, 1800);
+    const s = engineDiag(g).sel;
+    return { cursor, tile: s.target, level: s.targetLevel };
+  }
+
+  test('on the roof: a grenade goes to the ground seen under the finger, on the roof to the roof, without Level', async (t) => {
+    const g = t.game;
+    await quickLoad(t, g, GRENADE_SAVE);
+    await showRoofs(g, false);
+    const street = await tileAt(g, 260, 20);                // the tile of that place on the street
+    await showRoofs(g, true);
+    const down = await throwAt(t, g, 260, 20);
+    t.eq([down.tile, down.level], [street, 0], 'onto the street: the tile seen there, on the ground');
+    t.ok(down.cursor !== street, 'which is not the pointer\'s own');
+
+    await quickLoad(t, g, GRENADE_SAVE);
+    await showRoofs(g, true);
+    const up = await throwAt(t, g, -120, -20);
+    t.eq([up.tile, up.level], [up.cursor, 1], 'onto the roof: the roof');
+
+    await quickLoad(t, g, GRENADE_SAVE);
+    await showRoofs(g, true);
+    g.win.aimSetting.set(false);
+    try {
+      const off = await throwAt(t, g, 260, 20);
+      t.eq([off.tile, off.level], [off.cursor, 1], 'with "Level shown" on the options screen: the pointer\'s own tile, up there, as in the original');
+    } finally { g.win.aimSetting.set(true); }
+  }, { timeout: 90000 });
+
+  test('on the ground: a grenade goes onto a roof that is seen, into a room whose roof is gone', async (t) => {
+    const g = t.game;
+    await quickLoad(t, g, HOUSE_SAVE);
+    await showRoofs(g, true);
+    const roof = await tileAt(g, ...HOUSE.ROOF);            // the tile of that place on the roof
+    await showRoofs(g, false);
+    const up = await throwAt(t, g, ...HOUSE.ROOF);
+    t.eq([up.tile, up.level], [roof, 1], 'onto the roof: the tile seen there, on the roof');
+    t.ok(up.cursor !== roof, 'which is not the pointer\'s own');
+
+    await quickLoad(t, g, HOUSE_SAVE);
+    await showRoofs(g, false);
+    const room = await throwAt(t, g, ...HOUSE.ROOM);
+    t.eq([room.tile, room.level], [room.cursor, 0], 'into the room that is seen: its floor');
+
+    await quickLoad(t, g, HOUSE_SAVE);
+    await showRoofs(g, false);
+    g.win.aimSetting.set(false);
+    try {
+      const off = await throwAt(t, g, ...HOUSE.ROOF);
+      t.eq([off.tile, off.level], [off.cursor, 0], 'with "Level shown": the pointer\'s own tile on the ground, as in the original');
+    } finally { g.win.aimSetting.set(true); }
+  }, { timeout: 120000 });
 
   test('at the counter: a double tap talks to Herve, Buy opens his shop, Done leaves it', async (t) => {
     const g = t.game;

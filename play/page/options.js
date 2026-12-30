@@ -53,6 +53,30 @@ var fullScreen = (function(){
   };
 })();
 
+// --- Aim at both levels (options screen, on at first) -----------------------------------------------------
+// From a roof, shots and throws reach the ground without Level, and from the ground a roof (ja2_aim_any_level,
+// Soldier_Find.cc). Off: only the level shown, as in the original. decisions/2026-12-30-shoot-at-the-other-level.md.
+var aimSetting = (function(){
+  var KEY = 'ja2_aim', both = true, told = true;       // the engine starts with it on
+  try { both = localStorage.getItem(KEY) !== 'shown'; } catch(e){}
+  function supported(){ return !!(window.Module && typeof Module._ja2_aim_any_level === 'function'); }
+  function tell(){
+    if (told === both || !window.__ja2Booted || !supported()) return;
+    Module._ja2_aim_any_level(both ? 1 : 0);
+    told = both;
+  }
+  window.addEventListener('ja2state', tell);
+  return {
+    supported: supported,
+    both: function(){ return both; },
+    set: function(v){
+      both = !!v;
+      try { if (both) localStorage.removeItem(KEY); else localStorage.setItem(KEY, 'shown'); } catch(e){}
+      tell();
+    }
+  };
+})();
+
 // --- Scale setting (options screen) -----------------------------------------------------------------
 // Picks the ?scale factor for the next start: the engine takes its resolution from ja2.json at boot
 // only, so a change shows after a restart. Offers the factors this display can use (windowRes() never
@@ -61,7 +85,7 @@ var fullScreen = (function(){
 var scaleSetting = (function(){
   var OPTIONS = 18;                                    // ScreenIDs.h OPTIONS_SCREEN
   var FACTORS = [1, 1.25, 1.5, 1.75, 2];
-  var box = null, row = null, touchRow = null, note = null, noteTimer = 0;
+  var box = null, row = null, touchRow = null, aimRow = null, choices = null, note = null, noteTimer = 0;
 
   function stored(){ var s; try { s = +localStorage.getItem('ja2_scale'); } catch(e){} return s > 1 ? s : 1; }
   function render(){
@@ -83,6 +107,14 @@ var scaleSetting = (function(){
     touchRow.innerHTML = '<span>Touch</span>' +
       '<button type="button" data-touch="gestures"' + (orig ? '' : ' class="on"') + '>Gestures</button>' +
       '<button type="button" data-touch="original"' + (orig ? ' class="on"' : '') + '>Original</button>';
+  }
+  function renderAim(){
+    aimRow.hidden = !aimSetting.supported();
+    choices.hidden = aimRow.hidden && touchRow.hidden;
+    var both = aimSetting.both();
+    aimRow.innerHTML = '<span>Aim at</span>' +
+      '<button type="button" data-aim="both"' + (both ? ' class="on"' : '') + '>Both levels</button>' +
+      '<button type="button" data-aim="shown"' + (both ? '' : ' class="on"') + '>Level shown</button>';
   }
   function renderFull(){
     var b = box.querySelector('[data-act="full"]');
@@ -118,6 +150,13 @@ var scaleSetting = (function(){
       ? 'Stracciatella\u2019s own touch controls: a tap opens its menu (Do, Run, Item, Aim, Mode, X), a drag moves the pointer.'
       : 'Tap to choose, tap again to do it, hold to use what is there. Two fingers: the next tap is a right click.');
   }
+  function chooseAim(both){
+    aimSetting.set(both);
+    renderAim();
+    say(both
+      ? 'From a roof you shoot and throw down to the ground, and from the ground up to a roof, without Level.'
+      : 'Shots and throws stay on the level you look at, as in the original. Level (Tab) changes it.');
+  }
   function build(){
     box = document.createElement('div');
     box.id = 'ja2-scale'; box.hidden = true;
@@ -131,10 +170,16 @@ var scaleSetting = (function(){
     line.insertAdjacentHTML('beforeend', '<span class="sep"></span><button type="button" data-act="full" hidden>Full screen</button><button type="button" data-act="data">Game data</button>' +
       '<button type="button" data-act="new"></button><button type="button" data-act="log">Log</button>');
     box.appendChild(line);
+    choices = document.createElement('div');           // the two below side by side; on a phone a box of their own
+    choices.className = 'choices';
     // Which touch controls (controls.js): the gestures, or Stracciatella's own with its menu. At once.
     touchRow = document.createElement('div');
     touchRow.className = 'row';
-    box.appendChild(touchRow); box.appendChild(note);
+    choices.appendChild(touchRow);
+    aimRow = document.createElement('div');            // shots and throws at the other level (aimSetting). At once.
+    aimRow.className = 'row';
+    choices.appendChild(aimRow);
+    box.appendChild(choices); box.appendChild(note);
     document.body.appendChild(box);
     // SDL listens for mouseup on the whole document: a click here is not one for the game.
     box.addEventListener('mouseup', function(e){ e.stopPropagation(); });
@@ -151,6 +196,7 @@ var scaleSetting = (function(){
         if (fullScreen.on()) say('Hides the bar with the clock. Tap here again to leave it. The game fits the screen exactly after a restart.');
       }
       else if (b.dataset.touch) chooseTouch(b.dataset.touch === 'original');
+      else if (b.dataset.aim) chooseAim(b.dataset.aim === 'both');
       else choose(+b.dataset.scale);
     });
   }
@@ -158,7 +204,7 @@ var scaleSetting = (function(){
     update: function(){
       if (!box) build();
       var show = !!window.__ja2Booted && window.__ja2Screen === OPTIONS;
-      if (show && box.hidden){ render(); renderTouch(); note.hidden = true; }
+      if (show && box.hidden){ render(); renderTouch(); renderAim(); note.hidden = true; }
       if (show){ renderFull(); renderNew(); }
       box.hidden = !show;
     }

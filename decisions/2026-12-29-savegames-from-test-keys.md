@@ -17,6 +17,9 @@ The user asked for a collection of savegames with predictable situations for the
 | `c13-wounded.sav` | Hitman bleeding on the street beside Cliff, whose first aid kit is in his hand |
 | `c13-on-the-roof.sav` | Cliff on a flat roof |
 | `c13-at-the-counter.sav` | Cliff in front of Herve in the bar, for the conversation and the shop |
+| `c13-enemy-below.sav` | a battle, our turn: Cliff on a flat roof, an enemy on the street below (Alt+B puts one there; since 2026-12-30) |
+| `c13-grenade-on-the-roof.sav` | Hitman on that roof, his hand grenade in the hand, in real time (since 2026-12-30) |
+| `c13-grenade-beside-the-house.sav` | Hitman with it on the ground beside a house; its large room has been looked into, so that roof is not drawn, its small room has not (since 2026-12-30) |
 
 The game cannot be saved during a conversation or in a shop, so the third one stops right before.
 

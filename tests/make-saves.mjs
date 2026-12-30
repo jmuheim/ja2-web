@@ -11,7 +11,7 @@ import { REPO } from './browser.mjs';
 
 const DIR = join(REPO, 'tests/saves');
 const WORD = 'iguana';
-const KIT = [1052, 712], HAND = [805, 790];     // Cliff's pocket with the first aid kit, his hand (1194×834)
+const KIT = [1052, 712], HAND = [805, 790], HAND2 = [805, 818];   // Cliff's pocket with the first aid kit, a merc's hands (1194×834)
 
 const diag = (g) => g.eval(() => { Module._ja2_diag(); return JSON.parse(window.__ja2Diag); });
 const merc = async (g, name) => (await g.state()).mercs.find((m) => m.name === name);
@@ -91,6 +91,37 @@ const MAKE = {
     const p = await lookAt(g, 'Herve');
     await g.key('Tab'); await sleep(600);
     await point(g, p.x - 332, p.y - 377); await chord(g, 'Alt', 't'); await sleep(700);
+  },
+  // Cliff at the edge of that roof and an enemy on the street below, whom he sees: a battle, our turn. The tests know
+  // the enemy's place from Cliff's (ENEMY_BELOW in suite-engine.js).
+  'c13-enemy-below': async (g) => {
+    const p = await lookAt(g, 'Herve'), x = p.x - 89, y = p.y - 224;     // the street, with the roofs shown
+    await g.key('Tab'); await sleep(600);
+    await point(g, p.x - 234, p.y - 364); await chord(g, 'Alt', 't'); await sleep(700);
+    await point(g, x, y); await g.key('l'); await sleep(200);            // look down there
+    await g.page.mouse.down(); await sleep(80); await g.page.mouse.up(); await sleep(2000);
+    await g.key('Tab'); await sleep(600);
+    await point(g, x, y - 50); await chord(g, 'Alt', 'b');               // 50 px: the roofs are gone
+    await g.wait(() => window.__ja2GameState.battle && window.__ja2GameState.ourTurn, 15000, 'Cliff to see the enemy');
+    await sleep(3000);
+  },
+  // Hitman on that roof, his hand grenade in the hand; real time. The street is on his right.
+  'c13-grenade-on-the-roof': async (g) => {
+    await select(g, 'Hitman');
+    const p = await lookAt(g, 'Herve');
+    await g.key('Tab'); await sleep(600);
+    await point(g, p.x - 234, p.y - 364); await chord(g, 'Alt', 't'); await sleep(700);
+    for (const at of [HAND2, HAND, HAND2]) await g.clickFb(...at);       // the grenade into the hand, the gun away
+    await sleep(500);
+  },
+  // Hitman beside the house up the street, his hand grenade in the hand; real time, the roofs not shown. Its large room
+  // has been looked into, so the game leaves that roof away; the small one at the right has kept its roof.
+  'c13-grenade-beside-the-house': async (g) => {
+    await select(g, 'Hitman');
+    await g.eval((tile) => Module._ja2_look_at_tile(tile, 0, 0), 88 * 160 + 80); await sleep(1500);
+    await point(g, 790, 420); await chord(g, 'Alt', 't'); await sleep(700);
+    for (const at of [HAND2, HAND, HAND2]) await g.clickFb(...at);
+    await sleep(500);
   },
 };
 
