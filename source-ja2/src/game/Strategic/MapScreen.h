@@ -114,6 +114,7 @@ void     MapScreenShutdown(void);
 
 void LockMapScreenInterface(bool lock);
 void MakeDialogueEventEnterMapScreen();
+void OpenMapToTravel(SOLDIERTYPE const&);
 
 void SetMapCursorItem();
 

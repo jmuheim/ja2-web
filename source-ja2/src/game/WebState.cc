@@ -34,7 +34,15 @@
 //   look      while ja2_look_at shows somebody: profile id, name, whether one of the player's mercs
 //             sees him (else the engine does not draw him) and where he stands, in framebuffer px; while
 //             ja2_look_at_tile shows a place: grid, roof and where it is; else null
+//   exits     while ja2_mark_exits is on, on the tactical screen with somebody selected and no menu open:
+//             the ways out of the sector (WebExits.cc), each with its id for ja2_exit, dir (north, east,
+//             south, west: an edge of the map; up, down, through: a ladder, a mine, a cave), the sector and
+//             level it leads to, where it is in framebuffer px, also off the view, and whether it is on it
+//             (on); an edge is there along the middle of the view. Vehicles are among them, each with one or
+//             more entries one after the other: dir in, the selected mercs may get into it; out, everybody in
+//             it gets out; drive, the map opens to choose where it goes; else null
 #include "WebState.h"
+#include "WebExits.h"
 
 #include "ContentManager.h"
 #include "Game_Clock.h"
@@ -102,6 +110,18 @@
 
 extern ScreenID guiCurrentScreen;
 
+// The middle of a tile, or of a soldier's place, in framebuffer px; false when it is off the view.
+bool WebOnView(FLOAT const cellX, FLOAT const cellY, bool const roof, INT32& x, INT32& y)
+{
+	FLOAT sx, sy;
+	FloatFromCellToScreenCoordinates(cellX - gsRenderCenterX, cellY - gsRenderCenterY, &sx, &sy);
+	x = g_ui.m_tacticalMapCenterX + (INT32)sx;
+	// gsRenderHeight: with the roofs shown (Tab) the engine draws everything one storey lower.
+	y = g_ui.m_tacticalMapCenterY + (INT32)sy - (roof ? ROOF_LEVEL_HEIGHT : 0) + gsRenderHeight
+		- gpWorldLevelData[GETWORLDINDEXFROMWORLDCOORDS(cellY, cellX)].sHeight;
+	return x >= gsVIEWPORT_START_X && x < gsVIEWPORT_END_X && y >= gsVIEWPORT_WINDOW_START_Y && y < gsVIEWPORT_WINDOW_END_Y;
+}
+
 namespace {
 
 // Quick save and load, as the Alt+S and Alt+L keys allow them on the tactical screen and the
@@ -130,6 +150,7 @@ int gPanelWant = -1;          // ja2_panel: -1 nothing, 0 the team panel, 1 the 
 int gLookProfile = -1;        // ja2_look_at: whom the page points out (profile id), -1 for nobody
 int gLookGrid = -1;           // ja2_look_at_tile: the place the page points out instead, -1 for none
 bool gLookRoof = false;       // ... on the roof there
+bool gLookMark = true;        // ... and the state has it as look
 SGPSector gLookSector;        // ... and the sector it is in
 double gLookUntil = 0;        // until when (emscripten_get_now)
 int gLookSteps = 0;           // how many steps the view still takes towards it
@@ -273,18 +294,6 @@ void startLook(int const up)
 	gLookUp = std::clamp(up, 0, 400);
 }
 
-// The middle of a tile, or of a soldier's place, in framebuffer px; false when it is off the view.
-bool onView(FLOAT const cellX, FLOAT const cellY, bool const roof, INT32& x, INT32& y)
-{
-	FLOAT sx, sy;
-	FloatFromCellToScreenCoordinates(cellX - gsRenderCenterX, cellY - gsRenderCenterY, &sx, &sy);
-	x = g_ui.m_tacticalMapCenterX + (INT32)sx;
-	// gsRenderHeight: with the roofs shown (Tab) the engine draws everything one storey lower.
-	y = g_ui.m_tacticalMapCenterY + (INT32)sy - (roof ? ROOF_LEVEL_HEIGHT : 0) + gsRenderHeight
-		- gpWorldLevelData[GETWORLDINDEXFROMWORLDCOORDS(cellY, cellX)].sHeight;
-	return x >= gsVIEWPORT_START_X && x < gsVIEWPORT_END_X && y >= gsVIEWPORT_WINDOW_START_Y && y < gsVIEWPORT_WINDOW_END_Y;
-}
-
 void str(std::string& out, const char* s)
 {
 	out += '"';
@@ -391,7 +400,7 @@ std::string buildState()
 			// it out before the animation's offsets.
 			j += ",\"pos\":";
 			INT32 x, y;
-			if (guiCurrentScreen == GAME_SCREEN && s->sGridNo != NOWHERE && onView(s->dXPos, s->dYPos, s->bLevel, x, y))
+			if (guiCurrentScreen == GAME_SCREEN && s->sGridNo != NOWHERE && WebOnView(s->dXPos, s->dYPos, s->bLevel, x, y))
 			{
 				j += "{\"x\":"; num(j, x);
 				j += ",\"y\":"; num(j, y);
@@ -420,7 +429,7 @@ std::string buildState()
 	FLOAT px, py;
 	bool roof;
 	INT32 lx, ly;
-	if (lookPlace(px, py, roof) && onView(px, py, roof, lx, ly))
+	if ((gLookProfile >= 0 || gLookMark) && lookPlace(px, py, roof) && WebOnView(px, py, roof, lx, ly))
 	{
 		if (SOLDIERTYPE const* const look = gLookProfile >= 0 ? inSector(gLookProfile) : nullptr)
 		{
@@ -468,7 +477,7 @@ std::string buildState()
 			INT16 cx, cy;
 			ConvertGridNoToCenterCellXY(t.first / 2, &cx, &cy);
 			INT32 x, y;
-			if (!onView(cx, cy, t.first % 2, x, y)) continue;
+			if (!WebOnView(cx, cy, t.first % 2, x, y)) continue;
 			OBJECTTYPE const& o = t.second.wi->o;
 			if (!first_mark) j += ',';
 			first_mark = false;
@@ -485,6 +494,7 @@ std::string buildState()
 		j += "],\"itemsLeft\":"; num(j, left);
 	}
 	else j += "null,\"itemsLeft\":null";
+	AppendWebExits(j);
 	j += '}';
 	return j;
 }
@@ -993,13 +1003,20 @@ extern "C" EMSCRIPTEN_KEEPALIVE int ja2_look_at_tile(int const grid, int const r
 	if (guiCurrentScreen != GAME_SCREEN || !gfWorldLoaded || grid < 0 || grid >= WORLD_MAX) return 0;
 	gLookGrid = grid;
 	gLookRoof = roof != 0;
+	gLookMark = true;
 	gLookSector = gWorldSector;
 	startLook(up);
 	return 1;
 }
 
+void WebLookAtTile(INT32 const grid, bool const mark)
+{
+	if (ja2_look_at_tile(grid, 0, 0)) gLookMark = mark;
+}
+
 void ReportWebGameState()
 {
+	RunWebExit();
 	if (gLookProfile >= 0 || gLookGrid >= 0) runLook();
 	if (gPanelWant >= 0) runPanel();
 	if (gPending != Pending::None) runPending();

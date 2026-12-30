@@ -2488,6 +2488,64 @@ static void HandleItemMenuKeys(InputAtom* const pInputEvent, UIEventKind* const 
 	}
 }
 
+// Why nobody can leave the sector where the player wants to, after OKForSectorExit said no
+void SayWhyNoExit(SOLDIERTYPE const& sel)
+{
+	if( gfInvalidTraversal )
+	{
+		ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[ CANNOT_LEAVE_SECTOR_FROM_SIDE_STR ] );
+		gfInvalidTraversal = FALSE;
+	}
+	else if( gfRobotWithoutControllerAttemptingTraversal )
+	{
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, gzLateLocalizedString[STR_LATE_01]);
+		gfRobotWithoutControllerAttemptingTraversal = FALSE;
+	}
+	else if( gfLoneEPCAttemptingTraversal )
+	{
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(pExitingSectorHelpText[EXIT_GUI_ESCORTED_CHARACTERS_CANT_LEAVE_SECTOR_ALONE_STR], sel.name));
+		gfLoneEPCAttemptingTraversal = FALSE;
+	}
+	else if( gubLoneMercAttemptingToAbandonEPCs )
+	{
+		ST::string str;
+		if( gubLoneMercAttemptingToAbandonEPCs == 1 )
+		{
+			//Use the singular version of the string
+			if (gMercProfiles[sel.ubProfile ].bSex == MALE)
+			{
+				//male singular
+				str = st_format_printf(pExitingSectorHelpText[EXIT_GUI_MERC_CANT_ISOLATE_EPC_HELPTEXT_MALE_SINGULAR], sel.name, gPotentiallyAbandonedEPC->name);
+			}
+			else
+			{
+				//female singular
+				str = st_format_printf(pExitingSectorHelpText[EXIT_GUI_MERC_CANT_ISOLATE_EPC_HELPTEXT_FEMALE_SINGULAR], sel.name, gPotentiallyAbandonedEPC->name);
+			}
+		}
+		else
+		{
+			//Use the plural version of the string
+			if (gMercProfiles[sel.ubProfile].bSex == MALE)
+			{
+				//male plural
+				str = st_format_printf(pExitingSectorHelpText[EXIT_GUI_MERC_CANT_ISOLATE_EPC_HELPTEXT_MALE_PLURAL], sel.name);
+			}
+			else
+			{
+				//female plural
+				str = st_format_printf(pExitingSectorHelpText[EXIT_GUI_MERC_CANT_ISOLATE_EPC_HELPTEXT_FEMALE_PLURAL], sel.name);
+			}
+		}
+		ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, str );
+		gubLoneMercAttemptingToAbandonEPCs = FALSE;
+	}
+	else
+	{
+		ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(TacticalStr[MERC_IS_TOO_FAR_AWAY_STR], sel.name));
+	}
+}
+
 BOOLEAN HandleCheckForExitArrowsInput( BOOLEAN fAdjustConfirm )
 {
 	// If not in move mode, return!
@@ -2510,59 +2568,7 @@ BOOLEAN HandleCheckForExitArrowsInput( BOOLEAN fAdjustConfirm )
 		guiCurrentUICursor == NOEXIT_GRID_UICURSOR )
 	{
 		// Yeah, but add a message....
-		if( gfInvalidTraversal )
-		{
-			ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[ CANNOT_LEAVE_SECTOR_FROM_SIDE_STR ] );
-			gfInvalidTraversal = FALSE;
-		}
-		else if( gfRobotWithoutControllerAttemptingTraversal )
-		{
-			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, gzLateLocalizedString[STR_LATE_01]);
-			gfRobotWithoutControllerAttemptingTraversal = FALSE;
-		}
-		else if( gfLoneEPCAttemptingTraversal )
-		{
-			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(pExitingSectorHelpText[EXIT_GUI_ESCORTED_CHARACTERS_CANT_LEAVE_SECTOR_ALONE_STR], sel->name));
-			gfLoneEPCAttemptingTraversal = FALSE;
-		}
-		else if( gubLoneMercAttemptingToAbandonEPCs )
-		{
-			ST::string str;
-			if( gubLoneMercAttemptingToAbandonEPCs == 1 )
-			{
-				//Use the singular version of the string
-				if (gMercProfiles[sel->ubProfile ].bSex == MALE)
-				{
-					//male singular
-					str = st_format_printf(pExitingSectorHelpText[EXIT_GUI_MERC_CANT_ISOLATE_EPC_HELPTEXT_MALE_SINGULAR], sel->name, gPotentiallyAbandonedEPC->name);
-				}
-				else
-				{
-					//female singular
-					str = st_format_printf(pExitingSectorHelpText[EXIT_GUI_MERC_CANT_ISOLATE_EPC_HELPTEXT_FEMALE_SINGULAR], sel->name, gPotentiallyAbandonedEPC->name);
-				}
-			}
-			else
-			{
-				//Use the plural version of the string
-				if (gMercProfiles[sel->ubProfile].bSex == MALE)
-				{
-					//male plural
-					str = st_format_printf(pExitingSectorHelpText[EXIT_GUI_MERC_CANT_ISOLATE_EPC_HELPTEXT_MALE_PLURAL], sel->name);
-				}
-				else
-				{
-					//female plural
-					str = st_format_printf(pExitingSectorHelpText[EXIT_GUI_MERC_CANT_ISOLATE_EPC_HELPTEXT_FEMALE_PLURAL], sel->name);
-				}
-			}
-			ScreenMsg( FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, str );
-			gubLoneMercAttemptingToAbandonEPCs = FALSE;
-		}
-		else
-		{
-			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, st_format_printf(TacticalStr[MERC_IS_TOO_FAR_AWAY_STR], sel->name));
-		}
+		SayWhyNoExit(*sel);
 
 		return( TRUE );
 	}
@@ -3051,11 +3057,20 @@ void SendWaitingBoarders()
 
 bool EnterVehicleAtPointer()
 {
-	SOLDIERTYPE*       const sel = GetSelectedMan();
 	SOLDIERTYPE const* const tgt = gUIFullTarget;
-	if (!sel || !tgt || gpItemPointer)                                   return false;
+	if (!GetSelectedMan() || !tgt || gpItemPointer)                      return false;
 	if (!OK_ENTERABLE_VEHICLE(tgt) || tgt->bVisible == -1)               return false;
 	if (!OKUseVehicle(tgt->ubProfile))                                   return false;
+	return SendSelectedIntoVehicle(*tgt) >= 0;
+}
+
+
+// The selected merc and the multi-selection get into a vehicle, as many as it has seats for. Returns how many set
+// out or sit in it now, -1 when nobody selected is on foot.
+int SendSelectedIntoVehicle(SOLDIERTYPE const& vehicle)
+{
+	SOLDIERTYPE* const sel = GetSelectedMan();
+	if (!sel) return -1;
 
 	auto const on_foot = [](SOLDIERTYPE const& s)
 	{
@@ -3063,22 +3078,25 @@ bool EnterVehicleAtPointer()
 			!(s.uiStatusFlags & (SOLDIER_VEHICLE | SOLDIER_DRIVER | SOLDIER_PASSENGER));
 	};
 
-	VEHICLETYPE const& v = GetVehicle(tgt->bVehicleID);
+	INT32 const id = vehicle.bVehicleID;
+	VEHICLETYPE const& v = GetVehicle(id);
 	INT32 seats = GetVehicleSeats(v) - GetNumberInVehicle(v);
 	if (seats <= 0)
 	{
-		if (!on_foot(*sel)) return false;
+		if (!on_foot(*sel)) return -1;
 		DoMercBattleSound(sel, BATTLE_SOUND_NOTHING);
-		return true;
+		return 0;
 	}
 
-	bool any = false;
+	int sent = -1;
 	auto const send = [&](SOLDIERTYPE& s)
 	{
-		any = true;
-		if (seats <= 0 || !CheckForAndHandleHandleVehicleInteractiveClick(s, FALSE)) return;
+		if (sent < 0) sent = 0;
+		// Looked up each time: with the first one in it, the vehicle changes to our team and is another soldier
+		if (seats <= 0 || !SendIntoVehicle(s, GetSoldierStructureForVehicle(v), true)) return;
 		--seats;
-		gBoarders.push_back({ s.ubID, s.ubProfile, tgt->bVehicleID, GetJA2Clock(), 10 });
+		++sent;
+		gBoarders.push_back({ s.ubID, s.ubProfile, id, GetJA2Clock(), 10 });
 	};
 
 	// The selected merc first: the interface waits for him. He may still find the tile taken by another one.
@@ -3090,7 +3108,7 @@ bool EnterVehicleAtPointer()
 			if (s != sel && s->uiStatusFlags & SOLDIER_MULTI_SELECTED && on_foot(*s)) send(*s);
 		}
 	}
-	return any;
+	return sent;
 }
 
 

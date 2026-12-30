@@ -369,6 +369,10 @@ static PathSt* g_prev_path;
 
 static bool fLockOutMapScreenInterface = false;
 
+// Whose journey the player wants to plan as soon as the map is there (OpenMapToTravel). Only compared, never
+// followed: another game may have been loaded meanwhile.
+static SOLDIERTYPE const* gTraveller;
+
 
 // GLOBAL VARIABLES (EXTERNAL)
 
@@ -1371,6 +1375,9 @@ static void MapViewRegionSecondaryCallback(MOUSE_REGION* pRegion, UINT32 iReason
 static void MapViewRegionMovementCallback(MOUSE_REGION* pRegion, UINT32 iReason);
 
 
+static void PlotForTraveller();
+
+
 ScreenID MapScreenHandle(void)
 {
 	UINT32 uiNewScreen;
@@ -1633,6 +1640,8 @@ ScreenID MapScreenHandle(void)
 	// don't process any input until we've been through here once
 	if (!gfFirstMapscreenFrame)
 	{
+		PlotForTraveller();
+
 		// Handle Interface
 		uiNewScreen = HandleMapUI( );
 		if ( uiNewScreen != MAP_SCREEN )
@@ -4555,6 +4564,28 @@ static void TeamListDestinationRegionBtnCallBackPrimary(MOUSE_REGION* pRegion, U
 		ResetAllSelectedCharacterModes( );
 	}
 }
+
+// Opens the map as its button on the battlefield does, and there starts to choose where this merc goes
+void OpenMapToTravel(SOLDIERTYPE const& s)
+{
+	gTraveller = &s;
+	GoToMapScreenFromTactical();
+}
+
+
+static void PlotForTraveller()
+{
+	SOLDIERTYPE const* const s = gTraveller;
+	gTraveller = nullptr;
+	if (!s) return;
+	for (INT32 i = 0; i != MAX_CHARACTER_COUNT; ++i)
+	{
+		if (gCharactersList[i].merc != s) continue;
+		TeamListDestinationRegionBtnCallBackPrimary(&g_character_regions[i].destination, MSYS_CALLBACK_REASON_NONE);
+		break;
+	}
+}
+
 
 static void TeamListDestinationRegionBtnCallBackSecondary(MOUSE_REGION* pRegion, UINT32 iReason)
 {

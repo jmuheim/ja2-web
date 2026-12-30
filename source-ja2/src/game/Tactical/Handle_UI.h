@@ -287,6 +287,7 @@ bool UseHandAtPointer();
 // The selected merc gets into the vehicle at the pointer, or every merc of a multi-selection while there are
 // seats. False when no vehicle is there that can be entered.
 bool EnterVehicleAtPointer();
+int  SendSelectedIntoVehicle(SOLDIERTYPE const& vehicle);
 
 // Sends those of them again who found the place beside the vehicle taken. Call it once per frame.
 void SendWaitingBoarders();
@@ -298,6 +299,7 @@ BOOLEAN UIHandleOnMerc( BOOLEAN fMovementMode );
 void ChangeInterfaceLevel( INT16 sLevel );
 
 void EndRubberBanding(BOOLEAN fCancel = false);
+void SendSelectedTo(GridNo dest);
 void ResetMultiSelection(void);
 void EndMultiSoldierSelection( BOOLEAN fAcknowledge );
 void StopRubberBandedMercFromMoving(void);

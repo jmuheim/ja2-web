@@ -4360,6 +4360,29 @@ static BOOLEAN HandleMultiSelectionMove(INT16 sDestGridNo)
 }
 
 
+// The selected merc, or the multi-selection, walks to a tile as after a click there and its confirmation, but the
+// pointer need not be on it (WebExits.cc). In real time only.
+void SendSelectedTo(GridNo const dest)
+{
+	SOLDIERTYPE* const sel = GetSelectedMan();
+	if (sel == NULL) return;
+	ErasePath();
+	if (!gTacticalStatus.fAtLeastOneGuyOnMultiSelect || !HandleMultiSelectionMove(dest))
+	{
+		sel->usUIMovementMode = GetMoveStateBasedOnStance(sel, gAnimControl[sel->usAnimState].ubEndHeight);
+		sel->fUIMovementFast  = FALSE;
+		sel->bReverse         = FALSE;
+		Soldier{sel}.removePendingAction();
+		if (!EVENT_InternalGetNewSoldierPath(sel, dest, sel->usUIMovementMode, TRUE, sel->fNoAPToFinishMove))
+		{
+			ScreenMsg(FONT_MCOLOR_LTYELLOW, MSG_UI_FEEDBACK, TacticalStr[NO_PATH]);
+		}
+		else if (sel->ubPathDataSize > 5) DoMercBattleSound(sel, BATTLE_SOUND_OK1);
+	}
+	guiPendingOverrideEvent = A_CHANGE_TO_MOVE;
+}
+
+
 void ResetMultiSelection( )
 {
 	FOR_EACH_IN_TEAM(s, OUR_TEAM)

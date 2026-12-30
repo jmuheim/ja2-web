@@ -193,6 +193,12 @@ static UINT32 UndergroundTacticalTraversalTime(INT8 const exit_direction)
 }
 
 
+bool CanLeaveUnderground(INT8 const exit_direction)
+{
+	return UndergroundTacticalTraversalTime(exit_direction) != TRAVERSE_TIME_IMPOSSIBLE;
+}
+
+
 void BeginLoadScreen( )
 {
 	UINT32 uiStartTime, uiCurrTime;
@@ -1944,11 +1950,24 @@ static void DoneFadeOutAdjacentSector(void)
 }
 
 
-static BOOLEAN SoldierOKForSectorExit(SOLDIERTYPE* pSoldier, INT8 bExitDirection, UINT16 usAdditionalData)
+// A tile is near enough to an edge of the map to leave there
+bool IsNearSectorEdge(GridNo const grid, INT8 const exit_direction)
 {
-	INT16 sWorldX;
-	INT16 sWorldY;
+	INT16 x, y;
+	GetAbsoluteScreenXYFromMapPos(grid, &x, &y);
+	switch (exit_direction)
+	{
+		case EAST_STRATEGIC_MOVE:  return x >= gsRightX - gsLeftX - CHECK_DIR_X_DELTA;
+		case WEST_STRATEGIC_MOVE:  return x <= CHECK_DIR_X_DELTA;
+		case SOUTH_STRATEGIC_MOVE: return y >= gsBottomY - gsTopY - CHECK_DIR_Y_DELTA;
+		case NORTH_STRATEGIC_MOVE: return y <= CHECK_DIR_Y_DELTA;
+	}
+	return false;
+}
 
+
+BOOLEAN SoldierOKForSectorExit(SOLDIERTYPE* pSoldier, INT8 bExitDirection, UINT16 usAdditionalData)
+{
 	// if the soldiers gridno is not NOWHERE
 	if( pSoldier->sGridNo == NOWHERE )
 		return( FALSE );
@@ -1957,46 +1976,14 @@ static BOOLEAN SoldierOKForSectorExit(SOLDIERTYPE* pSoldier, INT8 bExitDirection
 	if ( pSoldier->bLevel > 0 )
 		return( FALSE );
 
-	// Get screen coordinates for current position of soldier
-	GetAbsoluteScreenXYFromMapPos(pSoldier->sGridNo, &sWorldX, &sWorldY);
-
 	// Check direction
 	switch( bExitDirection )
 	{
 		case EAST_STRATEGIC_MOVE:
-
-			if ( sWorldX < ( ( gsRightX - gsLeftX ) - CHECK_DIR_X_DELTA ) )
-			{
-				// NOT OK, return FALSE
-				return( FALSE );
-			}
-			break;
-
 		case WEST_STRATEGIC_MOVE:
-
-			if ( sWorldX > CHECK_DIR_X_DELTA )
-			{
-				// NOT OK, return FALSE
-				return( FALSE );
-			}
-			break;
-
 		case SOUTH_STRATEGIC_MOVE:
-
-			if ( sWorldY < ( ( gsBottomY - gsTopY ) - CHECK_DIR_Y_DELTA ) )
-			{
-				// NOT OK, return FALSE
-				return( FALSE );
-			}
-			break;
-
 		case NORTH_STRATEGIC_MOVE:
-
-			if ( sWorldY > CHECK_DIR_Y_DELTA )
-			{
-				// NOT OK, return FALSE
-				return( FALSE );
-			}
+			if (!IsNearSectorEdge(pSoldier->sGridNo, bExitDirection)) return FALSE;
 			break;
 
 			// This case is for an exit grid....
@@ -2118,7 +2105,7 @@ BOOLEAN OKForSectorExit( INT8 bExitDirection, UINT16 usAdditionalData, UINT32 *p
 					{
 						traverse_time = GetSectorMvtTimeForGroup(pGroup->ubSector.AsByte(), bExitDirection, pGroup);
 					}
-					else if (gWorldSector.z > 1)
+					else
 					{ //We are attempting to traverse in an underground environment.  We need to use a complete different
 						//method.  When underground, all sectors are instantly adjacent.
 						traverse_time = UndergroundTacticalTraversalTime(bExitDirection);

@@ -6016,8 +6016,9 @@ void RemoveSoldierFromTacticalSector(SOLDIERTYPE& s)
 		}
 		UpdateTeamPanelAssignments();
 	}
-	else
+	else if (GetSelectedMan() == &s)
 	{
+		// Somebody else stays selected: he may still be there when the player comes back from the map
 		SetSelectedMan(NULL);
 	}
 }

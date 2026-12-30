@@ -79,6 +79,9 @@ UINT8 GetTownSectorsUnderControl(INT8 town_id);
 
 
 BOOLEAN OKForSectorExit(INT8 bExitDirection, UINT16 usAdditionalData, UINT32* puiTraverseTimeInMinutes = 0);
+BOOLEAN SoldierOKForSectorExit(SOLDIERTYPE* pSoldier, INT8 bExitDirection, UINT16 usAdditionalData);
+bool IsNearSectorEdge(GridNo grid, INT8 exit_direction);
+bool CanLeaveUnderground(INT8 exit_direction);
 void SetupNewStrategicGame();
 
 void LoadStrategicInfoFromSavedFile(HWFILE);

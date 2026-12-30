@@ -9,6 +9,7 @@ extern const SOLDIERTYPE* gUITargetSoldier;
 
 INT8    HandleMoveModeInteractiveClick(UINT16 usMapPos);
 BOOLEAN HandleUIReloading(SOLDIERTYPE* pSoldier);
+void SayWhyNoExit(SOLDIERTYPE const& sel);
 void TacticalViewPortTouchCallbackTB(MOUSE_REGION* region, UINT32 reason);
 
 #endif
