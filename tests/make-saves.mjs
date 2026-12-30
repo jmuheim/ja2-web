@@ -123,6 +123,38 @@ const MAKE = {
     for (const at of [HAND2, HAND, HAND2]) await g.clickFb(...at);
     await sleep(500);
   },
+  // All four in Drassen's mine sector, D13, in front of the mine: teleported to the edge of C13, out through it, and on
+  // to the mine; no enemies are left there. Needs an engine with ja2_exit (WebExits.cc).
+  'd13-at-the-mine': async (g) => {
+    const exit = (dir) => g.eval((d) => window.__ja2GameState.exits.find((e) => e.dir === d), dir);
+    await g.eval(() => Module._ja2_mark_exits(1)); await sleep(300);
+    const all = (await g.state()).mercs.map((m) => m.name);
+    // Everybody beside the exit: the view goes there while nobody is near enough to leave.
+    async function gather(dir, dx, dy) {
+      let n = 0;
+      for (const name of all) {
+        await select(g, name);
+        if (!(await exit(dir)).on) { await g.eval((id) => Module._ja2_exit(id), (await exit(dir)).id); await sleep(900); }
+        for (let i = 0; i < 8; i++, n++) {
+          const e = await exit(dir), x = e.x + dx + 40 * (n % 4), y = Math.min(e.y + dy, 760) + 20 * (n >> 2);
+          await point(g, x, y); await chord(g, 'Alt', 't'); await sleep(400);
+          const p = (await merc(g, name)).pos;
+          if (p && Math.abs(p.x - x) < 45 && Math.abs(p.y - y) < 45) { n++; break; }
+        }
+      }
+    }
+    await gather('south', -250, -130);
+    await g.eval((id) => Module._ja2_exit(id), (await exit('south')).id); await sleep(1000);
+    await g.key('Enter');                                                // "OK": the whole squad, to the sector
+    await g.wait(() => window.__ja2Screen === 5 && window.__ja2GameState.sector === 'D13' && window.__ja2GameState.exits, 20000, 'D13');
+    await sleep(1500);
+    await chord(g, 'Alt', 'o');                                          // one who strolls about would find them after a while
+    await sleep(4000);
+    await gather('down', 40, 20);
+    const s = await g.state();
+    if (s.battle || s.enemies || s.mercs.length !== all.length) throw new Error('not everybody came along in peace');
+    await g.eval(() => Module._ja2_mark_exits(0));
+  },
 };
 
 if (process.argv[1] && process.argv[1].endsWith('make-saves.mjs')) {

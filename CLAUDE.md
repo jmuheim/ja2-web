@@ -26,6 +26,7 @@ This is a fork of [Virtastic/ja2-web](https://github.com/Virtastic/ja2-web) (JA2
   | Savegame backup, export, import | `play/page/saves.js` |
   | Options screen (scale, touch controls), flight recorder, restart and stuck watch, engine log | `play/page/options.js` |
   | What's new, the question before an update (`play/releases.json`) | `play/page/whats-new.js` |
+  | The ways out of a sector and the vehicles as icons on the battlefield; the two switches there: exits, aim at both levels | `play/page/exits.js` |
   | Engine memory, `Module`, sync, audio resume, frame pump | `play/page/engine.js` |
   | Data package, version line, service worker registration | `play/page/data-package.js` |
 

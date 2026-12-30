@@ -100,7 +100,7 @@ function overlaps(g) {
   const w = g.win, d = g.doc, out = [], list = [], canvas = d.getElementById('canvas');
   const rect = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
   const add = (name, r, el) => list.push({ name, r, el });
-  d.querySelectorAll('#ja2-bar button,#ja2-right button,#ja2-zoom,#ja2-panel-x,#ja2-guide-btn,#ja2-guide-btn .badges i,#ja2-marks-off,#ja2-kbd,#ja2-msgs,#ja2-avatars,#ja2-muted,#ja2-field')
+  d.querySelectorAll('#ja2-bar button,#ja2-right button,#ja2-zoom,#ja2-panel-x,#ja2-guide-btn,#ja2-guide-btn .badges i,#ja2-marks-off,#ja2-kbd,#ja2-msgs,#ja2-avatars,#ja2-muted,#ja2-field,#ja2-field .top,#ja2-exits-btn,#ja2-aim-btn,#ja2-exits button')
     .forEach((e) => { if (shown(e) && !e.closest('[hidden]')) add(e.id || e.textContent.trim() || e.tagName, rect(e), e); });
   const side = d.getElementById('ja2-side');
   if (shown(side)) {
@@ -116,6 +116,8 @@ function overlaps(g) {
     if (a.r.l < -0.5 || a.r.t < -0.5 || a.r.r > w.innerWidth + 0.5 || a.r.b > w.innerHeight + 0.5) out.push(a.name + ' leaves the window');
     list.slice(i + 1).forEach((b) => {
       if (a.el.contains(b.el) || b.el.contains(a.el)) return;
+      // The tips' box is wider than what is in it, and an exit's button may stand beside that.
+      if ((a.el.id === 'ja2-field' || b.el.id === 'ja2-field') && (a.el.dataset.exit || b.el.dataset.exit)) return;
       if (Math.min(a.r.r, b.r.r) - Math.max(a.r.l, b.r.l) > 0.5 && Math.min(a.r.b, b.r.b) - Math.max(a.r.t, b.r.t) > 0.5) out.push(a.name + ' × ' + b.name);
     });
   });
@@ -2124,5 +2126,254 @@ session('tablet 1180x706, touch, wounded, roof, talk and shop', { w: 1180, h: 70
 
   test('no serious errors in the session', async (t) => {
     t.eq(seriousErrors(t.game), [], 'no serious errors');
+  });
+});
+
+// The ways out of a sector as buttons on the battlefield (play/page/exits.js, WebExits.cc;
+// decisions/2026-12-30-exit-icons.md). D13: real time, all four in front of Drassen's mine.
+const MINE_SAVE = { file: 'd13-at-the-mine.sav', sector: 'D13', screen: SCREEN.GAME };
+[['tablet 1194x834', { w: 1194, h: 834, touch: true }], ['phone 734x393', { w: 734, h: 393, touch: true }]].forEach(([device, opts]) => {
+  session(device + ', touch, exits', opts, (test) => {
+    const UI = { MOVE: 2, LEAVE: 17 };                     // MOVE_MODE, EXITSECTORMENU_MODE (Handle_UI.h)
+    const state = (g) => g.win.__ja2GameState;
+    const $ = (g, sel) => g.doc.querySelector(sel);
+    const exit = (g, dir) => (state(g).exits || []).find((e) => e.dir === dir);
+    const button = (g, dir) => $(g, '#ja2-exits button[data-dir="' + dir + '"]');
+    const dirs = (g) => (state(g).exits || []).map((e) => e.dir).sort();
+    const still = (g) => { g.win.Module._ja2_diag(); const s = JSON.parse(g.win.__ja2Diag).sel; return s.grid === s.final; };
+    const grid = (g) => { g.win.Module._ja2_diag(); return JSON.parse(g.win.__ja2Diag).sel.grid; };
+    // A tap on an exit's button, only if it is really on top there.
+    async function tapExit(t, g, dir, after) {
+      const e = button(g, dir), r = e && shown(e) && e.getBoundingClientRect();
+      const at = r && g.doc.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (t.ok(at && (at === e || e.contains(at)), 'the button "' + dir + '" is on top where a finger lands')) e.click();
+      await sleep(after || 1200);
+    }
+    // On a busy computer the view slides, and menus open, later than any fixed time.
+    const soon = (f) => waitFor(f, 10000).then(() => true, () => false);
+    async function quickLoad(t, g, save, data) {
+      g.FS.writeFile(SAVES + '/QuickSave.sav', data);
+      const from = g.screens.length;
+      t.eq(g.win.Module._ja2_quick_load(), 1, 'quick load of ' + save.file);
+      await waitFor(() => g.screens.length > from, 15000, 'the load to start');
+      // Two saves in one sector look the same, and the old game shows once more between two fades: wait for rest.
+      let n = 0, since = 0;
+      await waitFor(() => {
+        if (g.screens.length !== n){ n = g.screens.length; since = Date.now(); }
+        return Date.now() - since > 2500 && state(g).screen === SCREEN.GAME && state(g).sector === save.sector && state(g).exits;
+      }, 60000, save.file);
+    }
+    const files = {};
+
+    test('the switch under the book shows them, and the page remembers it', async (t) => {
+      const g = t.game;
+      await g.waitScreen(SCREEN.MAINMENU, 60000);
+      for (const s of [MINE_SAVE, WOUNDED_SAVE, ROOF_SAVE, TRUCK_SAVE, SAVE]) files[s.file] = g.FS.readFile(SAVES + '/' + s.file);
+      await loadTestSave(t, g, 'tap', MINE_SAVE);
+      t.eq(state(g).exits, null, 'off at first: the engine reports none');
+      t.ok(shown($(g, '#ja2-exits-btn')) && !shown($(g, '#ja2-exits')), 'the switch is there, no exits');
+      checkOverlaps(t, g, 'the switch');
+      $(g, '#ja2-exits-btn').click();
+      await waitFor(() => state(g).exits, 5000, 'the exits');
+      await sleep(1200);
+      t.eq(dirs(g), ['down', 'east', 'north', 'south', 'west'], 'the four edges and the mine');
+      t.eq(['north', 'east', 'south', 'west', 'down'].map((d) => button(g, d).textContent), ['C13', 'D14', 'E13', 'D12', 'Level 1'], 'each says where it leads');
+      t.eq(g.win.localStorage.getItem('ja2_exits'), '1', 'remembered');
+      checkOverlaps(t, g, 'the exits');
+      const gb = $(g, '#ja2-guide-btn');
+      gb.click(); await sleep(1300);
+      t.ok(!shown($(g, '#ja2-exits')) && !shown($(g, '#ja2-exits-btn')), 'not over the guide');
+      g.win.__ja2Guide.close(); await sleep(1300);
+      t.ok(shown($(g, '#ja2-exits')), 'back after it');
+    }, { timeout: 150000 });
+
+    test('the switch beside it: aim at both levels, or only at the one shown', async (t) => {
+      const g = t.game, b = $(g, '#ja2-aim-btn'), M = g.win.Module, tell = M._ja2_aim_any_level, told = [];
+      if (!t.ok(b && shown(b), 'the switch is there')) return;
+      const r = b.getBoundingClientRect(), key = () => g.win.localStorage.getItem('ja2_aim'), on = () => b.classList.contains('on');
+      t.ok(b.contains(g.doc.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)), 'on top where a finger lands');
+      M._ja2_aim_any_level = (x) => { told.push(x); tell(x); };
+      try {
+        t.eq([on(), key()], [true, null], 'on at first');
+        b.click();
+        t.eq([on(), key(), told, g.win.aimSetting.both()], [false, 'shown', [0], false], 'off: remembered, and told to the engine');
+        b.click();
+        t.eq([on(), key(), told, g.win.aimSetting.both()], [true, null, [0, 1], true], 'and on again');
+      } finally { M._ja2_aim_any_level = tell; }
+    }, { timeout: 30000 });
+
+    test('an exit out of view: a tap goes there', async (t) => {
+      const g = t.game, at = grid(g);
+      for (const d of ['east', 'south', 'north']) {
+        t.ok(!exit(g, d).on && button(g, d).classList.contains('away'), d + ': out of view, and the button shows it');
+        await tapExit(t, g, d, 300);
+        t.ok(await soon(() => exit(g, d) && exit(g, d).on && !button(g, d).classList.contains('away')), d + ': in view now');
+        await sleep(600);                                    // the view at rest
+      }
+      checkOverlaps(t, g, 'at the north edge');
+      t.eq([grid(g), state(g).uiMode], [at, UI.MOVE], 'nobody walked, no menu');
+    }, { timeout: 60000 });
+
+    test('into the mine and out of it, with taps on the buttons only', async (t) => {
+      const g = t.game;
+      await tapExit(t, g, 'down', 300);
+      await soon(() => state(g).uiMode === UI.LEAVE && !state(g).exits);
+      t.eq(state(g).uiMode, UI.LEAVE, 'the squad stands at the mine: the menu that asks who leaves');
+      t.ok(state(g).exits === null && !shown($(g, '#ja2-exits')), 'no buttons over it');
+      await sleep(1000);                                     // the menu's first frames take no key
+      await g.press('Enter', 'Enter', 13);
+      await waitFor(() => state(g).level === 1 && state(g).screen === SCREEN.GAME && state(g).exits, 30000, 'the mine');
+      t.ok(!shown($(g, '#ja2-aim-btn')), 'one level only down here: no switch for the aim');
+      await sleep(2500);
+      // Its south edge leads on, too, but nobody has seen it yet.
+      t.eq(dirs(g), ['up'], 'the way up; nothing that is still in the dark');
+      t.eq(button(g, 'up').textContent, 'Surface', 'and where it leads');
+      if (exit(g, 'up').on) {
+        const s = g.win.__ja2View.scale, b = button(g, 'up').getBoundingClientRect();
+        const hidden = state(g).mercs.filter((m) => m.pos).filter((m) => {
+          const p = g.toClient(m.pos.x, m.pos.y);
+          return b.right > p.x - 12 * s && b.left < p.x + 12 * s && b.bottom > p.y - 50 * s && b.top < p.y;
+        });
+        t.eq(hidden.map((m) => m.name), [], 'the button hides nobody who stands there');
+      }
+      checkOverlaps(t, g, 'in the mine');
+      await tapExit(t, g, 'up', 300);
+      await soon(() => state(g).uiMode === UI.LEAVE);
+      t.eq(state(g).uiMode, UI.LEAVE, 'the menu');
+      await sleep(1000);
+      await g.press('Enter', 'Enter', 13);
+      await waitFor(() => state(g).level === 0 && state(g).screen === SCREEN.GAME && state(g).exits, 30000, 'the surface');
+      await sleep(2000);
+    }, { timeout: 120000 });
+
+    if (opts.w > 1000) {
+      test('too far away: the first tap sends the merc, the second one opens the menu', async (t) => {
+        const g = t.game;
+        await quickLoad(t, g, WOUNDED_SAVE, files[WOUNDED_SAVE.file]);
+        const at = grid(g);
+        t.ok(exit(g, 'south').on, 'the south edge is in view');
+        await tapExit(t, g, 'south', 300);
+        await soon(() => !still(g));
+        await waitFor(() => still(g), 40000, 'Cliff to arrive');
+        t.ok(grid(g) !== at && state(g).uiMode === UI.MOVE, 'he walked, no menu yet');
+        await tapExit(t, g, 'south', 300);
+        await soon(() => state(g).uiMode === UI.LEAVE);
+        t.eq(state(g).uiMode, UI.LEAVE, 'there: the menu');
+        await g.press('Escape', 'Escape', 27);
+        await waitFor(() => state(g).exits, 5000, 'the menu to close');
+      }, { timeout: 120000 });
+
+      test('zoomed in: a tap moves what is shown to the exit', async (t) => {
+        const g = t.game, z = g.win.__ja2Zoom, e = exit(g, 'south');
+        z.set(2, 0, 0); await sleep(1200);
+        t.ok(e.on && button(g, 'south').classList.contains('away'), 'on the engine\'s view, but not on what is shown');
+        await tapExit(t, g, 'south', 1200);
+        t.ok(!button(g, 'south').classList.contains('away') && z.get().oy > 100 && state(g).uiMode === UI.MOVE, 'shown now, no menu (' + z.get().oy + ')');
+        z.reset(); await sleep(600);
+      }, { timeout: 60000 });
+
+      test('on a roof, and in a battle: the game says why not, nobody walks', async (t) => {
+        const g = t.game;
+        await quickLoad(t, g, ROOF_SAVE, files[ROOF_SAVE.file]);
+        let at = grid(g);
+        for (let i = 0; i < 2 && !state(g).messages.length; i++) await tapExit(t, g, 'south', 2500);   // the first one may only go there
+        t.eq([state(g).messages.length, grid(g), state(g).uiMode], [1, at, UI.MOVE], 'on the roof: ' + state(g).messages.join());
+        g.FS.writeFile(SAVES + '/QuickSave.sav', files[SAVE.file]);
+        t.eq(g.win.Module._ja2_quick_load(), 1, 'quick load of the battle');
+        await g.waitScreen(SCREEN.MAP, 60000);
+        await sleep(1000);
+        await toTactical(g);
+        await waitFor(() => state(g).battle && state(g).exits, 20000, 'the battle');
+        at = grid(g);
+        const ap = state(g).mercs.map((m) => m.ap), far = dirs(g).find((d) => d === 'south') || dirs(g)[0];
+        for (let i = 0; i < 2 && !state(g).messages.length; i++) await tapExit(t, g, far, 2500);
+        t.eq([state(g).messages.length > 0, grid(g), state(g).mercs.map((m) => m.ap)], [true, at, ap], 'in the battle: ' + state(g).messages.join());
+      }, { timeout: 150000 });
+    }
+
+    test('a vehicle: a tap gets in, another one gets everybody out; no edges from inside it', async (t) => {
+      const g = t.game, M = g.win.Module, who = (name) => state(g).mercs.find((m) => m.name === name);
+      const inside = () => state(g).mercs.filter((m) => m.name !== 'Truck' && m.pos && who('Truck') && who('Truck').pos &&
+        m.pos.x === who('Truck').pos.x && m.pos.y === who('Truck').pos.y).map((m) => m.name).sort();
+      await quickLoad(t, g, TRUCK_SAVE, files[TRUCK_SAVE.file]);
+      t.eq(dirs(g), ['east', 'in', 'north', 'south', 'west'], 'the truck is offered beside the edges');
+      t.eq(button(g, 'in').textContent, 'Get in', 'and says for what');
+      checkOverlaps(t, g, 'beside the truck');
+      await tapExit(t, g, 'in', 300);
+      await soon(() => exit(g, 'out'));
+      t.eq([inside(), dirs(g)], [['Mud66'], ['drive', 'out']], 'Mud66 sits in it; getting out and driving off are offered, no edges');
+      checkOverlaps(t, g, 'in the truck');
+      // Over an edge the engine sends a vehicle without its people, and across the battlefield it never arrives.
+      const at = grid(g);
+      t.eq(M._ja2_exit(-1), 1, 'a late tap on the edge beside it');
+      t.ok(await soon(() => state(g).messages.length), 'is refused: ' + state(g).messages.join());
+      t.eq([state(g).uiMode, who('Truck').sel, grid(g), still(g)], [UI.MOVE, true, at, true], 'no menu, and the truck stays');
+      await sleep(800);                                      // a "Get out" that has just come takes no tap
+      await tapExit(t, g, 'out', 300);
+      await soon(() => exit(g, 'in'));
+      t.eq([inside(), who('Mud66').sel], [[], true], 'out again, and selected');
+      if (opts.w < 1000) return;
+      const p = state(g).mercs.filter((m) => m.name !== 'Truck').map((m) => m.pos), X = p.map((q) => q.x), Y = p.map((q) => q.y);
+      const a = g.toClient(Math.max(...X) + 60, Math.max(8, Math.min(...Y) - 70)), b = g.toClient(Math.min(...X) - 60, Math.max(...Y) + 40);
+      const finger = (f) => [{ id: 81, x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }];
+      const three = ['Cliff', 'Hamous', 'Mud66'], grouped = () => state(g).mercs.filter((m) => m.multi).length >= 3;
+      // The first touch only closes the game's message box when it is still up.
+      for (let n = 0; n < 2 && !grouped(); n++) {
+        g.touch('touchstart', finger(0)); await sleep(100);
+        for (let i = 1; i <= 8; i++) { g.touch('touchmove', finger(i / 8)); await sleep(50); }
+        await sleep(300); g.touch('touchend', finger(1));
+        await sleep(1200);
+      }
+      await tapExit(t, g, 'in', 300);
+      await soon(() => inside().length === 3);
+      t.eq(inside(), three, 'all three of a group get in');
+      await sleep(1000);
+      await tapExit(t, g, 'out', 300);
+      await soon(() => exit(g, 'in'));
+      t.eq([inside(), state(g).mercs.filter((m) => m.multi && m.pos).map((m) => m.name).sort()], [[], three], 'and out, still one group');
+    }, { timeout: 120000 });
+
+    test('some in the vehicle, some on foot: each goes their own way', async (t) => {
+      const g = t.game, M = g.win.Module, names = () => state(g).mercs.map((m) => m.name).sort();
+      await quickLoad(t, g, TRUCK_SAVE, files[TRUCK_SAVE.file]);
+      await tapExit(t, g, 'in', 300);
+      await soon(() => exit(g, 'drive'));
+      const hamous = state(g).mercs.find((m) => m.name === 'Hamous');
+      t.eq(M._ja2_select(hamous.id, 1), 1, 'Mud66 in the truck, then Hamous selected, who stayed outside');
+      await soon(() => exit(g, 'north') && exit(g, 'out'));
+      t.eq(dirs(g), ['drive', 'east', 'in', 'north', 'out', 'south', 'west'], 'the edges for him; at the truck everything');
+      await sleep(800);
+      checkOverlaps(t, g, 'beside the truck with somebody in it');
+      const at = grid(g);
+      await tapExit(t, g, 'drive', 300);
+      await g.waitScreen(SCREEN.MAP, 30000);
+      await sleep(1500);
+      const south = g.std(270 + 12 * 21 + 10, 10 + 7 * 18 + 9);            // G12 (Map_Screen_Interface_Map.h)
+      await g.tap(...south); await sleep(1200);
+      await g.tap(...south);                                               // the game asks for a second one
+      await soon(() => names().length === 2);
+      t.eq(names(), ['Cliff', 'Hamous'], 'the truck is on its way with Mud66, the others are still there');
+      // Escape closes the message first, then drops the selection, and only then leaves the map.
+      for (let i = 0; i < 5 && state(g).screen === SCREEN.MAP; i++) { await g.press('Escape', 'Escape', 27); await waitFor(() => state(g).screen !== SCREEN.MAP, 2500).catch(() => 0); }
+      await g.waitScreen(SCREEN.GAME, 20000);
+      await soon(() => state(g).exits);
+      t.eq([dirs(g), grid(g)], [['east', 'north', 'south', 'west'], at], 'nobody else has moved, and the edges are theirs');
+      for (let i = 0; i < 3 && state(g).uiMode !== UI.LEAVE; i++) { await tapExit(t, g, 'north', 300); await waitFor(() => state(g).uiMode === UI.LEAVE, 6000).catch(() => 0); }
+      t.eq(state(g).uiMode, UI.LEAVE, 'on foot over the edge: the menu that asks who leaves');
+      await sleep(1000);
+      await g.press('Escape', 'Escape', 27);
+      await waitFor(() => state(g).exits, 5000, 'the menu to close');
+    }, { timeout: 120000 });
+
+    test('the switch takes them away again', async (t) => {
+      const g = t.game;
+      await waitFor(() => shown($(g, '#ja2-exits-btn')), 5000, 'the switch');
+      $(g, '#ja2-exits-btn').click();
+      await waitFor(() => state(g).exits === null, 5000, 'the exits to go');
+      t.ok(!shown($(g, '#ja2-exits')), 'no buttons');
+      t.eq(g.win.localStorage.getItem('ja2_exits'), null, 'and forgotten');
+    });
+
+    test('no serious errors in the session', async (t) => { t.eq(seriousErrors(t.game), [], 'no serious errors'); });
   });
 });

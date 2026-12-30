@@ -22,6 +22,7 @@ Only the Enemy button (E) changed the level by itself, and left it changed.
   - **Looking at the roofs:** the ground there, or the roof where there is one.
   - **Looking at the ground:** a flat roof that is drawn there. Once one of ours has looked into a room, the engine leaves its roof away: the player sees the room, and the throw goes into it.
 - **An option on the options screen** (user, 2026-12-30): "Aim at: Both levels" (at first) or "Level shown", which turns all of this off, as in the original. The page remembers it (`ja2_aim`) and tells the engine (`ja2_aim_any_level`), at once.
+- **The same as a switch on the battlefield** (user, 2026-12-30: "like showing the exits"): a crosshair with an arrow up and down, under the switch for [the exits](2026-12-30-exit-icons.md) (`play/page/exits.js`). Gold means both levels. It is not there in mines and basements, where nothing changes.
 
 A roof is drawn 50 px above its tile, and with the roofs shown the whole picture lies 50 px lower. So the pointer's own tile is not the one whose ground or roof is seen there. The engine keeps both: `guiCurrentCursorGridNo` as before, and `guiOtherLevelAtCursorGridNo`, which `GetTileAtPointer` takes for such a throw. Before, a throw from the roof view went to the pointer's own tile at the height of a roof, 50 px below the place tapped.
 

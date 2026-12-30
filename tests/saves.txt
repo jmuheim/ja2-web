@@ -8,3 +8,4 @@ c13-enemy-below.sav
 c13-grenade-on-the-roof.sav
 c13-grenade-beside-the-house.sav
 c13-at-the-counter.sav
+d13-at-the-mine.sav

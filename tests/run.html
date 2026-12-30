@@ -114,7 +114,7 @@ async function run() {
     if (s.opts.game !== false) {
       // Settings a test changes and puts back; a session that broke off can leave them behind
       // (same origin as the game frame).
-      ['ja2_dock', 'ja2_scale', 'ja2_fullscreen', 'ja2_aim'].forEach((k) => localStorage.removeItem(k));
+      ['ja2_dock', 'ja2_scale', 'ja2_fullscreen', 'ja2_exits', 'ja2_aim'].forEach((k) => localStorage.removeItem(k));
       game = window.__game = new Game(s.opts);
       const r = { name: 'boot', session: s.name, status: 'run', notes: [], failures: [] };
       results.tests.push(r); render(r);
