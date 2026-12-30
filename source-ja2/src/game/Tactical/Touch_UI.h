@@ -54,3 +54,9 @@ bool IsPointerOnEnterableVehicle();
 // Makes the mercs about to move run (not crouched or prone ones); returns how many. The page calls it
 // before the mouse double click of its double tap (ja2_run_next in WebState.cc).
 int RunNextMove();
+
+// The page's drag (ja2_band_next in WebState.cc) is about to draw the rubber band with the mouse: until the band is
+// there, the cursor under the pointer is not drawn (Interface_Cursors.cc). Only the drawing: the modes, the cursor's
+// kind and what a click does stay as they are. False where no band can come, and with Stracciatella's own controls.
+bool ArmRubberBand();
+bool IsRubberBandComing();

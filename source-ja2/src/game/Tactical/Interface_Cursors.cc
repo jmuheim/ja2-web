@@ -235,7 +235,7 @@ void DrawUICursor()
 	{
 		gusCurMousePos = usMapPos;
 
-		if ( guiCurUICursor == NO_UICURSOR )
+		if ( guiCurUICursor == NO_UICURSOR || IsRubberBandComing() )
 		{
 			gViewportRegion.ChangeCursor(VIDEO_DEFAULT_TO_NO_CURSOR);
 			return;

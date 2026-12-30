@@ -584,3 +584,22 @@ int RunNextMove() {
 	gfPlotNewMovement = TRUE;
 	return n;
 }
+
+// The page's drag puts the pointer where the finger landed, presses there and follows the finger, each a few frames
+// after the one before, or the band starts in the wrong place. In those frames the cursor flashed there and went away
+// when the band came (user, 2026-12-30). Armed for one band, and for BAND_TIMEOUT at most: where none comes (the drag
+// began on a merc) the cursor is back after it. A mouse and Stracciatella's own controls never arm it.
+static bool   gBandComing     = false;
+static UINT32 gBandComingTime = 0;                 // when it was armed
+#define BAND_TIMEOUT 500                           // ms from the arming to the band
+
+bool ArmRubberBand() {
+	gBandComing     = !gOriginalControls && !(gTacticalStatus.uiFlags & INCOMBAT);   // turn-based combat has no band
+	gBandComingTime = GetJA2Clock();
+	return gBandComing;
+}
+
+bool IsRubberBandComing() {
+	if (gBandComing && (gRubberBandActive || GetJA2Clock() - gBandComingTime > BAND_TIMEOUT)) gBandComing = false;
+	return gBandComing;
+}

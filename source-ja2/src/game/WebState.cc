@@ -849,6 +849,14 @@ extern "C" EMSCRIPTEN_KEEPALIVE int ja2_run_next()
 	return RunNextMove();
 }
 
+// For the drag on the battlefield (controls.js): called just before its mouse drag, so the cursor does not flash
+// where the finger landed before the rubber band is there (Touch_UI.cc ArmRubberBand). Returns 1 when armed.
+extern "C" EMSCRIPTEN_KEEPALIVE int ja2_band_next()
+{
+	if (guiCurrentScreen != GAME_SCREEN) return 0;
+	return ArmRubberBand();
+}
+
 // For the long press on the battlefield (controls.js): the page replays the finger's down, calls this,
 // and replays the up; that up then does what a long press means on the spot (Touch_UI.cc). Returns 1
 // on the tactical screen, where it is armed.
