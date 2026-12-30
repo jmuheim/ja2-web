@@ -4,6 +4,7 @@
 #include "Turn_Based_Input.h"
 #include "Soldier_Control.h"
 #include "Animation_Control.h"
+#include "Timer.h"
 #include "Timer_Control.h"
 #include "Handle_UI.h"
 #include "Isometric_Utils.h"
@@ -56,6 +57,9 @@ void GetRTMouseButtonInput(UIEventKind* puiNewEvent)
 }
 
 
+// A second click within 300 ms is a double click. By the real clock (GetClock), as in MouseSystem.cc, not by the game's
+// (GetJA2Clock): a savegame holds that one, so after a load it was back near the time of a click from before, and a
+// first click counted as the second one. A right click was lost then, and a left click made the merc run.
 static void QueryRTMiddleButton(UIEventKind* const puiNewEvent)
 {
 	//static BOOLEAN fClickHoldIntercepted = FALSE;
@@ -83,7 +87,7 @@ static void QueryRTMiddleButton(UIEventKind* const puiNewEvent)
 			if ( fMiddleButtonDown && !_KeyDown(SHIFT) )
 			{
 				// OK , FOR DOUBLE CLICKS - TAKE TIME STAMP & RECORD EVENT
-				if ( ( GetJA2Clock() - uiSingleClickTime ) < 300 )
+				if ( ( GetClock() - uiSingleClickTime ) < 300 )
 				{
 					// CHECK HERE FOR DOUBLE CLICK EVENTS
 					if ( fValidDoubleClickPossible )
@@ -95,7 +99,7 @@ static void QueryRTMiddleButton(UIEventKind* const puiNewEvent)
 				}
 
 				// Capture time!
-				uiSingleClickTime = GetJA2Clock();
+				uiSingleClickTime = GetClock();
 
 				fValidDoubleClickPossible = TRUE;
 
@@ -344,7 +348,7 @@ static void QueryRTLeftButton(UIEventKind* const puiNewEvent)
 				{
 					// set flag for handling single clicks
 					// OK , FOR DOUBLE CLICKS - TAKE TIME STAMP & RECORD EVENT
-					if ( ( GetJA2Clock() - uiSingleClickTime ) < 300 )
+					if ( ( GetClock() - uiSingleClickTime ) < 300 )
 					{
 						// CHECK HERE FOR DOUBLE CLICK EVENTS
 						if ( fValidDoubleClickPossible )
@@ -371,7 +375,7 @@ static void QueryRTLeftButton(UIEventKind* const puiNewEvent)
 					}
 
 					// Capture time!
-					uiSingleClickTime = GetJA2Clock();
+					uiSingleClickTime = GetClock();
 
 					fValidDoubleClickPossible = FALSE;
 
@@ -925,7 +929,7 @@ static void QueryRTRightButton(UIEventKind* const puiNewEvent)
 			if ( fRightButtonDown )
 			{
 				// OK , FOR DOUBLE CLICKS - TAKE TIME STAMP & RECORD EVENT
-				if ( ( GetJA2Clock() - uiSingleClickTime ) < 300 )
+				if ( ( GetClock() - uiSingleClickTime ) < 300 )
 				{
 					// CHECK HERE FOR DOUBLE CLICK EVENTS
 					if ( fValidDoubleClickPossible )
@@ -965,7 +969,7 @@ static void QueryRTRightButton(UIEventKind* const puiNewEvent)
 				}
 
 				// Capture time!
-				uiSingleClickTime = GetJA2Clock();
+				uiSingleClickTime = GetClock();
 
 				fValidDoubleClickPossible = TRUE;
 
