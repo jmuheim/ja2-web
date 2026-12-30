@@ -206,13 +206,13 @@ void ShowTacticalTouchUI(TacticalTouchUIMode mode) {
 	if (!gfIsUsingTouch) return;
 
 	if (gTacticalTouchUI) {
-		gTacticalTouchUI->setGridNo(guiCurrentCursorGridNo);
+		gTacticalTouchUI->setGridNo(GetTileAtPointer());
 		gTacticalTouchUI->changeMode(mode);
 		gTacticalTouchUI->moveTo(gLastViewPortCursorPosition);
 		gTacticalTouchUI->changeCursor(gUICursors[guiCurrentUICursor].usFreeCursorName);
 	} else {
 		gTacticalTouchUI.reset(new TacticalTouchUI(mode));
-		gTacticalTouchUI->setGridNo(guiCurrentCursorGridNo);
+		gTacticalTouchUI->setGridNo(GetTileAtPointer());
 		gTacticalTouchUI->changeCursor(gUICursors[guiCurrentUICursor].usFreeCursorName);
 	}
 	SetManualCursorPos(gLastViewPortCursorPosition);
@@ -282,15 +282,15 @@ static GridNo gSecondTapGrid = NOWHERE;                      // the tile at the 
 bool HandleTouchSecondTapDown() {
 	gSecondTap = !gOriginalControls && gUIFingersDown == 0 && gTacticalTouchUI && guiCurrentCursorGridNo != NOWHERE &&
 		gTacticalTouchUI->getMode() != TacticalTouchUIMode::ConfirmShoot &&   // a shot has its menu
-		gTacticalTouchUI->getGridNo() == guiCurrentCursorGridNo && GetSelectedMan() != NULL;
-	if (gSecondTap) gSecondTapGrid = guiCurrentCursorGridNo;
+		gTacticalTouchUI->getGridNo() == GetTileAtPointer() && GetSelectedMan() != NULL;
+	if (gSecondTap) gSecondTapGrid = GetTileAtPointer();
 	return gSecondTap;
 }
 
 bool HandleTouchSecondTapUp() {
 	if (!gSecondTap) return false;
 	gSecondTap = false;
-	if (!gTacticalTouchUI || gSecondTapGrid != guiCurrentCursorGridNo) return false;
+	if (!gTacticalTouchUI || gSecondTapGrid != GetTileAtPointer()) return false;
 	SOLDIERTYPE* const sel = GetSelectedMan();
 	if (sel == NULL) return false;
 	TacticalTouchUIConfirmCallback(NULL, MSYS_CALLBACK_REASON_TFINGER_UP);   // Do

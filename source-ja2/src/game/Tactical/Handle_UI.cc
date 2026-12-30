@@ -287,6 +287,7 @@ UIEventKind guiCurrentEvent = I_DO_NOTHING;
 static UIEventKind guiOldEvent = I_DO_NOTHING;
 UICursorID guiCurrentUICursor = NO_UICURSOR;
 GridNo guiCurrentCursorGridNo = NOWHERE;
+GridNo guiOtherLevelAtCursorGridNo = NOWHERE;
 UINT8 gUIFingersDown = 0;
 static UICursorID guiNewUICursor = NORMAL_SNAPUICURSOR;
 UIEventKind guiPendingOverrideEvent = I_DO_NOTHING;
@@ -629,6 +630,7 @@ void ResetCurrentCursorTarget() {
 	ErasePath();
 
 	guiCurrentCursorGridNo = NOWHERE;
+	guiOtherLevelAtCursorGridNo = NOWHERE;
 	gUIFullTarget = NULL;
 	guiUIFullTargetFlags = NO_MERC;
 }
@@ -646,8 +648,9 @@ void UpdateCurrentCursorTarget() {
 	}
 
 	if (guiCurrentCursorGridNo != NOWHERE) {
+		guiOtherLevelAtCursorGridNo = GetOtherLevelAtPointer();
 		// Update pointed on soldier state
-		SOLDIERTYPE* const s = FindSoldier(guiCurrentCursorGridNo, FINDSOLDIERSAMELEVEL(gsInterfaceLevel));
+		SOLDIERTYPE* const s = FindSoldierAtPointer(guiCurrentCursorGridNo);
 		gUIFullTarget        = s;
 		guiUIFullTargetFlags = s ? GetSoldierFindFlags(*s) : NO_MERC;
 	} else {
@@ -2201,7 +2204,7 @@ static void UIHandleMercAttack(SOLDIERTYPE* pSoldier, SOLDIERTYPE* pTargetSoldie
 	else
 	{
 		sTargetGridNo = usMapPos;
-		bTargetLevel  = (INT8)gsInterfaceLevel;
+		bTargetLevel  = GetLevelOfTargetAtPointer();
 
 		if ( pIntNode != NULL )
 		{
@@ -2350,7 +2353,7 @@ static ScreenID UIHandleCAMercShoot(UI_EVENT* pUIEvent)
 		}
 	}
 
-	UIHandleMercAttack(sel, tgt, usMapPos);
+	UIHandleMercAttack(sel, tgt, GetTileAtPointer());
 
 	return( GAME_SCREEN );
 }
@@ -2518,7 +2521,7 @@ BOOLEAN SelectedMercCanAffordAttack( )
 		{
 			// Look for a soldier at this position
 			const SOLDIERTYPE* const tgt           = gUIFullTarget;
-			const INT16              sTargetGridNo = (tgt != NULL ? tgt->sGridNo : usMapPos);
+			const INT16              sTargetGridNo = (tgt != NULL ? tgt->sGridNo : GetTileAtPointer());
 			const INT16              sAPCost       = CalcTotalAPsToAttack(sel, sTargetGridNo, TRUE, sel->bShownAimTime / 2);
 
 			if (EnoughPoints(sel, sAPCost, 0, TRUE)) return TRUE;

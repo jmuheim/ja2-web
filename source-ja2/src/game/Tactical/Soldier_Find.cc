@@ -18,6 +18,11 @@
 #include "Touch_UI.h"
 #include "UI_Cursors.h"
 #include "UILayout.h"
+#include "Interface_Items.h"
+#include "Structure.h"
+#include "Environment.h"
+#include "TileDat.h"
+#include "WorldMan.h"
 
 
 // This value is used to keep a small static array of uBID's which are stacked
@@ -242,6 +247,136 @@ SOLDIERTYPE* FindSoldier(GridNo const gridno, UINT32 flags)
 		gfHandleStack = FALSE;
 	}
 	return 0;
+}
+
+
+// The player's choice (the page's option on the options screen): shots and throws reach the level not looked at without
+// changing to it first, or only the one looked at, as in the original.
+static bool gAimAtAnyLevel = true;
+
+void SetAimAtAnyLevel(bool const on)
+{
+	gAimAtAnyLevel               = on;
+	gfUIForceReExamineCursorData = TRUE;
+}
+
+
+// An enemy on the level the player is not looking at, from a roof down to the ground or up to a roof: with a gun or
+// something to throw in hand he is a target without changing the level first. Only by his figure, as the tile under
+// the pointer is one of the level looked at.
+static SOLDIERTYPE* FindTargetOnOtherLevel()
+{
+	SOLDIERTYPE const* const sel = GetSelectedMan();
+	if (!gAimAtAnyLevel || sel == NULL || gpItemPointer != NULL) return NULL;
+	if (_KeyDown(SHIFT)) return NULL;                     // Shift means the tile
+	if (gfHandleStack)   return NULL;                     // so does the end of a cycle through a stack
+	if (sel->fDoSpread)  return NULL;                     // a burst over several tiles, all of this level
+
+	switch (gCurrentUIMode)
+	{
+		case HANDCURSOR_MODE:
+		case LOOKCURSOR_MODE:
+		case TALKCURSOR_MODE:
+			return NULL;
+		default:
+			break;
+	}
+
+	switch (GetActionModeCursor(sel))
+	{
+		case TARGETCURS:
+		case TOSSCURS:
+		case TRAJECTORYCURS:
+			break;
+		default:
+			return NULL;                              // fists and knives do not reach him
+	}
+
+	INT16 const        level = gsInterfaceLevel == I_GROUND_LEVEL ? I_ROOF_LEVEL : I_GROUND_LEVEL;
+	SOLDIERTYPE* const s     = FindSoldier(NOWHERE, FINDSOLDIERSAMELEVEL(level));
+	if (s == NULL) return NULL;
+
+	SoldierFindFlags const flags = GetSoldierFindFlags(*s);
+	if (!(flags & ENEMY_MERC) || !(flags & VISIBLE_MERC) || flags & DEAD_MERC) return NULL;
+
+	// Looking at the roofs, somebody in a house shows through his, but a tap there means the roof, to walk on
+	if (level == I_GROUND_LEVEL && FindStructure(s->sGridNo, STRUCTURE_ROOF) != NULL) return NULL;
+
+	return s;
+}
+
+
+// Whom the pointer is on: somebody on the level the player looks at, else a target on the other one
+SOLDIERTYPE* FindSoldierAtPointer(GridNo const gridno)
+{
+	SOLDIERTYPE* const s = FindSoldier(gridno, FINDSOLDIERSAMELEVEL(gsInterfaceLevel));
+	return s != NULL ? s : FindTargetOnOtherLevel();
+}
+
+
+// The tile of the other level that is seen at the pointer. A roof is drawn one storey above its tile's ground, and
+// with the roofs shown everything one storey lower: the ground seen there is that of a tile further up on the screen
+// than the pointer's own, and looking at the ground, the roof seen there is that of one further down.
+GridNo GetOtherLevelAtPointer()
+{
+	if (_KeyDown(SHIFT)) return NOWHERE;                  // Shift means the tile
+	INT16 x, y;
+	if (!GetMouseWorldCoords(&x, &y)) return NOWHERE;
+	INT16 dx, dy;
+	FromScreenToCellCoordinates(0, gsInterfaceLevel == I_GROUND_LEVEL ? ROOF_LEVEL_HEIGHT : -ROOF_LEVEL_HEIGHT, &dx, &dy);
+	x += dx;
+	y += dy;
+	if (x < 0 || y < 0 || x >= WORLD_COLS * CELL_X_SIZE || y >= WORLD_ROWS * CELL_Y_SIZE) return NOWHERE;
+	return MAPROWCOLTOPOS(y / CELL_Y_SIZE, x / CELL_X_SIZE);
+}
+
+
+// A roof to stand on that is drawn: once somebody of ours has looked into a room, the engine leaves its roof away
+static bool IsFlatRoofSeen(GridNo const grid)
+{
+	if (gfBasement || gfCaves || FindStructure(grid, STRUCTURE_NORMAL_ROOF) == NULL) return false;
+	for (UINT32 type = FIRSTROOF; type <= FOURTHROOF; ++type)
+	{
+		LEVELNODE const* const roof = FindTypeInRoofLayer(grid, type);
+		if (roof != NULL && !(roof->uiFlags & LEVELNODE_HIDDEN)) return true;
+	}
+	return false;
+}
+
+
+// Something to throw goes to what the player sees at the pointer, without changing the level first. Looking at the
+// roofs: to the ground, where there is no roof at the pointer and none hides that ground (a wall is there, or the
+// inside of a house). Looking at the ground: to a roof, and where that is left away, into the room below.
+static bool IsThrowToOtherLevel()
+{
+	if (!gAimAtAnyLevel || gUIFullTarget != NULL || gpItemPointer != NULL)           return false;
+	if (gCurrentUIMode != ACTION_MODE && gCurrentUIMode != CONFIRM_ACTION_MODE)      return false;
+	if (guiCurrentCursorGridNo == NOWHERE || guiOtherLevelAtCursorGridNo == NOWHERE) return false;
+
+	SOLDIERTYPE const* const sel = GetSelectedMan();
+	if (sel == NULL) return false;
+	ItemCursor const cursor = GetActionModeCursor(sel);
+	if (cursor != TOSSCURS && cursor != TRAJECTORYCURS) return false;
+
+	if (gsInterfaceLevel == I_GROUND_LEVEL) return IsFlatRoofSeen(guiOtherLevelAtCursorGridNo);
+	return FindStructure(guiCurrentCursorGridNo,      STRUCTURE_ROOF) == NULL &&
+	       FindStructure(guiOtherLevelAtCursorGridNo, STRUCTURE_ROOF) == NULL;
+}
+
+
+// The tile the pointer means: the one of the level looked at, or for a throw the one of the other level seen there
+GridNo GetTileAtPointer()
+{
+	return IsThrowToOtherLevel() ? guiOtherLevelAtCursorGridNo : guiCurrentCursorGridNo;
+}
+
+
+// Where a shot or a throw at the pointer goes: to the level of whom it is on, else to the one of the tile
+INT8 GetLevelOfTargetAtPointer()
+{
+	if (gUIFullTarget != NULL) return gUIFullTarget->bLevel;
+	if (IsThrowToOtherLevel()) return gsInterfaceLevel == I_GROUND_LEVEL ? I_ROOF_LEVEL : I_GROUND_LEVEL;
+	return (INT8)gsInterfaceLevel;
 }
 
 

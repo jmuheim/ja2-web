@@ -144,7 +144,7 @@ UICursorID GetProperItemCursor(SOLDIERTYPE* const s, GridNo const map_pos, BOOLE
 		case TOSSCURS:
 		case TRAJECTORYCURS:
 			cursor = activated && gfUIHandlePhysicsTrajectory ? HandleActivatedTossCursor() :
-					HandleNonActivatedTossCursor(s, tgt_grid_no, recalc, cursor_flags, item_cursor);
+					HandleNonActivatedTossCursor(s, tgt ? tgt_grid_no : GetTileAtPointer(), recalc, cursor_flags, item_cursor);
 			break;
 
 		case PUNCHCURS:   cursor = HandlePunchCursor(     s, tgt_grid_no, activated, cursor_flags); break;
@@ -239,7 +239,7 @@ static UICursorID HandleActivatedTargetCursor(SOLDIERTYPE* const s, GridNo const
 		SOLDIERTYPE const* const tgt    = gUIFullTarget;
 		UINT8              const chance =
 			tgt ? SoldierToSoldierBodyPartChanceToGetThrough(s, tgt, s->bAimShotLocation) :
-			SoldierToLocationChanceToGetThrough(s, map_pos, gsInterfaceLevel, s->bTargetCubeLevel, 0);
+			SoldierToLocationChanceToGetThrough(s, map_pos, GetLevelOfTargetAtPointer(), s->bTargetCubeLevel, 0);
 		gfCannotGetThrough = chance < OK_CHANCE_TO_GET_THROUGH;
 	}
 
@@ -251,7 +251,7 @@ static UICursorID HandleActivatedTargetCursor(SOLDIERTYPE* const s, GridNo const
 			GridNo targetTile = gUIFullTarget ? gUIFullTarget->sGridNo : map_pos;
 			giHitChance = is_throwing_knife ? CalcThrownChanceToHit(s, targetTile, s->bShownAimTime / 2, s->bAimShotLocation) :
 				CalcChanceToHitGun(s, targetTile, s->bShownAimTime / 2, s->bAimShotLocation, false);
-			giHitChance *= SoldierToLocationChanceToGetThrough(s, targetTile, gsInterfaceLevel, s->bTargetCubeLevel, 0) / 100.0f;
+			giHitChance *= SoldierToLocationChanceToGetThrough(s, targetTile, GetLevelOfTargetAtPointer(), s->bTargetCubeLevel, 0) / 100.0f;
 		}
 
 		// Attach chance-to-hit to mouse cursor
@@ -427,7 +427,7 @@ static UICursorID HandleNonActivatedTargetCursor(SOLDIERTYPE* const s, GridNo co
 
 	if (fRecalc)
 	{
-		gfCannotGetThrough = SoldierToLocationChanceToGetThrough(s, map_pos, gsInterfaceLevel, s->bTargetCubeLevel, 0) < OK_CHANCE_TO_GET_THROUGH;
+		gfCannotGetThrough = SoldierToLocationChanceToGetThrough(s, map_pos, GetLevelOfTargetAtPointer(), s->bTargetCubeLevel, 0) < OK_CHANCE_TO_GET_THROUGH;
 	}
 
 	// If we begin to move, reset the cursor
@@ -853,7 +853,8 @@ static UICursorID HandleNonActivatedTossCursor(SOLDIERTYPE* const s, GridNo cons
 			}
 
 			INT8  level;
-			bad_ctgh = !CalculateLaunchItemChanceToGetThrough(s, &TempObject, map_pos, gsInterfaceLevel, gsInterfaceLevel * 256, &final_grid_no, armed, &level, TRUE);
+			INT8 const target_level = GetLevelOfTargetAtPointer();
+			bad_ctgh = !CalculateLaunchItemChanceToGetThrough(s, &TempObject, map_pos, target_level, target_level * 256, &final_grid_no, armed, &level, TRUE);
 			BeginPhysicsTrajectoryUI(final_grid_no, level, bad_ctgh);
 		}
 

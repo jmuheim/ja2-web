@@ -52,6 +52,7 @@
 #include "Interface.h"
 #include "Interface_Control.h"
 #include "Interface_Panels.h"
+#include "Soldier_Find.h"
 #include "Soldier_Macros.h"
 #include "Faces.h"
 #include "Font_Control.h"
@@ -528,6 +529,8 @@ void diagSoldier(std::string& j, SOLDIERTYPE const& s)
 	field(j, "aiBusy", s.bActionInProgress);
 	field(j, "myTurn", s.fTurnInProgress);
 	field(j, "sound", s.uiBattleSoundID);   // -1: he said nothing yet
+	field(j, "target", s.sTargetGridNo);     // where his last shot or throw went, with its level
+	field(j, "targetLevel", s.bTargetLevel);
 	j += '}';
 }
 
@@ -871,6 +874,13 @@ extern "C" EMSCRIPTEN_KEEPALIVE int ja2_long_press()
 extern "C" EMSCRIPTEN_KEEPALIVE void ja2_original_touch(int const on)
 {
 	SetOriginalTouchControls(on != 0);
+}
+
+// The page's option: shots and throws reach the level the player is not looking at (Soldier_Find.cc), or only the one
+// looked at, as in the original. On from the start.
+extern "C" EMSCRIPTEN_KEEPALIVE void ja2_aim_any_level(int const on)
+{
+	SetAimAtAnyLevel(on != 0);
 }
 
 // The page's panel strip covers the bottom of the tactical view: the tactical messages ("not enough

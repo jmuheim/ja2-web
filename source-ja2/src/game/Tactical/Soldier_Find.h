@@ -27,6 +27,11 @@ ENUM_BITSET(SoldierFindFlags)
 #define FINDSOLDIERSAMELEVEL(l)	(FIND_SOLDIER_SAMELEVEL | (l) << 16)
 
 SOLDIERTYPE* FindSoldier(GridNo, UINT32 flags);
+SOLDIERTYPE* FindSoldierAtPointer(GridNo);
+GridNo GetOtherLevelAtPointer();
+GridNo GetTileAtPointer();
+INT8 GetLevelOfTargetAtPointer();
+void SetAimAtAnyLevel(bool on);
 
 bool IsOwnedMerc(SOLDIERTYPE const&);
 SoldierFindFlags GetSoldierFindFlags(SOLDIERTYPE const&);

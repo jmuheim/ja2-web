@@ -9,6 +9,7 @@
 #include "Interface_Cursors.h"
 #include "Interface.h"
 #include "Isometric_Utils.h"
+#include "Soldier_Find.h"
 #include "Overhead.h"
 #include "Interface_Items.h"
 #include "GameSettings.h"
@@ -273,7 +274,7 @@ void DrawUICursor()
 			if ( gsInterfaceLevel == I_ROOF_LEVEL )
 			{
 				// If we are over a target, jump to that....
-				if (gUIFullTarget != NULL) gusTargetDropPos = gUIFullTarget->sGridNo;
+				gusTargetDropPos = gUIFullTarget != NULL ? gUIFullTarget->sGridNo : GetTileAtPointer();
 
 				// Put tile on the floor
 				AddTopmostToTail( gusTargetDropPos, FIRSTPOINTERS14 );

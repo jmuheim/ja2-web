@@ -170,6 +170,7 @@ extern UIEventKind guiPendingOverrideEvent;
 extern UICursorID		guiCurrentUICursor;
 // GridNo of the tile the mouse cursor is currently over, or NOWHERE if outside of the viewport
 extern GridNo			guiCurrentCursorGridNo;
+extern GridNo			guiOtherLevelAtCursorGridNo;   // the tile of the level not looked at that is seen there
 // The number of fingers currently down
 extern UINT8 gUIFingersDown;
 

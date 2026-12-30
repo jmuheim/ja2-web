@@ -389,7 +389,9 @@ ItemHandleResult HandleItem(SOLDIERTYPE* const s, INT16 usGridNo, const INT8 bLe
 		if (fFromUI)
 		{
 			// set the target level; if the AI calls this it will have set the level already...
-			s->bTargetLevel = gsInterfaceLevel;
+			// The target's own, who may be on the other one than the player looks at (Soldier_Find.cc). The tiles
+			// of a spread burst are all on the level looked at.
+			s->bTargetLevel = s->fDoSpread ? (INT8)gsInterfaceLevel : bLevel;
 		}
 
 		if (item->getItemClass() != IC_THROWING_KNIFE)
