@@ -1,12 +1,14 @@
 # Jagged Alliance 2 for iPad and iPhone
 
-Play Jagged Alliance 2 in the browser of an iPad or iPhone: with your fingers, offline, and with a walkthrough built in. You bring your own copy of the game.
+Play it in the browser: optimised for touch, works offline, and provides a built-in walkthrough with hints. You need your own copy of the game.
 
 **Play it at https://ja2.josh.ch**
 
 ![A street fight in Drassen on the iPad: a grenade throws a soldier back while the squad holds the bar.](play/shots/battle.jpg)
 
-This is a fork of [ja2-web](https://github.com/Virtastic/ja2-web) by Virtastic, who brought the engine [JA2 Stracciatella](https://ja2-stracciatella.github.io/) to the browser. The original is made for Chrome on a computer. This version is made for touch.
+**Thank you ♥** Kudos to [Virtastic](https://virtastic.app/) (who brought Jagged Alliance 2 to the browser with [ja2-web](https://github.com/Virtastic/ja2-web)), and to the team of [JA2 Stracciatella](https://ja2-stracciatella.github.io/) (whose engine runs it). They did the groundwork, I only built on it.
+
+This is a fork of ja2-web. The original is made for Chrome on a computer, this version for touch.
 
 ## Touch controls
 
@@ -17,19 +19,23 @@ This is a fork of [ja2-web](https://github.com/Virtastic/ja2-web) by Virtastic, 
 | Double tap | Runs there |
 | Tap on an enemy | Opens the shot menu: Do, Aim, Mode |
 | Long press | Uses what fits: opens a door, cuts a fence, bandages a merc, gets into a vehicle |
-| Drag, or drag with two fingers | Selects several mercs, or scrolls the map |
+| Move one finger | Selects multiple mercs |
+| Move two fingers | Moves the map |
+| Tap with two fingers | Makes the next tap a right click |
 
-Buttons for stance, burst, end of turn and quick save stay beside the battlefield, and a slider zooms. On an iPhone the merc's panel moves to the side, so the battlefield keeps its height:
+There are buttons for stance, burst, end of turn, quick save and more, and a slider to zoom. On an iPhone the merc's panel moves to the side, so the battlefield keeps its height:
 
 ![The game on an iPhone: the battlefield on the left, the merc's panel on the right.](play/shots/iphone.jpg)
 
 ## A walkthrough built in
 
-The guide opens over the game, on your own map and at the place you are in. It has hints for the towns, quests and secret places. Each hint gives away only a little at first, and more when you tap again, so you decide how much you learn. It is optional, and you choose which kinds of hints you see.
+The guide opens over the game, on your own map and at the place you are in. It has hints for the towns, quests and secret places. Each hint gives away only a little at first, and more when you tap again, so you decide how much you learn. It is optional: you choose the kinds of hints, or switch them off.
+
+Don't have the manual at hand? You will find explanations for many game features there, too.
 
 ![The guide: the map of Arulco with a dot for every place with hints, and the hints for Drassen airport.](play/shots/guide.jpg)
 
-If you want to see everything, switch on the live game data. The guide then reads the running game: who is where, how many enemies wait in each sector, and which items lie around.
+If you want to see everything, switch on live game data to see who is where, who can be recruited, and how many enemies wait in each sector. You also see which items lie around, marked on the battlefield.
 
 | Enemies, people and items on the map | Items marked on the battlefield |
 |---|---|
@@ -41,7 +47,7 @@ Make a ZIP of your Jagged Alliance 2 folder and choose it once. It is unpacked o
 
 ![The page that asks for the ZIP and explains how to make one.](play/shots/zip.jpg)
 
-Only the original game runs, in any language. Wildfire, Unfinished Business and big mods do not. The import is new and has been tested in Chrome, not yet on an iPad.
+Only the original game runs, in any language. Wildfire, Unfinished Business and big mods are not yet supported.
 
 ## And also
 
@@ -58,6 +64,8 @@ On a computer with a mouse (and if you are not interested in the walkthrough), [
 ## Playing it
 
 Open https://ja2.josh.ch in Safari on your iPad or iPhone, add it to the home screen, and start the game from there before you choose the ZIP: the app on the home screen keeps its own files.
+
+Android devices should work, too, but have been less thoroughly tested.
 
 ## Running it yourself
 

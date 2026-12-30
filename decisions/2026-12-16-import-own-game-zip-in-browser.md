@@ -1,6 +1,6 @@
 # Import the player's own game ZIP in the browser
 
-- **Status:** implemented on 2026-12-29 for the own server, tests pass; not yet tried with an original installation and on the iPad. The public website comes later
+- **Status:** implemented on 2026-12-29, tests pass; online on the [public website](2026-12-29-public-website-on-uberspace.md); used on the iPad by the user (told on 2026-12-31), without measurements
 - **Date:** 2026-12-16
 
 ## Context
@@ -134,5 +134,5 @@ Where the sections above differ from this one, this one is right. The engine is 
 
 **Still open**
 
-- The original installation as a ZIP, on the iPad: the file picker, the time, the memory with the original music, sound effects read on demand.
+- On the iPad the import works (user, 2026-12-31). Not measured there: the time, and the memory with the original music.
 - ~~For the public website: texts that speak of "the Mac", and the savegame backup, which only the own server has~~: done, see [The public website](2026-12-29-public-website-on-uberspace.md).
