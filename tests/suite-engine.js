@@ -1718,6 +1718,60 @@ session('tablet 1180x706, touch, doors, vehicle, right click', { w: 1180, h: 706
     t.eq(inTruck(g), ['Cliff', 'Hamous', 'Mud66'], 'all three sit in it');
   }, { timeout: 90000 });
 
+  // The page announces its band to the engine, which then leaves its cursor out until the band is there
+  // (decisions/2026-12-13-drag-draws-rubber-band.md). Nobody else announces one: a mouse and Stracciatella's own
+  // controls keep their cursor.
+  test('no cursor flashes before a rubber band; a mouse and Stracciatella\'s own controls keep theirs', async (t) => {
+    const g = t.game, C = g.win.__ja2Controls, BAND = 18;
+    await loadTruck(t, g);
+    const p = merc(g, 'Mud66').pos, from = [p.x + 93, p.y - 112], to = [p.x - 57, p.y + 83];
+    const on = (k, a, b) => at(g, 66, a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k);
+    // Every picture the engine draws while fn runs: [mode, whether something is drawn on the ground at from].
+    async function watch(fn) {
+      const rec = [], W = 50, H = 40;
+      let ref = null;
+      g.mouse('mousemove', p.x - 200, p.y + 250, 0);
+      await sleep(400);
+      g.onFrame = (d, w) => {
+        const c = new Uint8Array(W * H * 4);
+        for (let y = 0; y < H; y++) { const i = ((from[1] - H / 2 + y) * w + from[0] - W / 2) * 4; c.set(d.subarray(i, i + W * 4), y * W * 4); }
+        if (!ref) { ref = c; return; }
+        let n = 0;
+        for (let i = 0; i < c.length; i += 4) if (Math.abs(c[i] - ref[i]) + Math.abs(c[i + 1] - ref[i + 1]) + Math.abs(c[i + 2] - ref[i + 2]) > 60) n++;
+        Promise.resolve().then(() => rec.push([state(g).uiMode, n > 15]));   // the mode is reported at the end of the frame
+      };
+      try { await waitFor(() => ref, 5000, 'a picture of the ground'); await fn(); await sleep(400); } finally { g.onFrame = null; }
+      const i = rec.findIndex((r) => r[0] === BAND);
+      return { band: i >= 0, before: (i < 0 ? rec : rec.slice(0, i)).map((r) => r[1]), end: rec.length ? rec[rec.length - 1][1] : null };
+    }
+    async function drag(a, b, rest) {
+      g.touch('touchstart', [on(0, a, b)]);
+      for (let i = 1; i <= 8; i++) { await sleep(30); g.touch('touchmove', [on(i / 8, a, b)]); }
+      await sleep(rest);
+      g.touch('touchend', [on(1, a, b)]);
+    }
+    const ours = await watch(() => drag(from, to, 200));
+    t.ok(ours.band && ours.before.length > 0 && !ours.before.includes(true), 'our drag: the band, and no cursor before it (' + ours.before.length + ' pictures)');
+    t.eq(state(g).mercs.filter((m) => m.multi).length, 3, 'three selected');
+    const mouse = await watch(async () => {
+      g.mouse('mousemove', from[0], from[1], 0); await sleep(300);
+      g.mouse('mousedown', from[0], from[1], 1); await sleep(150);
+      for (let i = 1; i <= 8; i++) { g.mouse('mousemove', from[0] + (to[0] - from[0]) * i / 8, from[1] + (to[1] - from[1]) * i / 8, 1); await sleep(30); }
+      await sleep(100);
+      g.mouse('mouseup', to[0], to[1], 0);
+    });
+    t.ok(mouse.band && mouse.before.includes(true), 'a mouse, right after it: its cursor, then the band');
+    t.eq(state(g).mercs.filter((m) => m.multi).length, 3, 'three selected with it too');
+    try {
+      C.original(true);
+      const own = await watch(() => drag(to, from, 500));
+      t.eq([own.band, own.end], [false, true], 'Stracciatella\'s own: a drag takes the cursor along, no band');
+      t.eq(g.win.Module._ja2_band_next(), 0, 'and the engine takes no announcement with them');
+      await g.press('Escape', 'Escape', 27);
+      await sleep(400);
+    } finally { C.original(false); }
+  }, { timeout: 90000 });
+
   test('no serious errors in the session', async (t) => {
     t.eq(seriousErrors(t.game), [], 'no serious errors');
   });

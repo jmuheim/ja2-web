@@ -14,7 +14,8 @@ The engine reads the pointer once a frame. `controls.js` turns one touch into se
 
    | Gesture | Frames | Why that many |
    |---|---|---|
-   | Rubber band: go there, press, follow, release | 3 each | nothing in the engine is timed there |
+   | Rubber band: go there, press, follow | 2 each, no fixed time (since 2026-12-30; before, 3 and 100 ms) | the engine draws its cursor there until the band shows ([decision](2026-12-13-drag-draws-rubber-band.md)) |
+   | Rubber band: release | 3 | nothing in the engine is timed there |
    | Tap, long press: down, up | 2 | the engine must know what is under the finger |
    | Double tap: each step of the double click | 1 | the engine wants both clicks within 300 ms |
    | Right click: press, release | 1, at least 16 ms | from 300 ms on, the engine takes the button for held and opens the menu |

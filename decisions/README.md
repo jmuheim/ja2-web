@@ -77,7 +77,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-20 | [The canvas's clip box takes the window's size, not 100vw](2026-12-20-clip-box-from-window-size.md) | implemented, iPad test pending |
 | 2026-12-13 | [Keep the controls in `controls.js` with live reload](2026-12-13-controls-js-live-reload.md) | implemented |
 | 2026-12-13 | [Extend Stracciatella's touch mode with synthetic mouse events](2026-12-13-touch-input-through-synthetic-mouse.md) | implemented |
-| 2026-12-13 | [Drag draws the selection rubber band](2026-12-13-drag-draws-rubber-band.md) | implemented; band left open fixed 2026-12-20, iPad test pending |
+| 2026-12-13 | [Drag draws the selection rubber band](2026-12-13-drag-draws-rubber-band.md) | implemented; band left open fixed 2026-12-20, no cursor flashes before the band since 2026-12-30 (patch 0043), iPad test pending |
 | 2026-12-13 | [Double tap makes mercs run](2026-12-13-double-tap-runs.md) | implemented; since 2026-12-21 at the first tap's spot, and sneaking stops running (patch 0019); tests not run yet, iPad test pending |
 | 2026-12-13 | [Long press centers the map on that spot](2026-12-13-long-press-centers-map.md) | removed 2026-12-20 |
 | 2026-12-20 | [Pinch zoom of the battlefield](2026-12-20-pinch-zoom.md) | implemented; the pinch gesture replaced by a slider the same day |

@@ -134,6 +134,7 @@ class Game {
             for (let i = 0; i < all.length; i += 4 * 97) { looked++; if (all[i] + all[i + 1] + all[i + 2] > 60) lit++; }
             if (lit > looked * 0.02) self.firstPicture = { w: fw, h: fh, data: all.slice() };
           }
+          if (self.onFrame) self.onFrame(new Uint8Array(px.buffer, px.byteOffset, fw * fh * 4), fw);   // every picture (BGRA), not a copy
           if (self.grab) { const g = self.grab; self.grab = null; g({ w: fw, h: fh, data: new Uint8Array(px.buffer, px.byteOffset, fw * fh * 4).slice() }); }
         }
         return r;

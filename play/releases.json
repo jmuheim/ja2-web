@@ -1,5 +1,13 @@
 [
   {
+    "version": 5,
+    "date": "2026-12-30",
+    "new": [],
+    "fixed": [
+      "A selection frame starts at once. The cursor no longer flashes where your finger landed."
+    ]
+  },
+  {
     "version": 4,
     "date": "2026-12-30",
     "new": [

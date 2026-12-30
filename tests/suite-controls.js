@@ -107,7 +107,8 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
   });
 
   stubTest(test, 'drag draws the rubber band with the mouse', async (t, s) => {
-    const p = { id: 1, x: 300, y: 200 };
+    const p = { id: 1, x: 300, y: 200 }, M = s.win.Module, told = [];
+    M._ja2_band_next = () => { told.push(s.events.length); return 1; };
     s.touch('touchstart', [p]);
     for (let i = 1; i <= 5; i++) { await sleep(40); s.touch('touchmove', [{ id: 1, x: 300 + 30 * i, y: 200 + 20 * i }]); }
     await sleep(300);
@@ -120,6 +121,11 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     t.ok(down && down.x === 300 && down.y === 200 && down.buttons === 1, 'the button goes down where the finger landed');
     t.ok(ev.some((e) => e.type === 'mousemove' && e.buttons === 1 && e.x > 300), 'the cursor follows with the button held');
     t.ok(up && up.x === 450 && up.y === 300 && up.t > down.t, 'the button comes up where the finger lifted');
+    // Until the box shows, the engine draws its move cursor there: with 100 ms before each step it flashed for 0.2 s.
+    const first = ev.find((e) => e.type === 'mousemove' && e.buttons === 1);
+    t.eq(told, [0], 'the engine is told once, before the first of it, and leaves that cursor out');
+    delete M._ja2_band_next;
+    t.ok(first && first.t - ev[0].t < 150, 'the box follows within a few frames (' + (first && Math.round(first.t - ev[0].t)) + ' ms)');
   });
 
   // The engine reads the pointer once a frame: without a frame between two events it never sees the first one.
@@ -530,11 +536,19 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
       await sleep(400);
       s.touch('touchend', [p]);
       t.eq(s.types(), ['touchstart', 'touchend'], 'no long press either');
+      s.clear();
+      s.win.Module._ja2_band_next = () => told.push('band');
+      s.touch('touchstart', [p]);
+      s.touch('touchmove', [{ id: 1, x: 500, y: 380 }]);
+      s.touch('touchend', [{ id: 1, x: 500, y: 380 }]);
+      await sleep(200);
+      delete s.win.Module._ja2_band_next;
+      t.eq(s.types(), ['touchstart', 'touchmove', 'touchend'], 'a drag stays a touch, no mouse and no rubber band');
       t.ok(mouseBtn(s).hidden, 'no button for the right click');
       t.ok(!s.doc.querySelector('#ja2-mouse [data-act="esc"]').hidden, 'Esc stays');
       t.eq(s.win.localStorage.getItem('ja2_touch'), 'original', 'remembered');
     } finally { C.original(false); }
-    t.eq(told, [1, 0], 'on, off');
+    t.eq(told, [1, 0], 'on, off, and no rubber band announced');
     t.eq(s.win.localStorage.getItem('ja2_touch'), null, 'the gestures are the default');
     s.clear();
     const q = { id: 1, x: 400, y: 300 };

@@ -63,7 +63,7 @@ All in [controls.js](play/controls.js), on top of Stracciatella's touch mode, th
 | Double tap | the mercs run there, in real time and in turn-based combat; crouched and prone mercs keep their stance ([decision](decisions/2026-12-13-double-tap-runs.md)) |
 | Tap on an enemy | the crosshair with a small menu: Do (shoot), Aim, Mode |
 | Long press (0.2 s) | on the selected merc: the movement menu, or he bandages himself when he bleeds and holds a first aid kit; on another merc of ours: bandage him with a first aid kit in hand, else his assignment menu; with a tool in hand on a spot that fits it: use it at once (wire cutters on a fence, tool kit or gas can on a vehicle; not weapons); on a door, container, switch or items: use the hand, so it opens and closes doors; on a vehicle: all selected mercs get in ([decision](decisions/2026-12-20-long-press-on-the-battlefield.md)) |
-| Drag | draws the selection rubber band, from where the finger landed ([decision](decisions/2026-12-13-drag-draws-rubber-band.md)) |
+| Drag | draws the selection rubber band, from where the finger landed, without a flash of the move cursor before it ([decision](decisions/2026-12-13-drag-draws-rubber-band.md)) |
 | Two fingers drag | scrolls the map |
 | Two-finger tap | the next tap is a right click, held as long as the finger rests; then taps are left clicks again ([decision](decisions/2026-12-29-right-click-and-original-controls.md)) |
 
@@ -132,6 +132,7 @@ The first commits after v1.0.4, one for each, in this order (`git log --reverse 
 | 0040 | Fix: a savegame loaded with the movement menu open no longer keeps the menu, which took the taps ([decision](decisions/2026-12-29-android-emulator-tests.md)) |
 | 0041 | Fix: the SirTech/TopWare splash is as large as the main menu, no longer larger than the screen ([decision](decisions/2026-12-19-small-engine-fixes.md)) |
 | 0042 | Fix: "Continue" on the main menu wakes up when the first savegame is imported ([decision](decisions/2026-12-13-savegame-export-import.md)) |
+| 0043 | No cursor before the page's rubber band; a mouse and Stracciatella's own controls keep theirs ([decision](decisions/2026-12-13-drag-draws-rubber-band.md)) |
 
 ## Debugging and tests
 

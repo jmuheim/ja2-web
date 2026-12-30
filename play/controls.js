@@ -586,7 +586,8 @@
     var TAP2_MS = 400;    // two-finger tap: first finger down to last finger up
     var TAP_UP_MS = 50;   // replayed touchend trails its touchstart by this and by two engine frames, so the
                           // engine has looked at what's under the finger before the up arrives
-    var PRESS_MS = 100;   // drag: hover → press → follow, so the press sees what's under the cursor
+    var BAND_FRAMES = 2;  // drag: hover → press → follow, each this many engine frames after the one before, so the press
+                          // sees what's under the pointer
     var TWO_MS = 60;      // off the battlefield: how long the first finger waits for a second one
     var RIGHT_MS = 160;   // right click: a finger resting this long holds the button down (before, it may still be a two-finger drag)
     var LONG_MS = 200;    // a finger resting this long is a long press: it acts at once, not at the lift
@@ -634,8 +635,13 @@
     function dragTo(type, buttons){ var p = clampToField(g.x, g.y); mouseAt(type, buttons, p[0], p[1]); }
     // The engine anchors the box where the pointer is in the first frame that sees the button down, and draws it
     // from the next ones: each step waits for its frames (afterFrames), or the box starts elsewhere or not at all.
+    // Not for a fixed time as well (it was 100 ms each): the box comes sooner. The hover stays: without it the press
+    // acts on what the pointer was on before (an enemy: a shot). The engine's cursor would flash there meanwhile:
+    // ja2_band_next (Touch_UI.cc) leaves it out. Only this drag calls it, no mouse and not Stracciatella's own controls.
     function startDrag(){
       g.mode = 'drag';
+      var M = window.Module;
+      if (M && typeof M._ja2_band_next === 'function') M._ja2_band_next();   // no cursor there until the box shows
       mouseAt('mousemove', 0, g.x0, g.y0);
       afterFrames(function(){
         g.pressed = true;
@@ -644,8 +650,8 @@
           g.dragging = true;
           dragTo('mousemove', 1);                   // catch up with the finger
           if (g.ended) afterFrames(endDrag, STEP_MS);
-        }, PRESS_MS);
-      }, PRESS_MS);
+        }, 0, BAND_FRAMES);
+      }, 0, BAND_FRAMES);
     }
     function endDrag(){
       var p = clampToField(g.x, g.y), x0 = g.x0, y0 = g.y0;
