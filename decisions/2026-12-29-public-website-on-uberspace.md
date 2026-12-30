@@ -33,6 +33,7 @@ The user asked for this, without a new key and as in another project of theirs: 
 - **`publish`** takes the address from `deploy/uberspace/target` (not in git, as the repository is public) and asks no questions (`BatchMode`): a key with a passphrase has to be in the user's ssh-agent.
 - **What this opens:** the script runs with all the user's rights, and Claude can edit it. So a change to it is shown to the user before the next upload.
 - **Only when the user says "deploy".**
+- **A deploy also pushes** (user, 2026-12-30; before, only the user pushed). The push comes first: the engine's source has to be on GitHub before the engine is online, and the commits of the page are then there too. Only the branch `touch-devices-and-walkthrough`, never with force, never `main`. Before it, `git log --format='%h %ae %ce' origin/touch-devices-and-walkthrough..HEAD` shows whether every commit has the noreply address, since a pushed address cannot be taken back. "Commit" alone does not push.
 - **Every upload is a release** with an entry in `play/releases.json`, since the game shows it and asks before it updates; the script stops without one ([decision](2026-12-30-whats-new-and-ask-before-an-update.md)).
 - **Not chosen:** a deploy key in the project folder (it would lie there for good), an ssh-agent of its own in a folder the sandbox allows (one more thing to start each time), and excepting `ssh` as a whole (every server, every command).
 
