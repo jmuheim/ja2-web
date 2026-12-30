@@ -18,6 +18,7 @@ The user (2026-12-29): the README should show the most important selling points 
 - **The canonical address and the preview picture** of the original's site are gone from the start page. Our own came with the [public website](2026-12-29-public-website-on-uberspace.md).
 - **The pictures** are in `play/shots/`, used by the README and the start page: JPEG, 1600 px wide, 1.6 MB together. They show the game's art, as screenshots of any game do. That is different from the [menu icons](2026-12-14-public-fork-of-ja2-web.md) cut out of the game, which were removed.
 - **A big "Thank you"** (user, 2026-12-30: very far up, because "I only benefit from their groundwork"): to Virtastic for ja2-web and to the team of JA2 Stracciatella for the engine, with links to both. A red heart stands beside it (user, 2026-12-30): a character of our own font, drawn like the red 2 in the title. It is as big as the title and stands right below the Play button, before any picture, so it is on the first screen on the iPad and on an upright iPhone.
+- **The texts are the user's own words** (2026-12-31): the gestures with one and two fingers, the guide as a stand-in for the manual, Android as less tested, and a link to Virtastic's site again, now in the thanks. Do not reword them unasked.
 
 ## How the pictures were made
 

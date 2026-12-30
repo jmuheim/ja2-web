@@ -1,5 +1,13 @@
 [
   {
+    "version": 8,
+    "date": "2026-12-31",
+    "new": [
+      "The start page says more clearly how to play with your fingers, and what the guide and the live game data show."
+    ],
+    "fixed": []
+  },
+  {
     "version": 7,
     "date": "2026-12-31",
     "new": [
