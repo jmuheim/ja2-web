@@ -37,8 +37,9 @@ async function fullScreenSwitch(t, g) {
   const change = () => d.dispatchEvent(new g.win.Event('fullscreenchange'));
   const key = () => g.win.localStorage.getItem('ja2_fullscreen');
   const tap = () => g.win.dispatchEvent(new g.win.Event('touchend'));
-  Object.defineProperty(d, 'fullscreenEnabled', { configurable: true, get: () => enabled });
-  Object.defineProperty(d, 'fullscreenElement', { configurable: true, get: () => full });
+  const nav = g.win.navigator, media = g.win.matchMedia;
+  for (const n of ['fullscreenEnabled', 'webkitFullscreenEnabled']) Object.defineProperty(d, n, { configurable: true, get: () => enabled });
+  for (const n of ['fullscreenElement', 'webkitFullscreenElement']) Object.defineProperty(d, n, { configurable: true, get: () => full });
   root.requestFullscreen = () => { asked++; full = root; change(); return Promise.resolve(); };
   d.exitFullscreen = () => { full = null; change(); return Promise.resolve(); };
   try {
@@ -54,9 +55,27 @@ async function fullScreenSwitch(t, g) {
     t.eq(asked, 2, 'the button does');
     b.click();
     t.eq([full, key()], [null, null], 'off: left and forgotten');
+    // Android from the home screen fills the screen already. iOS says the same, but its bar is there (WebKit bug 264218).
+    g.win.matchMedia = (q) => (/display-mode: fullscreen/.test(q) ? { matches: true } : media.call(g.win, q));
+    change();
+    t.ok(!shown(b), 'not offered in an app that fills the screen');
+    Object.defineProperty(nav, 'standalone', { configurable: true, value: true });
+    change();
+    t.ok(shown(b), 'offered in the home screen app of iOS, which only says that it does');
+    // With WebKit's old names only.
+    Object.defineProperty(d, 'fullscreenEnabled', { configurable: true, value: undefined });
+    Object.defineProperty(d, 'fullscreenElement', { configurable: true, value: undefined });
+    root.requestFullscreen = d.exitFullscreen = undefined;
+    root.webkitRequestFullscreen = () => { asked++; full = root; d.dispatchEvent(new g.win.Event('webkitfullscreenchange')); };
+    d.webkitExitFullscreen = () => { full = null; d.dispatchEvent(new g.win.Event('webkitfullscreenchange')); };
+    b.click();
+    t.eq([asked, !!full, b.classList.contains('on')], [3, true, true], 'on with the old names');
+    b.click();
+    t.eq([full, key()], [null, null], 'and off');
   } finally {
     g.win.localStorage.removeItem('ja2_fullscreen');
-    delete d.fullscreenEnabled; delete d.fullscreenElement; delete root.requestFullscreen; delete d.exitFullscreen;
+    for (const n of ['fullscreenEnabled', 'webkitFullscreenEnabled', 'fullscreenElement', 'webkitFullscreenElement', 'exitFullscreen', 'webkitExitFullscreen']) delete d[n];
+    delete root.requestFullscreen; delete root.webkitRequestFullscreen; delete nav.standalone; g.win.matchMedia = media;
     change();
   }
 }

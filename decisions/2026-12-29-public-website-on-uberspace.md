@@ -1,7 +1,7 @@
 # The public website: ja2.josh.ch on Uberspace
 
 - **Date:** 2026-12-29
-- **Status:** online since 2026-12-29; `deploy.sh check` finds everything in order, and the user reports that it works. Claude can upload it once the script is excepted from the sandbox
+- **Status:** online since 2026-12-29; `deploy.sh check` finds everything in order, and the user reports that it works. Claude uploads it when the user says "deploy" (first time 2026-12-29, engine 963a8a7fec18)
 
 ## Context
 
@@ -53,5 +53,4 @@ The user asked for this, without a new key and as in another project of theirs: 
 
 ## Open
 
-- An upload by Claude.
 - `.github/FUNDING.yml` still names Virtastic.

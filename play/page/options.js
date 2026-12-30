@@ -7,29 +7,48 @@
 var fullScreen = (function(){
   var KEY = 'ja2_fullscreen', left = false;
   function wanted(){ try { return localStorage.getItem(KEY) === '1'; } catch(e){ return false; } }
-  function active(){ return !!document.fullscreenElement; }
+  // Also by WebKit's old names: what an iPad's home screen app has is not documented.
+  function can(){ return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled); }
+  function active(){ return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function failed(e){ left = true; console.warn('[full screen]', e); window.__ja2Toast('Full screen is not possible here', 'err'); scaleSetting.update(); }
   function enter(){
     try {
-      var p = document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-      if (p) p.catch(function(e){ left = true; console.warn('[full screen]', e); });
-    } catch(e){ left = true; console.warn('[full screen]', e); }
+      var el = document.documentElement;
+      var p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen();
+      if (p) p.catch(failed);
+    } catch(e){ failed(e); }
   }
-  window.addEventListener('touchend', function(){ if (wanted() && !left && !active() && document.fullscreenEnabled) enter(); }, true);
-  document.addEventListener('fullscreenchange', function(){
+  window.addEventListener('touchend', function(){ if (wanted() && !left && !active() && can()) enter(); }, true);
+  function changed(){
     // Gone while the app is still in front: that was the player, not a change to another app.
     if (!active()) setTimeout(function(){ if (!active() && document.visibilityState === 'visible') left = true; scaleSetting.update(); }, 600);
     scaleSetting.update();
-  });
+  }
+  document.addEventListener('fullscreenchange', changed);
+  document.addEventListener('webkitfullscreenchange', changed);
+  document.addEventListener('webkitfullscreenerror', function(){ if (!document.documentElement.requestFullscreen) failed('webkitfullscreenerror'); });
   document.addEventListener('visibilitychange', function(){ if (document.hidden && active()) left = false; });
   return {
-    // Not where the app fills the screen already (Android, from the home screen).
-    offered: function(){ return navigator.maxTouchPoints > 0 && !!document.fullscreenEnabled && (active() || !matchMedia('(display-mode: fullscreen)').matches); },
+    // Not where the app fills the screen already (Android, from the home screen). iOS says so too, with its bar on
+    // the screen (https://bugs.webkit.org/show_bug.cgi?id=264218); only there navigator.standalone exists.
+    offered: function(){
+      return navigator.maxTouchPoints > 0 && can() &&
+        (active() || navigator.standalone !== undefined || !matchMedia('(display-mode: fullscreen)').matches);
+    },
+    // For the log: what this browser says about it.
+    info: function(){
+      return 'full screen ' + !!document.fullscreenEnabled + '/' + !!document.webkitFullscreenEnabled + ', standalone ' + navigator.standalone +
+        ', display-mode fullscreen ' + matchMedia('(display-mode: fullscreen)').matches +
+        ', window ' + innerWidth + 'x' + innerHeight + ', screen ' + screen.width + 'x' + screen.height;
+    },
     on: function(){ return wanted() && !left; },
     set: function(on){
       try { if (on) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch(e){}
       left = false;
       if (on && !active()) enter();
-      if (!on && active()) document.exitFullscreen().catch(function(){});
+      if (!on && active()){
+        if (document.exitFullscreen) document.exitFullscreen().catch(function(){}); else document.webkitExitFullscreen();
+      }
     }
   };
 })();
@@ -242,7 +261,7 @@ var flight = (function(){
     }, true);
   });
   window.addEventListener('ja2state', function(e){ onState(e.detail); });
-  add('start', 'page started, ' + (navigator.userAgent.match(/\(([^)]*)\)/) || [])[1]);
+  add('start', 'page started, ' + (navigator.userAgent.match(/\(([^)]*)\)/) || [])[1] + ', ' + fullScreen.info());
 
   var api = {
     add: add,
