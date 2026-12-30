@@ -1,6 +1,6 @@
 # The buttons touch, in one row where they fit
 
-- **Status:** implemented (`controls.js`), tests pass, iPad and iPhone test pending
+- **Status:** implemented (`controls.js`), tests pass, iPad and iPhone test pending. Since 2026-12-30 the buttons are 27 px with icons instead of 44 to 48 px with words, see [the look of the game's panel](2026-12-30-pixel-look.md); still without gaps, but the bar is no longer as wide as the panel
 - **Date:** 2026-12-29
 - **Changes:** the button bar of [the dock on the right](2026-12-29-dock-right-messages-lifted.md), the place of Restart from [the clock cursor that stays](2026-12-29-clock-cursor-freeze.md)
 

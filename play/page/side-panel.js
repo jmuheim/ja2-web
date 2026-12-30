@@ -243,7 +243,7 @@ var sidePanel = (function(){
     ['mousedown', 'mousemove', 'mouseup'].forEach(function(type){ el.addEventListener(type, onMouse); });
     el.addEventListener('contextmenu', function(e){ e.preventDefault(); });
     toggle = document.createElement('button');
-    toggle.id = 'ja2-panel-x'; toggle.type = 'button'; toggle.hidden = true;
+    toggle.id = 'ja2-panel-x'; toggle.type = 'button'; toggle.className = 'px-key'; toggle.hidden = true;
     toggle.addEventListener('click', function(){
       dockTop = !dockTop;
       try { if (dockTop) localStorage.setItem('ja2_dock', 'top'); else localStorage.removeItem('ja2_dock'); } catch(e){}
@@ -278,7 +278,7 @@ var sidePanel = (function(){
       hook();
       toggle.hidden = x == null;
       if (x == null) return;
-      toggle.textContent = dockTop ? '▼' : '▲';
+      if (toggle.dataset.to !== (dockTop ? 'lower' : 'raise')) toggle.innerHTML = __ja2Pixels.icon(toggle.dataset.to = dockTop ? 'lower' : 'raise');
       toggle.title = dockTop ? 'Move the panel and the buttons to the bottom' : 'Move the panel and the buttons to the top';
       toggle.style.left = x + 'px'; toggle.style.top = y + 'px';
     },
@@ -293,12 +293,12 @@ var sidePanel = (function(){
       el.style.left = left + 'px'; el.style.top = top + 'px';
       el.style.width = SIDE_COL_W * k + 'px'; el.style.height = (fbH - PANEL_ROWS) * k + 'px';
       el.hidden = false;
-      // For the guide's book (guide.js, 40 px): does it fit into the column above its pieces? 8 px from the top
+      // For the guide's book (guide.js, as big as our other buttons): does it fit into the column above its pieces? 8 px from the top
       // edge, less where it is tight (--ja2-book). On a long, low phone the pieces fill the column; then the
       // book goes left of it.
-      var free = top + (fbH - PANEL_ROWS - SIDE_COL_H) * k;
-      el.parentNode.classList.toggle('full', free < 42);
-      document.documentElement.style.setProperty('--ja2-book', Math.max(0, Math.min(8, (free - 40) / 2)) + 'px');
+      var free = top + (fbH - PANEL_ROWS - SIDE_COL_H) * k, book = __ja2Pixels.key;
+      el.parentNode.classList.toggle('full', free < book + 2);
+      document.documentElement.style.setProperty('--ja2-book', Math.max(0, Math.min(8, (free - book) / 2)) + 'px');
       document.documentElement.style.setProperty('--ja2-col', window.innerWidth - left + 'px');
     },
     // The strip (zoom): on or off, and placed at (left, top) CSS px, k CSS px per framebuffer px.

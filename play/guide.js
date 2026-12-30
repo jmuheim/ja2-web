@@ -336,30 +336,25 @@
 
   // --- Drawing -----------------------------------------------------------------------------------------
   var CSS = [
-    '#ja2-guide-btn{position:fixed;z-index:50;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 8px);',
-    ' width:40px;height:40px;border-radius:50%;border:1px solid rgba(201,189,160,.45);background:rgba(12,10,8,.55);color:#c9bda0;',
-    ' display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;touch-action:manipulation;',
-    ' -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}',
-    '#ja2-guide-btn:active{background:rgba(198,154,82,.35);border-color:#c69a52}',
-    '#ja2-guide-btn[hidden]{display:none}',
-    '#ja2-guide-btn svg{width:22px;height:22px}',
+    '#ja2-guide-btn{position:fixed;z-index:50;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 8px)}',
+    '#ja2-guide-btn::before{content:"";position:absolute;inset:-8px}',              // room for a finger
     '#ja2-guide-btn .badges{position:absolute;top:100%;right:0;margin-top:3px;display:flex;gap:2px;pointer-events:none}',
     // Beside the book where the side panel's column has the merc's values below it.
-    '#wrap.side:not(.full)~#ja2-guide-btn .badges{top:11px;right:100%;margin:0 4px 0 0}',
+    '#wrap.side:not(.full)~#ja2-guide-btn .badges{top:calc(7*var(--px));right:100%;margin:0 4px 0 0}',
     '#wrap.side:not(.full)~#ja2-guide-btn{top:calc(env(safe-area-inset-top) + var(--ja2-book,8px))}',
     // Left of the column where its pieces reach up to the book (page/side-panel.js, place), and left of the
     // panel in the dock at the top, or below it where it is as wide as the window (page/layout.js).
     '#wrap.side.full~#ja2-guide-btn,#wrap.docktop~#ja2-guide-btn{right:calc(var(--ja2-col) + 8px)}',
     '#wrap.docktop~#ja2-guide-btn,#wrap.docktop~#ja2-marks-off{top:var(--ja2-top)}',
-    '#ja2-guide-btn .badges i{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;color:#0c0a08;',
-    ' font:700 11px/18px sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 1px rgba(12,10,8,.7)}',
+    '#ja2-guide-btn .badges i{min-width:calc(13*var(--px));height:calc(13*var(--px));padding:0 calc(3*var(--px));box-sizing:border-box;color:#0c0a08;text-shadow:none;',
+    ' font-style:normal;line-height:calc(13*var(--px));text-align:center;box-shadow:0 0 0 var(--px) #0d0b06}',
     '#ja2-marks{position:fixed;inset:0;z-index:40;pointer-events:none}',
     '#ja2-marks[hidden],#ja2-marks-off[hidden]{display:none}',
     '#ja2-marks i{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;box-sizing:border-box;border:2.5px solid;',
     ' box-shadow:0 0 0 1.5px rgba(12,10,8,.8),inset 0 0 0 1.5px rgba(12,10,8,.8);animation:ja2-mark 1.6s ease-in-out infinite}',
     '@keyframes ja2-mark{50%{transform:scale(1.3)}}',
-    '#ja2-marks b{position:absolute;height:16px;box-sizing:border-box;padding:0 5px;border-radius:8px;background:rgba(12,10,8,.78);',
-    ' font:600 11px/16px system-ui,-apple-system,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#ja2-marks b{position:absolute;height:16px;box-sizing:border-box;padding:0 5px;background:rgba(13,11,6,.8);',
+    ' font:400 calc(12*var(--px))/16px "ja2 small",system-ui,-apple-system,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     // A person a tip names, shown on the battlefield (lookAt).
     '#ja2-look{position:fixed;inset:0;z-index:41;pointer-events:none}',
     '#ja2-look[hidden]{display:none}',
@@ -367,49 +362,44 @@
     ' box-shadow:0 0 0 2px rgba(12,10,8,.7),inset 0 0 0 2px rgba(12,10,8,.7);animation:ja2-look 1.1s ease-in-out infinite}',
     '@keyframes ja2-look{50%{scale:1.18;opacity:.65}}',
     '#ja2-look b[hidden]{display:none}',
-    '#ja2-look b{position:absolute;transform:translate(-50%,-100%);padding:4px 10px;border-radius:12px;background:rgba(12,10,8,.85);',
-    ' border:1px solid #dcb56c;color:#f3e2bd;font:600 14px/1.2 system-ui,-apple-system,sans-serif;white-space:nowrap;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}',
+    '#ja2-look b{position:absolute;transform:translate(-50%,-100%);padding:4px 10px;background:rgba(13,11,6,.86);',
+    ' border:var(--px) solid #dcb56c;color:#f3e2bd;font:400 calc(12*var(--px))/1.2 "ja2 text",system-ui,-apple-system,sans-serif;white-space:nowrap;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}',
     // The tips of the loaded sector on the battlefield (drawField).
     '#ja2-field{position:fixed;z-index:46;display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:300px;pointer-events:none;',
     ' font:400 14px/1.35 system-ui,-apple-system,sans-serif;color:#c9bda0;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
     '#ja2-field[hidden]{display:none}',
-    '#ja2-field button{font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;pointer-events:auto}',
+    '#ja2-field button:not(.px-key){font:inherit}',
+    '#ja2-field button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;pointer-events:auto}',
     '#ja2-field .tops{display:flex;flex:none;max-width:100%}',
-    '#ja2-field .top{height:36px;padding:0 12px 0 9px;border-radius:18px;border:1px solid rgba(201,189,160,.45);background:rgba(12,10,8,.72);color:#f3e2bd;',
-    ' font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap}',
-    '#ja2-field .top:not(:last-child){border-radius:18px 0 0 18px;border-right:0}',
-    '#ja2-field .top:not(:first-child){border-radius:0 18px 18px 0}',
-    '#ja2-field .top.on:not(:only-child){background:rgba(74,56,30,.86)}',
-    '#ja2-field .top svg{width:18px;height:18px;color:#dcb56c}',
-    '#ja2-field .top em{font-style:normal;color:#c69a52;font-size:11px}',
+    // Its buttons look like the others (page/pixels.js), its texts are for reading: in the system's font.
+    '#ja2-field .top,#ja2-field .foot button{padding:0 calc(8*var(--px))}',
+    '#ja2-field .top::before,#ja2-field .foot button::before{content:"";position:absolute;inset:-5px 0}',
     '#ja2-field .list{width:100%;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:flex-start;pointer-events:auto;scrollbar-width:none}',
     '#ja2-field .list[hidden]{display:none}',
-    '#ja2-field .row{flex:none;max-width:100%;box-sizing:border-box;min-height:34px;padding:5px 11px 5px 9px;border-radius:10px;border:1px solid rgba(201,189,160,.22);border-left:4px solid var(--c);',
-    ' background:rgba(12,10,8,.72);color:#e7dcc2;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '#ja2-field .row{flex:none;max-width:100%;box-sizing:border-box;min-height:34px;padding:5px 11px 5px 9px;border:var(--px) solid #0d0b06;border-left:calc(4*var(--px)) solid var(--c);',
+    ' background:rgba(24,22,13,.8);color:#e7dcc2;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '#ja2-field .row.new{color:#a5987e}',
     '#ja2-field .row.on{white-space:normal;width:100%;background:rgba(12,10,8,.88);cursor:pointer}',
     '#ja2-field .row.on p{margin:0 0 6px}',
     '#ja2-field .row .more{color:#c69a52;font-size:13px}',
     '#ja2-field .row .close{float:right;width:34px;height:34px;margin:-6px -11px 0 4px;padding:0;border:0;background:none;color:#a5987e;font-size:15px}',
     '#ja2-field .row.it{display:flex;align-items:center;gap:7px;padding-right:9px}',
-    '#ja2-field .row.it svg{flex:none;width:15px;height:15px;color:var(--c)}',
+    '#ja2-field .row.it svg{color:var(--c)}',
     '#ja2-field .row.it span{overflow:hidden;text-overflow:ellipsis}',
     '#ja2-field .row.it small{flex:none;font-size:11px;color:#a5987e}',
     '#ja2-field .row.it.at{background:rgba(74,56,30,.9);border-color:#dcb56c}',
     '#ja2-field .foot{display:flex;flex-wrap:wrap}',
-    '#ja2-field .foot button{height:32px;padding:0 11px;border-radius:16px;border:1px solid rgba(201,189,160,.35);background:rgba(12,10,8,.72);color:#c9bda0;font-size:13px}',
     '.look{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}',
     '#ja2-guide .look button,#ja2-guide .person button.lk,#ja2-field .look button{height:34px;padding:0 12px 0 9px;border-radius:17px;border:1px solid #dcb56c;background:rgba(198,154,82,.3);color:#f3e2bd;font-weight:600;',
     ' display:flex;align-items:center;gap:6px}',
     '#ja2-guide .person button.lk{height:28px;font-size:13px}',
     '.look svg,.lk svg{width:16px;height:16px;flex:none}',
-    '#ja2-marks-off{position:fixed;z-index:50;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 56px);',
-    ' height:40px;padding:0 12px;border-radius:20px;border:1px solid rgba(192,154,217,.6);background:rgba(12,10,8,.7);color:#e2cdf0;',
-    ' font:600 13px/1 system-ui,-apple-system,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}',
+    '#ja2-marks-off{position:fixed;z-index:50;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + var(--key) + 16px);',
+    ' padding:0 calc(9*var(--px));color:#e2cdf0}',
     // With the side panel, over the battlefield: beside the book in the column are its badges.
-    '#wrap.side~#ja2-marks-off{right:calc(var(--ja2-col) + 8px)}',
-    '#wrap.side.full~#ja2-marks-off,#wrap.docktop~#ja2-marks-off{right:calc(var(--ja2-col) + 56px)}',
-    '#wrap.docktop.wide~#ja2-marks-off{left:8px;right:auto;top:calc(var(--ja2-top) + 66px)}',
+    // Left of the book, or of the switch for the exits where the book is over the column (page/exits.js).
+    '#wrap.side~#ja2-marks-off,#wrap.docktop~#ja2-marks-off{right:calc(var(--ja2-col) + var(--key) + 16px)}',
+    '#wrap.docktop.wide~#ja2-marks-off{left:8px;right:auto;top:calc(var(--ja2-top) + var(--key) + 26px)}',
     '#ja2-guide{position:fixed;z-index:9000;inset:0;display:flex;flex-direction:column;background:#0c0a08;color:#c9bda0;',
     ' padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);',
     ' font:400 15px/1.4 system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}',
@@ -497,12 +487,6 @@
                     recruit:'#c09ad9', secret:'#a6a39a', mechanic:'#a9b4bf' };
   var KIND = { town:'Town', sam:'SAM site', mine:'Mine', underground:'Underground', wilderness:'Wilderness',
                special:'Special place', screen:'Screen', topic:'Topic' };
-  var BOOK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
-             '<path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5z"/><path d="M12 6v14"/></svg>';
-
-  var BULB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
-             '<path d="M8.5 15.5a6 6 0 1 1 7 0c-.8.6-1 1.3-1 2.5h-5c0-1.2-.2-1.9-1-2.5z"/><path d="M10 21h4"/></svg>';
-  var CRATE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16zM3.5 8l8.5 4.5L20.5 8M12 12.5v8"/></svg>';
   var TARGET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/>' +
                '<circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg>';
 
@@ -769,7 +753,7 @@
     var show = marksOn && !box && window.__ja2Screen === GAME;
     if (!marksOff && show){
       marksOff = document.createElement('button');
-      marksOff.id = 'ja2-marks-off'; marksOff.type = 'button'; marksOff.textContent = '✕ Item marks';
+      marksOff.id = 'ja2-marks-off'; marksOff.type = 'button'; marksOff.className = 'px-key'; marksOff.innerHTML = __ja2Pixels.icon('close') + '<span>Item marks</span>';
       marksOff.addEventListener('mouseup', function(e){ e.stopPropagation(); });
       marksOff.addEventListener('click', function(e){ e.stopPropagation(); marksOff.blur(); setMarks(false); });
       document.body.appendChild(marksOff);
@@ -868,24 +852,24 @@
     if (key !== fieldKey){
       var list = fieldEl.querySelector('.list'), top = list && list.dataset.of === which ? list.scrollTop : 0;
       fieldKey = key;
-      fieldEl.innerHTML = '<div class="tops">' + (tips.length ? fieldTop('tips', BULB, tips.length, 'tip', open && which === 'tips', 'Tips for this sector') : '') +
-        (items ? fieldTop('items', CRATE, items.length, 'item', open && which === 'items', 'What lies here and you have not seen yet') : '') + '</div>' +
+      fieldEl.innerHTML = '<div class="tops">' + (tips.length ? fieldTop('tips', 'bulb', tips.length, 'tip', open && which === 'tips', 'Tips for this sector') : '') +
+        (items ? fieldTop('items', 'crate', items.length, 'item', open && which === 'items', 'What lies here and you have not seen yet') : '') + '</div>' +
         (!open ? '' : '<div class="list" data-of="' + which + '">' + (which === 'items' ? items.length ? itemRows(items).map(fieldItem).join('') : '<div class="row">Nothing left that you have not seen</div>' :
-          tips.map(fieldTip).join('') + '<div class="foot"><button type="button" data-field="guide">' + (off ? off + ' more in the guide' : 'Guide') + '</button>' +
-          (st.live && marksSupported() ? '<button type="button" data-field="marks">' + (marksOn ? 'Hide the item marks' : 'Mark the items') + '</button>' : '') + '</div>') + '</div>');
+          tips.map(fieldTip).join('') + '<div class="foot"><button type="button" class="px-key" data-field="guide">' + (off ? off + ' more in the guide' : 'Guide') + '</button>' +
+          (st.live && marksSupported() ? '<button type="button" class="px-key" data-field="marks">' + (marksOn ? 'Hide the item marks' : 'Mark the items') + '</button>' : '') + '</div>') + '</div>');
       if (open) fieldEl.querySelector('.list').scrollTop = top;
     }
     fieldEl.hidden = false;
     placeField();
   }
   function fieldTop(of, icon, n, word, on, title){
-    return '<button type="button" class="top' + (on ? ' on' : '') + '" data-field="' + of + '" title="' + (on ? 'Fold away' : title) + '">' + icon +
-           n + ' ' + word + (n === 1 ? '' : 's') + '<em>' + (on ? '▲' : '▼') + '</em></button>';
+    return '<button type="button" class="top px-key' + (on ? ' on' : '') + '" data-field="' + of + '" title="' + (on ? 'Fold away' : title) + '">' + __ja2Pixels.icon(icon) +
+           '<span>' + n + ' ' + word + (n === 1 ? '' : 's') + '</span></button>';
   }
   function fieldItem(r){
     var at = spot && spot.key === r.key, n = r.spots.length;
     var more = n > 1 ? (at ? spotTurn[r.key] + 1 + ' of ' + n : n + ' places') : roomy() ? KIND_TEXT[r.kind] + (r.roof ? ', roof' : '') : '';   // on a phone the name needs the room; the colour says it
-    return '<button type="button" class="row it' + (at ? ' at' : '') + '" style="--c:' + KIND_COLOR[r.kind] + '" data-spot="' + esc(r.key) + '" title="Show on the battlefield">' + TARGET +
+    return '<button type="button" class="row it' + (at ? ' at' : '') + '" style="--c:' + KIND_COLOR[r.kind] + '" data-spot="' + esc(r.key) + '" title="Show on the battlefield">' + __ja2Pixels.icon('target') +
            '<span>' + esc(itemName(r)) + '</span>' + (more ? '<small>' + esc(more) + '</small>' : '') + '</button>';
   }
   function fieldTip(t){
@@ -1191,8 +1175,8 @@
     }
     if (!btn){
       btn = document.createElement('button');
-      btn.id = 'ja2-guide-btn'; btn.type = 'button'; btn.title = titleText(); btn.setAttribute('aria-label', titleText());
-      btn.innerHTML = BOOK + '<span class="badges"></span>';
+      btn.id = 'ja2-guide-btn'; btn.type = 'button'; btn.className = 'px-key'; btn.title = titleText(); btn.setAttribute('aria-label', titleText());
+      btn.innerHTML = __ja2Pixels.icon('book') + '<span class="badges"></span>';
       btn.addEventListener('mouseup', function(e){ e.stopPropagation(); });
       btn.addEventListener('click', function(e){ e.stopPropagation(); btn.blur(); open(); });
       document.body.appendChild(btn);

@@ -110,6 +110,7 @@ function layoutCanvas(){
     cssW = fbW * z; cssH = fbH * z;
     left = offX - uiX * z; top = offY - uiY * z;
   }
+  __ja2Pixels.fit(cssW / fbW);                         // our buttons as big as the game's (page/pixels.js)
   // The battlefield as shown at 1x, and the zoom on top of it.
   // With the side panel and the overlay it ends at the same row under both panels. Else which one is up
   // (120 or 140 px) is known only while it is copied (the zoom's strip); at 1x the taller one, as
@@ -148,18 +149,18 @@ function layoutCanvas(){
     strip = true;
     // The arrow left of the strip; where the strip is as wide as the window, at the button bar's left end,
     // which leaves it room (dock.room, controls.js). At the top the guide's book is there too, above the
-    // arrow or right of it (guide.js: 40 px, --ja2-col from the window's right edge, --ja2-top).
-    var beside = sl >= (dtop ? 56 : 46), sb = st + ph * view.scale;
+    // arrow or right of it (guide.js: --ja2-col from the window's right edge, --ja2-top).
+    var K = __ja2Pixels.key, beside = sl >= K + 16, sb = st + ph * view.scale;    // K: the arrow and the book
     if (dtop){
       var root = document.documentElement.style;
-      root.setProperty('--ja2-col', vw - (beside ? sl : 102) + 'px');
+      root.setProperty('--ja2-col', vw - (beside ? sl : 2 * K + 32) + 'px');
       root.setProperty('--ja2-top', (beside ? st : sb) + 8 + 'px');
     }
-    tx = beside ? sl - 38 : 8; ty = beside ? (dtop ? sb - 30 : st) : dtop ? sb + 8 : st - 38;
+    tx = beside ? sl - K - 8 : 8; ty = beside ? (dtop ? sb - K : st) : dtop ? sb + 8 : st - K - 8;
     sidePanel.setStrip(!menuCovered);
     if (!menuCovered) sidePanel.placeStrip(sl, st, view.scale);
     keepStrip = { left: sl, top: st, width: sw, height: ph * view.scale };   // also while it steps aside
-    dock = { top: dtop, strip: keepStrip, panelH: ph, room: beside ? 0 : dtop ? 110 : 46 };
+    dock = { top: dtop, strip: keepStrip, panelH: ph, room: beside ? 0 : dtop ? 2 * K + 40 : K + 16 };
   } else {
     sidePanel.setStrip(strip);
     if (strip){
@@ -172,13 +173,14 @@ function layoutCanvas(){
   wrap.classList.toggle('docktop', !!dock && dock.top);
   wrap.classList.toggle('wide', !!dock && dock.top && dock.room > 0);
   // What the page's controls over the battlefield (controls.js: zoom slider, button bar) keep clear of,
-  // in CSS px: the panel's strip and the dock's arrow (30 px, 44 px to tap). decisions/2026-12-29-controls-
+  // in CSS px: the panel's strip and the dock's arrow (44 px to tap). decisions/2026-12-29-controls-
   // beside-the-panel.md.
   if (view){
     view.keep = [];
     view.dock = dock;
     if (keepStrip) view.keep.push(keepStrip);
-    if (tx != null) view.keep.push({ left: tx - 7, top: ty - 7, width: 44, height: 44 });
+    var slack = Math.max(0, (44 - __ja2Pixels.key) / 2);
+    if (tx != null) view.keep.push({ left: tx - slack, top: ty - slack, width: __ja2Pixels.key + 2 * slack, height: __ja2Pixels.key + 2 * slack });
   }
   _fitBusy = true;
   c.style.setProperty('width',  cssW + 'px', 'important');

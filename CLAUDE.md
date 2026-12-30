@@ -14,6 +14,7 @@ This is a fork of [Virtastic/ja2-web](https://github.com/Virtastic/ja2-web) (JA2
   | Topic | File |
   |---|---|
   | Styles | `play/page/style.css` |
+  | The look of our controls: metal, pixel icons, the game's letters, their size (`px-key`, `--px`, `--key`) | `play/page/pixels.js` |
   | Loading screen, start-up watch | `play/page/boot.js` |
   | Screen constants, side panel, panel over the map | `play/page/side-panel.js` |
   | Zoom, canvas layout, screen changes, game state, toast | `play/page/layout.js` |

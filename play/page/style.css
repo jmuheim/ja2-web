@@ -10,22 +10,17 @@
   #ja2-side[hidden]{display:none}
   /* The arrow beside the panel strip that moves the dock (panel, avatars and button bar) between the
      battlefield's bottom right and top right corner (sidePanel.placeToggle). */
-  #ja2-panel-x{position:absolute;z-index:3;width:30px;height:30px;padding:0;border-radius:8px;border:1px solid rgba(198,154,82,.55);
-   background:rgba(12,10,8,.78);color:#f3e2bd;font:400 13px/1 system-ui,-apple-system,sans-serif;cursor:pointer;
-   touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-  #ja2-panel-x::after{content:'';position:absolute;inset:-7px}
-  #ja2-panel-x:active{background:rgba(198,154,82,.35);border-color:#c69a52}
-  #ja2-panel-x[hidden]{display:none}
+  #ja2-panel-x{position:absolute;z-index:3}
+  #ja2-panel-x::before{content:'';position:absolute;inset:min(0px,calc((var(--key) - 44px)/2))}
   /* Around it and under the clipped battlefield: the panel's dark brown with a grain (--side-texture). */
   #wrap.side{background-color:#2f2417;background-image:var(--side-texture)}
   #fps{position:fixed;right:8px;top:6px;color:#4a4;font:12px monospace;opacity:.7;display:none}
   /* Short notices over the game (controls.js reloads, errors). Never takes input. */
   #toast{position:fixed;z-index:9500;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-8px);
-   max-width:min(560px,calc(100vw - 32px));padding:8px 14px;border-radius:6px;box-sizing:border-box;
-   background:rgba(12,10,8,.85);border:1px solid rgba(198,154,82,.55);color:#f3e2bd;font:13px/1.4 system-ui,sans-serif;
+   max-width:min(560px,calc(100vw - 32px));padding:8px 14px;
    text-align:center;pointer-events:none;opacity:0;transition:opacity .2s ease,transform .2s ease}
   #toast.show{opacity:1;transform:translate(-50%,0)}
-  #toast.err{border-color:#b5402e;color:#ffd9cf}
+  #toast.err{color:#ff9c7d}
   /* Savegame export/import, on the main menu only (saveTransfer). */
   #ja2-saves{position:fixed;z-index:50;right:calc(env(safe-area-inset-right) + 12px);bottom:calc(env(safe-area-inset-bottom) + 12px);
    display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-radius:10px;background:rgba(12,10,8,.78);

@@ -92,7 +92,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-20 | [The bottom panel over the map, with a × to hide it](2026-12-20-panel-over-the-map.md) | implemented; the × and the peek replaced by the next row |
 | 2026-12-29 | [Panel, avatars and buttons in one dock on the right; messages always readable](2026-12-29-dock-right-messages-lifted.md) | implemented (patch 0030), tests pass, also on an Android emulator; iPad and iPhone test pending |
 | 2026-12-20 | [Flight recorder for the 15 s hangs, shown in the log view](2026-12-20-flight-recorder.md) | implemented, iPad test pending |
-| 2026-12-29 | [The buttons touch, in one row where they fit](2026-12-29-buttons-without-gaps.md) | implemented, tests pass, iPad and iPhone test pending |
+| 2026-12-29 | [The buttons touch, in one row where they fit](2026-12-29-buttons-without-gaps.md) | implemented; the size and the words changed with [the look of the game's panel](2026-12-30-pixel-look.md) |
 | 2026-12-29 | [The clock cursor that stays: cause, fix, and a restart button](2026-12-29-clock-cursor-freeze.md) | implemented (patches 0023-0025), tests pass, iPad test pending |
 | 2026-12-22 | [The movement menu's action button keeps action mode (wire cutters on the iPad)](2026-12-22-movement-menu-action-keeps-action-mode.md) | implemented (patch 0021), tried in desktop Chrome, iPad test pending |
 | 2026-12-14 | [Two-finger tap closes the touch menu](2026-12-14-two-finger-tap-closes-touch-menu.md) | superseded by the next row |
@@ -101,6 +101,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-29 | [Two old input bugs: volume sliders that jump, Escape that swallows the next release](2026-12-29-sliders-and-escape-fixes.md) | implemented (patches 0028 and 0029), tests pass, iPad test pending |
 | 2026-12-29 | [A finger finds our mercs by their figure, not by their tile](2026-12-29-finger-finds-the-figure.md) | implemented (patch 0036), tests pass, iPad test pending |
 | 2026-12-30 | [Shoot and throw from a roof to the ground, and up, without changing the level first](2026-12-30-shoot-at-the-other-level.md) | implemented (patch 0044), tests pass, iPad test pending; can be turned off on the options screen; two older bugs with the timing of taps are noted there, open |
+| 2026-12-30 | [Our controls look like the game's own panel: rusty metal, pixel icons, the game's letters](2026-12-30-pixel-look.md) | implemented, tests pass, iPad and iPhone test pending |
 | 2026-12-29 | [Mercs that say nothing when tapped](2026-12-29-silent-mercs.md) | implemented (patches 0033, 0034, 0036 and 0039), tests pass, iPad test pending |
 | 2026-12-13 | [Scroll the map through simulated arrow keys](2026-12-13-map-scrolling-through-arrow-keys.md) | implemented; arrow pad removed 2026-12-20 |
 | 2026-12-13 | [iOS keyboard button for text fields](2026-12-13-ios-keyboard-button.md) | implemented |

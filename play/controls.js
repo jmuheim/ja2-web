@@ -17,6 +17,7 @@
   var touch = navigator.maxTouchPoints > 0;
   var canvas = document.getElementById('canvas');
   var cleanups = [], timers = new Set(), dead = false;
+  var pixels = window.__ja2Pixels, icon = pixels.icon;    // the look of the buttons: page/pixels.js
 
   function on(target, type, fn, opts){
     target.addEventListener(type, fn, opts);
@@ -108,39 +109,30 @@
     '#ja2-kbd.on{background:rgba(12,10,8,.85);color:#f3e2bd;border-color:#dcb56c;animation:none}',   // keyboard up
     '#ja2-kbd svg{width:30px;height:30px;display:block}',
     // Off the tactical screen (map, shop): quick save and load and the mouse buttons under the guide's
-    // book (guide.js: 40 px at the top right, badges below it), one column in the margin beside the map
+    // book (guide.js: at the top right, badges below it), one column in the margin beside the map
     // (RAIL_W, page/layout.js).
-    '#ja2-right{position:fixed;z-index:50;top:calc(env(safe-area-inset-top) + 80px);',
+    '#ja2-right{position:fixed;z-index:50;top:calc(env(safe-area-inset-top) + var(--key) + 40px);',
     ' right:calc(env(safe-area-inset-right) + 8px);',
     ' display:flex;flex-direction:column;align-items:flex-end;pointer-events:none}',
     '#ja2-right>*{pointer-events:auto}',
     '#ja2-quick{display:flex;flex-direction:column;align-items:flex-end}',
     '#ja2-right #ja2-mouse{flex-direction:column}',
     '#ja2-quick[hidden]{display:none}',
-    '#ja2-quick button{min-width:48px;height:44px;padding:0 6px;border-radius:4px;border:.5px solid rgba(198,154,82,.55);',
-    ' background:rgba(12,10,8,.7);color:#f3e2bd;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;',
-    ' font:600 9px/1 system-ui,-apple-system,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;',
-    ' -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background .12s ease,opacity .12s ease}',
-    '#ja2-quick button:active{background:rgba(198,154,82,.35);border-color:#c69a52}',
-    '#ja2-quick button:disabled,#ja2-quick button.dim:not(.arm){color:rgba(243,226,189,.3);cursor:default}',
-    '#ja2-quick button[hidden]{display:none}',
-    '#ja2-quick button svg{width:20px;height:20px;display:block}',
-    '#ja2-quick button.arm{font-size:11px;color:#1b140c;border-color:#f3e2bd;',
-    ' background:linear-gradient(#dcb56c,#b98a42)}',
     // The zoom slider, in the window's bottom right corner (zoomCtl): a track with a round handle, 1x at the
     // bottom, the most at the top.
-    '#ja2-zoom{position:fixed;z-index:45;right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);box-sizing:border-box;',
-    ' width:48px;height:170px;border-radius:4px;background:rgba(12,10,8,.7);border:.5px solid rgba(198,154,82,.55);',
+    '#ja2-zoom{position:fixed;z-index:45;right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);width:var(--key);height:calc(140*var(--px));',
     ' touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}',
     '#ja2-zoom[hidden]{display:none}',
-    '#ja2-zoom .rail{position:absolute;left:50%;top:18px;bottom:18px;width:4px;margin-left:-2px;border-radius:2px;background:rgba(243,226,189,.35)}',
-    '#ja2-zoom .fill{position:absolute;left:0;right:0;bottom:0;border-radius:2px;background:#c69a52}',
-    '#ja2-zoom .knob{position:absolute;left:50%;width:28px;height:28px;margin:0 0 -14px -14px;border-radius:50%;',
-    ' background:linear-gradient(#f3e2bd,#c69a52);box-shadow:0 2px 6px rgba(0,0,0,.6)}',
+    "#ja2-zoom::before{content:'';position:absolute;inset:0 0 0 -12px}",             // room for a finger
+    '#ja2-zoom .rail{position:absolute;left:50%;top:var(--pad);bottom:var(--pad);width:calc(5*var(--px));margin-left:calc(-2.5*var(--px));background:#0d0b06;',
+    ' box-shadow:var(--px) var(--px) 0 rgba(190,178,124,.35)}',
+    '#ja2-zoom .fill{position:absolute;left:var(--px);right:var(--px);bottom:0;background:#c08a35}',
+    '#ja2-zoom .knob{position:absolute;left:calc(3*var(--px));right:calc(3*var(--px));height:calc(13*var(--px));margin-bottom:calc(-6.5*var(--px));background-image:var(--metal-gold)}',
     // The dock's button box (dockCtl): the avatar chips of a multi-selection and the button bar, right-
     // aligned above the panel strip (below it when the dock is at the top). The bar's groups are flex
     // rows; the bar wraps when the window is narrow, extra rows away from the strip. The buttons touch, like keys
-    // on a keypad: gaps only cost battlefield (decisions/2026-12-29-buttons-without-gaps.md).
+    // on a keypad: gaps only cost battlefield (decisions/2026-12-29-buttons-without-gaps.md). They are as big as
+    // the game's own and look like them (px-key, page/pixels.js; decisions/2026-12-30-pixel-look.md).
     '#ja2-tools{position:fixed;z-index:45;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none}',
     '#ja2-tools.top{flex-direction:column-reverse}',
     '#ja2-tools[hidden]{display:none}',
@@ -149,65 +141,41 @@
     '#ja2-tools.top #ja2-bar{flex-wrap:wrap}',
     '#ja2-quick{order:1} #ja2-keys{order:2} #ja2-stance{order:3} #ja2-mouse{order:4}',
     '#ja2-bar #ja2-quick{flex-direction:row;position:relative}',
-    // All in one row, as wide as the panel, where each gets 44 px; else two rows, the stances and the mouse
-    // buttons in the second one (dockCtl, fit).
-    '#ja2-bar.two{max-width:calc(var(--bw)*11)}',
-    // The avatar chips (avatarCtl): who is in the multi-selection, keys like the bar's and as wide, the
+    // All in one row where there is room; else two, the stances and the mouse buttons in the second one (dockCtl, fit).
+    '#ja2-bar.two{max-width:calc(var(--key)*11)}',
+    // Taller for a finger than for the eye: a little of the battlefield above the bar belongs to its buttons.
+    "#ja2-bar button::before{content:'';position:absolute;inset:-9px 0 0}",
+    "#ja2-tools.top #ja2-bar button::before{inset:0 0 -9px}",
+    "#ja2-right button::before{content:'';position:absolute;inset:0 -8px 0 -12px}",
+    // The avatar chips (avatarCtl): who is in the multi-selection, the portraits as big as the game's, the
     // active merc in gold. position: page/style.css takes every canvas for the game's and pins it to a corner.
     '#ja2-avatars{display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;max-width:100%;pointer-events:none}',
     '#ja2-tools.top #ja2-avatars{flex-wrap:wrap}',
     '#ja2-avatars[hidden]{display:none}',
-    '#ja2-avatars button{position:relative;width:var(--bw,48px);height:58px;padding:0;box-sizing:border-box;overflow:hidden;border-radius:4px;border:.5px solid rgba(198,154,82,.55);',
-    ' background:rgba(12,10,8,.82);color:#f3e2bd;font:600 9px/1 system-ui,-apple-system,sans-serif;cursor:pointer;',
-    ' display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;',
-    ' touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
-    '#ja2-avatars button.on{color:#1b140c;border-color:#f3e2bd;background:linear-gradient(#dcb56c,#b98a42)}',
-    "#ja2-avatars button.on::after{content:'';position:absolute;inset:0;border:2px solid #dcb56c;border-radius:3px;pointer-events:none}",
-    '#ja2-avatars canvas{position:static;flex:none;width:48px;height:43px;image-rendering:pixelated;pointer-events:none}',
-    '#ja2-avatars span{max-width:100%;overflow:hidden;white-space:nowrap;pointer-events:none}',
-    '#ja2-avatars .mute{position:absolute;right:2px;top:2px;width:18px;height:18px;padding:2px;box-sizing:border-box;border-radius:50%;',
-    ' background:#e0835f;color:#1b140c;pointer-events:none}',
-    '#ja2-avatars .mute svg,#ja2-muted svg{display:block;width:100%;height:100%}',
+    '#ja2-avatars button{width:calc(52*var(--px));height:calc(58*var(--px));padding:calc(2*var(--px)) 0 0;flex-direction:column;justify-content:flex-start;gap:var(--px);overflow:hidden;z-index:1}',
+    '#ja2-avatars canvas{position:static;flex:none;width:calc(48*var(--px));height:calc(43*var(--px));image-rendering:pixelated;pointer-events:none}',
+    '#ja2-avatars span{max-width:100%;overflow:hidden;pointer-events:none}',
+    '#ja2-avatars .mute{position:absolute;right:calc(2*var(--px));top:calc(2*var(--px));padding:calc(2*var(--px));background:#c4552f;color:#f3e2bd;pointer-events:none}',
     // Who among the selected says nothing (mutedCtl).
-    '#ja2-muted{height:36px;padding:0 14px 0 8px;border-radius:4px;border:1px solid #e0835f;background:rgba(12,10,8,.82);color:#f3e2bd;',
-    ' font:600 13px/1 system-ui,-apple-system,sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px;max-width:100%;white-space:nowrap;',
-    ' touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
-    '#ja2-muted[hidden]{display:none}',
-    '#ja2-muted i{flex:none;width:20px;height:20px;color:#e0835f}',
+    '#ja2-muted{padding:0 calc(8*var(--px));max-width:100%;z-index:1}',
+    '#ja2-muted i{display:block;flex:none;color:#e0835f}',
     '#ja2-muted span{overflow:hidden;text-overflow:ellipsis;line-height:1.3}',
-    '#ja2-muted b{color:#dcb56c}',
-    '#ja2-muted:active{background:rgba(198,154,82,.35)}',
+    '#ja2-muted b{font-weight:400;color:#dcb56c}',
     // The groups of the bar: stance and stealth (stanceCtl), the engine's keys (keysCtl), the mouse
     // buttons (clicks).
     '#ja2-stance,#ja2-mouse,#ja2-keys{display:flex}',
     '#ja2-stance[hidden],#ja2-mouse[hidden],#ja2-keys[hidden],#ja2-mouse button[hidden],#ja2-keys button[hidden]{display:none}',
-    '#ja2-stance button,#ja2-mouse button,#ja2-keys button{width:48px;height:44px;padding:0;border-radius:4px;border:.5px solid rgba(198,154,82,.55);',
-    ' background:rgba(12,10,8,.7);color:#f3e2bd;font:600 11px/1 system-ui,-apple-system,sans-serif;cursor:pointer;',
-    ' display:flex;align-items:center;justify-content:center;',
-    ' touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}',
-    '#ja2-stance button:active,#ja2-mouse button:active,#ja2-keys button:active{background:rgba(198,154,82,.35);border-color:#c69a52}',
-    '#ja2-stance button{font-size:10px}',
-    '#ja2-keys button{flex-direction:column;gap:2px;font-size:10px}',
-    '#ja2-keys button:disabled{color:rgba(243,226,189,.3);cursor:default}',
-    '#ja2-keys button svg{width:20px;height:20px;display:block}',
-    // Which mouse button a tap is, and Esc (clicks): a mouse with that button filled; gold while it is the right one.
-    '#ja2-mouse button{flex-direction:column;gap:2px;font-size:10px}',
-    '#ja2-mouse svg{width:22px;height:24px;display:block}',
-    '#ja2-mouse .btn{fill:none}',
-    '#ja2-mouse button:not(.on) .l,#ja2-mouse button.on .r{fill:currentColor}',
-    '#ja2-mouse button.on{color:#1b140c;border-color:#f3e2bd;background:linear-gradient(#dcb56c,#b98a42)}',
-    '#ja2-bar button{width:var(--bw,48px);min-width:0;padding:0}',
+    '#ja2-bar button{width:var(--key)}',
     // Restart stands over Load, outside the row: nothing moves away from under a second tap on Load.
-    '#ja2-bar [data-act=restart]{position:absolute;right:0;bottom:100%;width:auto;min-width:var(--bw,48px);padding:0 5px}',
+    '#ja2-bar [data-act=restart]{position:absolute;left:0;bottom:100%;width:auto;padding:0 calc(7*var(--px)) 0 calc(6*var(--px));z-index:2}',
     '#ja2-tools.top [data-act=restart]{bottom:auto;top:100%}',
     // The engine's messages while the battlefield is zoomed in and their place is out of view (dockCtl).
-    '#ja2-msgs{position:fixed;z-index:44;max-width:340px;pointer-events:none;color:#f3e2bd;font:600 12px/1.35 system-ui,-apple-system,sans-serif;',
-    ' padding:4px 8px;border-radius:8px;background:rgba(12,10,8,.6)}',
+    '#ja2-msgs{position:fixed;z-index:44;max-width:360px;pointer-events:none;color:#e6dbb4;padding:4px 8px;background:rgba(13,11,6,.66)}',
     '#ja2-msgs[hidden]{display:none}',
-    // What a two-finger tap switched to, above the fingers.
-    '.ja2-word{position:fixed;z-index:51;pointer-events:none;transform:translate(-50%,-100%);margin-top:-44px;padding:8px 14px;border-radius:10px;',
-    ' background:rgba(12,10,8,.85);border:1px solid rgba(198,154,82,.6);color:#f3e2bd;font:600 15px/1 system-ui,-apple-system,sans-serif;',
-    ' white-space:nowrap;animation:ja2-word 1.1s ease-out forwards}',
+    // What a two-finger tap switched to, above the fingers; what a button is called, while one rests on it (names).
+    '.ja2-word,.ja2-name{position:fixed;z-index:51;pointer-events:none;transform:translate(-50%,-100%);margin-top:-44px;padding:calc(6*var(--px)) calc(10*var(--px));white-space:nowrap}',
+    '.ja2-name[hidden]{display:none}',
+    '.ja2-word{animation:ja2-word 1.1s ease-out forwards}',
     '@keyframes ja2-word{0%,70%{opacity:1}100%{opacity:0}}',
     // Focusable for iOS (no display:none, not fully transparent), unseen, 16 px so focusing doesn't
     // zoom the page.
@@ -337,16 +305,44 @@
     }
   }
 
+  // A button of the bar: a picture, its short name for the tests and screen readers, and its full name (names, below).
+  function key(picture, name, full, attr, letter){
+    return '<button type="button" class="px-key" ' + attr + ' data-name="' + full + '" aria-label="' + full + '" title="' + full + (letter ? ' (' + letter + ')' : '') + '">' +
+      icon(picture) + '<span class="px-name">' + name + '</span></button>';
+  }
+
   // The fixed boxes: the dock's button box over the battlefield (the avatar chips and the button bar,
   // dockCtl places it at the panel strip), and the column top right under the guide's book, for the
   // screens without the dock (the map, the shop).
   function column(id){ var el = add(document.createElement('div')); el.id = id; return el; }
   var rightCol = column('ja2-right');
   var tools = column('ja2-tools');
-  var mutedBox = add(document.createElement('button'), tools); mutedBox.id = 'ja2-muted'; mutedBox.type = 'button'; mutedBox.hidden = true;
+  var mutedBox = add(document.createElement('button'), tools); mutedBox.id = 'ja2-muted'; mutedBox.type = 'button'; mutedBox.className = 'px-key'; mutedBox.hidden = true;
   var avatarBox = add(document.createElement('div'), tools); avatarBox.id = 'ja2-avatars'; avatarBox.hidden = true;
   var bar = add(document.createElement('div'), tools); bar.id = 'ja2-bar';
   tools.hidden = true;
+
+  // The buttons show pictures only. While a finger rests on one, its name stands above it.
+  (function names(){
+    var el = add(document.createElement('div')), timer = 0;
+    el.className = 'ja2-name px-metal px-dark px-text'; el.hidden = true;
+    function show(e){
+      var b = e.target.closest('[data-name]');
+      cancel(timer);
+      if (!b) return;
+      var r = b.getBoundingClientRect(), top = tools.classList.contains('top') && bar.contains(b);
+      el.textContent = b.dataset.name; el.hidden = false;
+      var w = el.offsetWidth / 2 + 4;
+      el.style.margin = '0';
+      el.style.left = Math.max(w, Math.min(window.innerWidth - w, r.left + r.width / 2)) + 'px';
+      el.style.top = (top ? r.bottom + 26 + el.offsetHeight : Math.max(el.offsetHeight + 4, r.top - 26)) + 'px';
+    }
+    function hide(){ cancel(timer); timer = later(function(){ el.hidden = true; }, 350); }
+    [bar, rightCol].forEach(function(box){
+      on(box, 'pointerdown', show);
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(t){ on(box, t, hide); });
+    });
+  })();
 
   // Stracciatella's own touch controls instead of the gestures below: the option on the options screen
   // (page/options.js, scaleSetting). The engine then shows its menu for every tap (ja2_original_touch, Touch_UI.cc).
@@ -379,17 +375,16 @@
     var box = add(document.createElement('div'), bar);
     box.id = 'ja2-mouse'; box.hidden = true;
     box.innerHTML =
-      '<button type="button" data-act="right" aria-pressed="false"><svg viewBox="0 0 22 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true">' +
-      '<path class="btn l" d="M11 1.5v9H3.5V9A7.5 7.5 0 0 1 11 1.5z"/><path class="btn r" d="M11 1.5v9h7.5V9A7.5 7.5 0 0 0 11 1.5z"/>' +
-      '<path class="btn" d="M3.5 10.5h15V15a7.5 7.5 0 0 1-15 0z"/></svg><span></span></button>' +
-      '<button type="button" data-act="esc" title="Escape: cancel, close, stop"><span style="font-size:13px">Esc</span></button>';
-    var btn = box.children[0], label = btn.lastChild;
+      '<button type="button" class="px-key" data-act="right" aria-pressed="false"></button>' +
+      '<button type="button" class="px-key" data-act="esc" data-name="Escape" title="Escape: cancel, close, stop">Esc</button>';
+    var btn = box.children[0];
     function shown(){ return touch && !!canvas && window.__ja2Booted && SCREENS.indexOf(window.__ja2Screen) >= 0; }
     function draw(){
       btn.classList.toggle('on', right);
       btn.setAttribute('aria-pressed', right ? 'true' : 'false');
       btn.title = right ? 'The next tap is a right click' : 'Taps are left clicks. Tap here, or anywhere with two fingers, for a right click';
-      label.textContent = right ? 'Right' : 'Left';
+      btn.innerHTML = icon(right ? 'right' : 'left') + '<span class="px-name">' + (right ? 'Right' : 'Left') + '</span>';
+      btn.dataset.name = right ? 'Right click' : 'Left click';
     }
     function set(v){ v = !!v && shown() && !original.on(); if (v !== right){ right = v; draw(); } }
     function escape(){
@@ -412,7 +407,7 @@
         set(!right);
         ring(x, y);
         var el = add(document.createElement('div'));
-        el.className = 'ja2-word'; el.textContent = right ? 'Right click' : 'Left click';
+        el.className = 'ja2-word px-metal px-dark px-text'; el.textContent = right ? 'Right click' : 'Left click';
         el.style.left = Math.max(70, Math.min(window.innerWidth - 70, x)) + 'px'; el.style.top = Math.max(90, y) + 'px';
         later(function(){ el.remove(); }, 1100);
       },
@@ -916,11 +911,10 @@
     var FILE = '/userdata/.ja2/SavedGames/QuickSave.sav';
     var box = add(document.createElement('div'), rightCol);
     box.id = 'ja2-quick'; box.hidden = true;
-    var icon = function(d){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
     box.innerHTML =
-      '<button type="button" data-act="save" title="Quick save">' + icon('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>') + '<span>Save</span></button>' +
-      '<button type="button" data-act="load" title="Quick load">' + icon('<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4v4h4"/>') + '<span>Load</span></button>' +
-      '<button type="button" data-act="restart" title="Restart the app, then load the quick save" hidden>' + icon('<path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/>') + '<span>Restart</span></button>';
+      key('save', 'Save', 'Quick save', 'data-act="save"') +
+      key('load', 'Load', 'Quick load', 'data-act="load"') +
+      '<button type="button" class="px-key" data-act="restart" title="Restart the app, then load the quick save" hidden>' + icon('restart') + '<span>Restart</span></button>';
     var saveBtn = box.children[0], loadBtn = box.children[1], restartBtn = box.children[2], armTimer = 0, watch = 0;
     function toast(msg, kind){ if (window.__ja2Toast) window.__ja2Toast(msg, kind); }
     function mtime(){ try { return window.FS.stat(FILE).mtime.getTime(); } catch(e){ return 0; } }
@@ -941,7 +935,7 @@
       if (!loadBtn.classList.contains('arm')){
         cancel(armTimer);
         if (loadBtn.classList.contains('dim')) toast('Quick load is not possible right now');
-        else { loadBtn.classList.add('arm'); loadBtn.lastChild.textContent = 'Load?'; }
+        else { loadBtn.classList.add('arm'); loadBtn.lastChild.textContent = 'Load?'; toast('Tap again to load the quick save'); }
         restartBtn.hidden = typeof window.__ja2Restart !== 'function';
         armTimer = later(disarm, 3000);
         return;
@@ -982,12 +976,13 @@
   // level, then the handle follows the finger; the bottom end snaps to 1x. It only drives
   // window.__ja2Zoom (page/layout.js: by(), level()), so ?dev reloads it with this file.
   var zoomCtl = (function(){
-    var ZOOM_MAX = 2.5, ZOOM_MS = 200, SNAP = 1.06, PAD = 18;
+    var ZOOM_MAX = 2.5, ZOOM_MS = 200, SNAP = 1.06, PAD = 11;     // PAD: the track's distance from the ends, in our pixels
     var old = document.getElementById('ja2-zoom');                 // the buttons of an older index.html
     if (old) old.remove();
     var box = add(document.createElement('div'));
-    box.id = 'ja2-zoom'; box.hidden = true; box.title = 'Zoom';
-    box.innerHTML = '<div class="rail"><div class="fill"></div></div><div class="knob"></div>';
+    box.id = 'ja2-zoom'; box.className = 'px-metal'; box.hidden = true; box.title = 'Zoom';
+    box.style.setProperty('--pad', 'calc(' + PAD + '*var(--px))');
+    box.innerHTML = '<div class="rail"><div class="fill"></div></div><div class="knob px-metal"></div>';
     var fill = box.querySelector('.fill'), knob = box.querySelector('.knob'), glide = 0, drag = null;
     var talking = false, saved = null, touched = false;     // zoomed out while someone speaks: what to put back
     function Z(){ return window.__ja2Zoom; }
@@ -1057,7 +1052,7 @@
       }
     }
     function levelAt(clientY){
-      var r = box.getBoundingClientRect(), f = 1 - (clientY - r.top - PAD) / Math.max(1, r.height - 2 * PAD);
+      var r = box.getBoundingClientRect(), pad = PAD * pixels.px, f = 1 - (clientY - r.top - pad) / Math.max(1, r.height - 2 * pad);
       return 1 + (ZOOM_MAX - 1) * Math.max(0, Math.min(1, f));
     }
     function update(){
@@ -1066,10 +1061,9 @@
       var show = !!canvas && window.__ja2Booted && window.__ja2Screen === GAME_SCREEN && !!zm && !!v;
       box.hidden = !show;
       if (!show) return;
-      box.style.width = dockCtl ? dockCtl.width() : '';     // a column of the bar's buttons
       placeCorner(box, 'right', dockCtl ? dockCtl.keep() : null, 0);
-      var f = (zm.level() - 1) / (ZOOM_MAX - 1), h = box.clientHeight - 2 * PAD;
-      knob.style.bottom = (PAD + f * h) + 'px';
+      var f = (zm.level() - 1) / (ZOOM_MAX - 1), pad = PAD * pixels.px, h = box.clientHeight - 2 * pad;
+      knob.style.bottom = (pad + f * h) + 'px';
       fill.style.height = (f * 100) + '%';
     }
     function down(e){
@@ -1102,10 +1096,10 @@
     var box = add(document.createElement('div'), bar);
     box.id = 'ja2-stance'; box.hidden = true;
     box.innerHTML =
-      '<button type="button" data-key="s" title="Stand up (S)" aria-label="Stand up">Stand</button>' +
-      '<button type="button" data-key="c" title="Crouch (C)" aria-label="Crouch">Crouch</button>' +
-      '<button type="button" data-key="p" title="Lie down (P)" aria-label="Lie down">Prone</button>' +
-      '<button type="button" data-key="z" title="Toggle stealth (Z)" aria-label="Toggle stealth">Sneak</button>';
+      key('stand', 'Stand', 'Stand up', 'data-key="s"', 'S') +
+      key('crouch', 'Crouch', 'Crouch', 'data-key="c"', 'C') +
+      key('prone', 'Prone', 'Lie down', 'data-key="p"', 'P') +
+      key('sneak', 'Sneak', 'Sneak: on or off', 'data-key="z"', 'Z');
     function press(k){
       var d = LETTERS[k];
       function ev(type){
@@ -1135,12 +1129,12 @@
     var box = add(document.createElement('div'), bar);
     box.id = 'ja2-keys'; box.hidden = true;
     box.innerHTML =
-      '<button type="button" data-key="tab" title="Click level: roof or ground (Tab)">Level</button>' +
-      '<button type="button" data-key="space" title="Next merc (Space)">Next</button>' +
-      '<button type="button" data-key="b" title="Fire mode: single shot or burst (B)">Burst</button>' +
-      '<button type="button" data-key="e" title="Face the next visible enemy (E)">Enemy</button>' +
-      '<button type="button" data-act="solo" title="Keep only the active merc selected">Solo</button>' +
-      '<button type="button" data-key="d" title="End the turn (D)">Done</button>';
+      key('level', 'Level', 'Aim at: roof or ground', 'data-key="tab"', 'Tab') +
+      key('next', 'Next', 'Next merc', 'data-key="space"', 'Space') +
+      key('burst', 'Burst', 'Single shot or burst', 'data-key="b"', 'B') +
+      key('enemy', 'Enemy', 'Face the next enemy', 'data-key="e"', 'E') +
+      key('solo', 'Solo', 'Select only the leader', 'data-act="solo"') +
+      key('done', 'Done', 'End the turn', 'data-key="d"', 'D');
     var solo = box.querySelector('[data-act=solo]'), done = box.querySelector('[data-key=d]');
     function press(d){
       function ev(type){
@@ -1173,8 +1167,6 @@
   // savegame keeps it: a merc muted by a stray tap answers to nothing from then on, and nothing says why. So
   // whoever of the selected is muted is named here, and a tap lets them speak again (ja2_mute, engine patch
   // 0034). decisions/2026-12-29-silent-mercs.md.
-  var MUTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
-             '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
   var mutedCtl = (function(){
     var drawn = '', ids = [];
     function update(){
@@ -1186,7 +1178,7 @@
       drawn = names;
       ids = list.map(function(m){ return m.id; });
       mutedBox.hidden = !names;
-      mutedBox.innerHTML = '<i>' + MUTE + '</i><span></span>';
+      mutedBox.innerHTML = '<i>' + icon('mute') + '</i><span></span>';
       mutedBox.querySelector('span').innerHTML = '<span></span> · <b>Unmute</b>';
       mutedBox.querySelector('span span').textContent = names + (list.length > 1 ? ' are muted' : ' is muted');
       mutedBox.title = 'Muted mercs answer to nothing. Tap to let them speak again';
@@ -1222,7 +1214,7 @@
       list.forEach(function(m){
         var b = document.createElement('button');
         b.type = 'button'; b.title = m.name; b.setAttribute('data-id', m.id);
-        if (m.sel) b.className = 'on';
+        b.className = m.sel ? 'px-key on' : 'px-key';
         var f = face(m.id);
         if (f){
           var c = document.createElement('canvas');
@@ -1235,7 +1227,7 @@
         b.appendChild(s);
         if (m.mute){
           var q = document.createElement('i');
-          q.className = 'mute'; q.innerHTML = MUTE;
+          q.className = 'mute'; q.innerHTML = icon('mute');
           b.appendChild(q); b.title += ' (muted)';
         }
         avatarBox.appendChild(b);
@@ -1277,15 +1269,13 @@
   // ja2_messages_up (engine patch 0030), from the real layout, so they stay readable.
   var dockCtl = (function(){
     var lastLift = -1, kept = [], said = '';
-    var msgs = add(document.createElement('div')); msgs.id = 'ja2-msgs'; msgs.hidden = true;
+    var msgs = add(document.createElement('div')); msgs.id = 'ja2-msgs'; msgs.className = 'px-text'; msgs.hidden = true;
     function rect(el){ var r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; }
-    // How wide a button is, for a bar of at most this width.
+    // One row of buttons or two, for a bar of at most this width.
     function fit(width){
       var n = Array.prototype.filter.call(bar.querySelectorAll('button'), function(b){ return !b.hidden && !b.parentNode.hidden && b.dataset.act !== 'restart'; }).length;
-      var one = n > 0 && width / n >= 44;
       tools.style.maxWidth = width + 'px';
-      tools.style.setProperty('--bw', (one ? Math.min(48, Math.floor(width / n * 100) / 100) : 48) + 'px');
-      bar.classList.toggle('two', !one);
+      bar.classList.toggle('two', n * pixels.key > width);
     }
     function update(){
       var v = window.__ja2View, vw = window.innerWidth, vh = window.innerHeight;
@@ -1320,7 +1310,7 @@
       if (window.__ja2Screen === GAME_SCREEN && v){
         var d = v.dock, bandR = v.left + 322 * v.scale, bottom = v.top + v.height, minTop = bottom;
         var boxes = [];
-        if (d && !d.top) boxes.push(d.strip);
+        if (d && !d.top) boxes = (v.keep || [d.strip]).slice();      // the panel, and the arrow beside or above it
         if (!tools.hidden && !(d && d.top)) boxes.push(rect(tools));
         boxes.forEach(function(r){ if (r.left < bandR) minTop = Math.min(minTop, r.top); });
         // The lowest line 16 px above what covers it, counted in the frame's rows.
@@ -1345,7 +1335,7 @@
       var M = window.Module;
       if (lastLift > 0 && M && typeof M._ja2_messages_up === 'function') try { M._ja2_messages_up(0); } catch(e){}
     });
-    return { update: update, keep: function(){ return kept; }, width: function(){ return tools.style.getPropertyValue('--bw'); } };
+    return { update: update, keep: function(){ return kept; } };
   })();
 
   window.__ja2Controls = {

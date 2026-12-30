@@ -601,6 +601,22 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     }
   });
 
+  // decisions/2026-12-30-pixel-look.md
+  stubTest(test, 'the buttons show pictures; a finger resting on one shows its name', async (t, s) => {
+    s.win.__ja2View = { left: 0, top: 0, width: 1024, height: 768, scale: 1, fbW: 1024, bfH: 768, keep: [] };
+    s.screen(5);
+    const el = s.doc.querySelector('.ja2-name'), b = s.doc.querySelector('#ja2-stance [data-key="c"]');
+    t.ok(el.hidden && b.querySelector('svg') && b.getAttribute('aria-label') === 'Crouch', 'a picture, with a name for screen readers');
+    const ev = (type) => b.dispatchEvent(new s.win.PointerEvent(type, { bubbles: true, pointerId: 5 }));
+    ev('pointerdown');
+    const r = el.getBoundingClientRect(), q = b.getBoundingClientRect();
+    t.ok(!el.hidden && el.textContent === 'Crouch', 'the name');
+    t.ok(q.width > 20 && r.bottom < q.top - 10 && r.left >= 0 && r.right <= s.win.innerWidth, 'above the finger, inside the window');
+    ev('pointerup');
+    await sleep(500);
+    t.ok(el.hidden, 'gone after it lifts');
+  });
+
   // decisions/2026-12-29-dock-right-messages-lifted.md: the button bar stacks on the panel strip (view.dock), the
   // zoom slider on the bar, and neither leaves the battlefield.
   stubTest(test, 'button bar and zoom slider keep clear of the panel and of each other', async (t, s) => {

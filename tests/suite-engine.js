@@ -120,7 +120,7 @@ function overlaps(g) {
     });
   });
   d.querySelectorAll('#ja2-avatars button canvas').forEach((c) => {
-    const p = rect(c.parentNode), q = rect(c);             // 48 px wide in a chip of 44 to 48 px, which cuts it
+    const p = rect(c.parentNode), q = rect(c);             // 48 px wide in a chip of 52 px
     if (q.l < p.l - 2.1 || q.r > p.r + 2.1 || q.t < p.t - 1 || q.b > p.b + 1) out.push('the portrait of ' + c.parentNode.title + ' is outside its chip');
   });
   return { n: list.length, out };
@@ -1017,7 +1017,7 @@ session('tablet 1180x706, touch, zoom slider', { w: 1180, h: 706, query: 'side=0
   // The zoom slider (controls.js): a touch at fraction f of its track (0 bottom = 1x, 1 top = the most).
   const slider = (g) => g.doc.getElementById('ja2-zoom');
   const press = async (g, f) => {
-    const el = slider(g), r = el.getBoundingClientRect(), y = r.top + 18 + (1 - f) * (r.height - 36);
+    const el = slider(g), r = el.getBoundingClientRect(), pad = 11 * g.win.__ja2Pixels.px, y = r.top + pad + (1 - f) * (r.height - 2 * pad);
     const ev = (type) => new g.win.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 41, clientX: r.left + r.width / 2, clientY: y });
     el.dispatchEvent(ev('pointerdown')); await sleep(400); el.dispatchEvent(ev('pointerup'));
   };
@@ -1250,11 +1250,19 @@ session('tablet 1180x706, touch, panel over the map', { w: 1180, h: 706, touch: 
       bar.forEach((r) => (rows[Math.round(r.top)] = rows[Math.round(r.top)] || []).push(r));
       const lines = Object.keys(rows).map(Number).sort((a, b) => a - b), side = $(g, '#ja2-side').getBoundingClientRect();
       t.ok(lines.every((y) => rows[y].sort((a, b) => a.left - b.left).every((r, i, all) => !i || Math.abs(r.left - all[i - 1].right) < 0.6)), 'the buttons touch, without gaps');
-      t.ok(lines.every((y, i) => !i || Math.abs(y - lines[i - 1] - 44) < 1.1), 'and so do the rows (' + lines.length + ')');
-      t.ok(bar.every((r) => r.width >= 43.9 && r.height >= 43.9), 'none is smaller than 44 px (' + bar[0].width.toFixed(1) + ')');
+      // decisions/2026-12-30-pixel-look.md: 27 px like the game's bigger buttons, at the size it is shown, but never less than 27 CSS px.
+      const px = g.win.__ja2Pixels, key = px.key, scale = g.win.__ja2View.scale;
+      t.ok(lines.every((y, i) => !i || Math.abs(y - lines[i - 1] - key) < 1.1), 'and so do the rows (' + lines.length + ')');
+      t.ok(bar.every((r) => Math.abs(r.width - key) < 0.6 && Math.abs(r.height - key) < 0.6), 'all are ' + key + ' px');
+      t.ok(key >= 27 && key <= Math.max(27, 27 * scale) + 0.1, 'as big as the game\'s own buttons, at a scale of ' + scale.toFixed(2));
+      const pictures = Array.from(g.doc.querySelectorAll('#ja2-bar button')).filter((b) => shown(b) && b.dataset.act !== 'esc');
+      t.ok(pictures.every((b) => b.querySelector('svg.px-icon') && b.dataset.name && b.querySelector('.px-name').textContent), 'each has a picture and a name');
+      await waitFor(() => ['ja2 small', 'ja2 text'].every((f) => Array.from(g.doc.fonts).some((x) => x.family.replace(/"/g, '') === f && x.status === 'loaded')), 5000, 'the game\'s letters as fonts').catch((e) => t.fail(e.message));
+      const ctx = g.doc.createElement('canvas').getContext('2d'), wide = (font) => { ctx.font = font; return ctx.measureText('Sneak: on or off').width; };
+      t.ok(Number.isInteger(wide('12px "ja2 small"')) && wide('12px "ja2 small"') !== wide('12px system-ui'), 'their letters are whole pixels wide (' + wide('12px "ja2 small"') + ')');
       if (g.win.__ja2View.dock && g.win.__ja2View.dock.strip.width >= 616) {
         const left = rows[lines[0]][0].left, right = Math.max(...bar.map((r) => r.right));
-        t.ok(lines.length === 1 && Math.abs(right - side.right) < 1 && (Math.abs(left - side.left) < 2 || left > side.left && bar[0].width > 47.9), 'one row at the panel, as wide as it or with buttons of 48 px');
+        t.ok(lines.length === 1 && Math.abs(right - side.right) < 1 && left > side.left, 'one row at the panel\'s right end');
       }
       if (g.win.__ja2SidePanel.active()) {
         // The body, the middle piece of the column: 175 px of the panel and its left edge (3 px) mirrored at the right.
@@ -1296,7 +1304,7 @@ session('tablet 1180x706, touch, panel over the map', { w: 1180, h: 706, touch: 
       t.ok(cr.every((r, i) => Math.abs(r.top - cr[0].top) < 0.6 && (!i || Math.abs(r.left - cr[i - 1].right) < 0.6)), 'side by side without gaps, nobody raised');
       t.ok(chips.filter((c) => c.classList.contains('on')).length === 1, 'the leader in gold');
       t.ok(Math.abs(cr[0].bottom - br.top) < 0.6 && Math.abs(cr[2].right - br.right) < 0.6, 'right on the button bar');
-      t.ok(Math.abs(zr.bottom - cr[2].top) < 0.6 && Math.abs(zr.right - br.right) < 0.6 && Math.abs(zr.width - cr[2].width) < 0.6, 'the zoom slider right on them, as wide as one');
+      t.ok(Math.abs(zr.bottom - cr[2].top) < 0.6 && Math.abs(zr.right - br.right) < 0.6 && Math.abs(zr.width - g.win.__ja2Pixels.key) < 0.6, 'the zoom slider right on them, as wide as a button');
       t.eq(state(g).panel, 'sm', 'the leader\'s inventory stays up');
       checkOverlaps(t, g, 'three mercs');
       if (shown($(g, '#ja2-panel-x'))) {
