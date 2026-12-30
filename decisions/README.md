@@ -116,6 +116,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-29 | [Tips on the battlefield, people shown in place, and item marks with names](2026-12-29-tips-on-the-battlefield.md) | implemented (patches 0034 and 0035), tests pass, iPad and iPhone test pending |
 | 2026-12-29 | [A list of the marked items, and a jump to each](2026-12-29-jump-to-items.md) | implemented (patch 0037), tests pass, iPad and iPhone test pending |
 | 2026-12-29 | [Obscure tips and the fast way to the end](2026-12-29-obscure-tips.md) | implemented, iPad test pending |
+| 2026-12-30 | [Compared with the original engine: the differences stay, also with "Original"](2026-12-30-compared-with-the-original-engine.md) | decided; compared in Chrome, not on the iPad or iPhone |
 
 ## Debugging
 

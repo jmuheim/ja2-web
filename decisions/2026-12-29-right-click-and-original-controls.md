@@ -16,7 +16,7 @@ After several days on the iPad the user found the gestures promising, but feared
 3. **The gestures stay** as shortcuts, and the missing ones were added, because right click and menu take three or four steps where one press is enough:
    - Long press on a door, container, switch or items: the hand is used there. It opens and closes doors.
    - Long press, or two taps, on a vehicle: the selected merc gets in; with several selected, all of them.
-4. **Options screen, "Touch": Gestures or Original.** "Original" brings back Stracciatella's menu (Do, Run, Item, Aim, Mode, X) for every tap and hides the right-click button; Esc stays. The choice is kept in `localStorage` (`ja2_touch`).
+4. **Options screen, "Touch": Gestures or Original.** "Original" brings back Stracciatella's menu (Do, Run, Item, Aim, Mode, X) for every tap and hides the right-click button; Esc stays. The choice is kept in `localStorage` (`ja2_touch`). What still differs from the engine of v1.0.4, and why it stays: [compared with the original](2026-12-30-compared-with-the-original-engine.md).
 
 What the right click does is the engine's business, as with a mouse: on the ground move or action mode, in action mode with a target one more aim step, held the movement menu, held on a merc his assignment menu, on an item its description.
 
