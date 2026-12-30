@@ -4,7 +4,7 @@ Play it in the browser: optimised for touch, works offline, and provides a built
 
 **Play it at https://ja2.josh.ch**
 
-![A street fight in Drassen on the iPad: a grenade throws a soldier back while the squad holds the bar.](play/shots/battle.jpg)
+![A finger taps on an iPad with a street fight in Drassen: a grenade throws a soldier back while the squad holds the bar.](play/shots/battle-ipad.jpg)
 
 **Thank you ♥** Kudos to [Virtastic](https://virtastic.app/) (who brought Jagged Alliance 2 to the browser with [ja2-web](https://github.com/Virtastic/ja2-web)), and to the team of [JA2 Stracciatella](https://ja2-stracciatella.github.io/) (whose engine runs it). They did the groundwork, I only built on it.
 

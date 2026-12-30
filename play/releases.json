@@ -1,5 +1,13 @@
 [
   {
+    "version": 9,
+    "date": "2026-12-31",
+    "new": [
+      "The start page shows the game on an iPad, with a finger that taps on it."
+    ],
+    "fixed": []
+  },
+  {
     "version": 8,
     "date": "2026-12-31",
     "new": [

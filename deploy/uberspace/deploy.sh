@@ -32,7 +32,7 @@ build() {
      play/{guide,releases,data-manifests}.json play/manifest.webmanifest "$out"/
   cp play/page/*.js play/page/style.css "$out"/page/
   cp play/icons/*.png "$out"/icons/
-  cp play/shots/*.jpg "$out"/shots/
+  cp play/shots/*.{jpg,webp} "$out"/shots/
   cp play/e/"$ver"/ja2.{js,wasm,data}{,.gz} "$out"/e/"$ver"/
   cp $HERE/htaccess "$out"/.htaccess
   cp $HERE/htaccess-engine "$out"/e/.htaccess
@@ -98,7 +98,7 @@ check() {
   ok "the engine arrives whole" '[ "$(curl -sS --compressed --max-time 60 "$url/e/$ver/ja2.wasm" | shasum -a 256)" = "$(shasum -a 256 < play/e/$ver/ja2.wasm)" ]'
   h=$(head_of "$url/e/000000000000/ja2.js")
   ok "a missing engine is not kept" '[[ $h == *" 404"* && $h != *"immutable"* ]]'
-  for f in sw.js guide.json releases.json page/own-zip.js import-worker.js shots/og.jpg privacy.html manifest.webmanifest; do
+  for f in sw.js guide.json releases.json page/own-zip.js import-worker.js shots/og.jpg shots/ipad.webp privacy.html manifest.webmanifest; do
     h=$(head_of "$url/$f"); ok "$f" '[[ $h == *" 200"* && $h == *"cross-origin-resource-policy: cross-origin"* ]]'
   done
   for f in ja2-gamedata.js ja2-gamedata.data ja2-saves/ ja2-saves-backup/ tls-key.pem server.py e/ page/; do

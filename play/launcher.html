@@ -73,6 +73,12 @@
  .frame{--px:2px}
  .frame img{display:block; width:100%; height:auto; image-rendering:auto}
  .hero{margin:38px 0 0}
+ /* Two layers: a plain picture of the game, and over it an iPad with a hand on it (shots/ipad.webp), see-through where its
+    screen is. To show something else, change only the first picture: any one of an iPad in landscape fits. If it is not
+    exactly as wide, its left or upper edge is cut, never the controls at the bottom right. */
+ .ipad{position:relative; aspect-ratio:1400/824; overflow:hidden}
+ .ipad .game{position:absolute; left:22.35%; top:9.85%; width:71.97%; height:80.3%; object-fit:cover; object-position:right bottom}
+ .ipad .over{position:relative}
 
  /* --- What this version can do --- */
  .row{display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:24px 44px; align-items:center; margin-top:64px}
@@ -120,7 +126,10 @@
          and to the team of <a href="https://ja2-stracciatella.github.io/" rel="noopener">JA2 Stracciatella</a> (whose engine runs it).
          They did the groundwork, I only built on it.</p>
     </div></section>
-    <div class="frame hero px-frame px-metal px-dark"><img src="shots/battle.jpg" width="1600" height="1118" alt="A street fight in Drassen on the iPad: a grenade throws a soldier back while the squad holds the bar; below, a row of metal buttons with icons and the merc's inventory."></div>
+    <div class="frame hero px-frame px-metal px-dark"><div class="ipad">
+      <img class="game" src="shots/battle.jpg" width="1440" height="946" alt="A finger taps on an iPad with a street fight in Drassen: a grenade throws a soldier back while the squad holds the bar; at the bottom right a row of metal buttons with icons and the merc's inventory.">
+      <img class="over" src="shots/ipad.webp" width="1400" height="824" alt="">
+    </div></div>
   </header>
 
   <main>

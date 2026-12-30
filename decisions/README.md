@@ -34,6 +34,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-14 | [Turn the work into a public fork of ja2-web](2026-12-14-public-fork-of-ja2-web.md) | implemented, published 2026-12-29 as [jmuheim/ja2-web](https://github.com/jmuheim/ja2-web) |
 | 2026-12-14 | [Test the current version thoroughly first](2026-12-14-test-current-version-first.md) | active for Wildfire; the public fork is published |
 | 2026-12-14 | [Remove the unused video `ja2-mov.mp4`](2026-12-14-remove-unused-video.md) | implemented |
+| 2026-12-31 | [An iPad and a hand around the first picture](2026-12-31-ipad-and-hand-around-the-picture.md) | implemented, not yet looked at on the iPad |
 
 ## Game data, offline play and memory
 

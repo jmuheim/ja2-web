@@ -24,6 +24,8 @@ The user (2026-12-29): the README should show the most important selling points 
 
 With `tests/drive.mjs` at the iPad's size (1194×834, twice the pixels) and an iPhone's (734×393, three times), from the test savegames: a street fight at the bar in Drassen (C13), the bar itself, and the guide. The street fight (`battle.jpg`) is staged with the game's test keys: Ctrl+T on the map brings the squad there from `f12-ice-cream-truck.sav` (18:32, still light), Alt+T puts each merc in place, Alt+B adds soldiers, Ctrl+K drops the grenade; then a series of pictures, with the engine's frames held for each, and the best one. `zip.jpg` is a part of the screen that asks for the ZIP. The game is the German edition.
 
+On 2026-12-31 `battle.jpg` was taken again, for [an iPad with a hand around it](2026-12-31-ipad-and-hand-around-the-picture.md).
+
 On 2026-12-30 `battle.jpg`, `iphone.jpg`, `items.jpg` and `og.jpg` were taken again with [the new look of the buttons](2026-12-30-pixel-look.md). The street fight now starts from `c13-bar-door.sav`, which is in Drassen already: Alt+T for each merc, L and a click to make them look up the street (else they do not see the soldiers), Alt+B five times, Ctrl+K, zoom 1.3. The mouse pointer on the panel was painted over. The menu on the iPhone is a long press on Cliff in `c13-at-the-counter.sav`. `guide.jpg` and `live-map.jpg` start from the same savegame: M for the map, W for the names of the towns, then the guide with B13 and all tips open, and with C13 and the live game data. `zip.jpg` is the plate of the ZIP screen, with the steps open.
 
 ## Open
