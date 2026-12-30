@@ -1,6 +1,6 @@
 # Our controls look like the game's own panel
 
-- **Status:** implemented (`play/page/pixels.js`), tests pass (on a busy computer some fail and pass when run again alone), iPad and iPhone test pending
+- **Status:** implemented (`play/page/pixels.js`, the letters in `play/page/letters.js`), tests pass, iPad and iPhone test pending
 - **Date:** 2026-12-30
 - **Changes:** the size and the look of the buttons of [the buttons touch](2026-12-29-buttons-without-gaps.md), and of all our other controls over the battlefield
 
@@ -22,7 +22,36 @@ Our buttons had round corners, thin lines, smooth icons and the system's font, r
 
 **Where:** the button bar, the portraits, the zoom slider, the panel's arrow, the guide's book, the exits, the switch for the item marks, the tips' buttons, and short messages. On the strategic map the buttons grow with the map (40 px on the iPad).
 
-**Not yet:** the guide itself, the options screen's own lines, the keyboard button, the loading screen and the start page.
+## The other screens
+
+The user on 2026-12-30, with a picture of the loading screen: "the other screens should have the pixel look too".
+
+- **All of them have it now:** the loading screen, the screen that asks for the ZIP, the question before an update, our lines and dialogs on the options screen, the log, the savegame bar in the main menu, the import's question, the bar when the game is stuck, the keyboard button and the guide.
+- **A dark plate in a frame of metal** with a screw in each corner (`px-frame`) for what stands alone: the loading screen and the dialogs. The guide is full screen, so only its head is metal, and its tips are plain dark plates with their category's colour at the left.
+- **Bigger there** (`--big`): on these screens a pixel is half as big again as on the battlefield, in whole pixels of the screen (1.5 on the iPad, 1.33 on the iPhone). They are read, not played on, and nothing of the game stands beside them to compare.
+- **Checkboxes** (`px-check`) have a light border like the game's own. With a dark one an empty box could not be seen.
+- **A trace of rust instead of black** (user, 2026-12-30) behind the start page, the privacy page and the loading screen: the same metal at a quarter of its strength (`--rust`), twice as coarse as on the battlefield. Not behind the guide, where it would lie under long texts.
+- **Not changed:** the wizard of the Cloud Locker in `style.css`. It is the original's and unused here.
+
+## The start page and the privacy page
+
+The user on 2026-12-30: "apply the pixel look to the published website too".
+
+- **The same metal:** `launcher.html` and `privacy.html` load `pixels.js`. The Play button is a lit (gold) button, the pictures and the box about the original have a frame of the dark metal with a screw in each corner, and the icons stand beside the headings. The brighter metal was too loud around the pictures.
+- **Headings in our own capitals** (below). The game's letters come from the player's data, and nobody has given any yet on this page.
+- **The script tags of the start page say `./page/`**, not `page/`: by the latter the offline worker takes a page for the game (`rootPage` in `sw.js`), and everybody who has been here before would get the game instead of the start page. The workers already on people's devices do that too, so changing `sw.js` would not be enough. A test in `test_sw.mjs` watches it.
+- **Texts to read stay in the system's font**, as in the game.
+- **New pictures**, all of them: the old ones showed the round buttons and the old guide.
+
+## Our own letters are a font
+
+At first the headings were pictures (SVG) that a script put in the place of the words. The user on 2026-12-30: "can't we make a font of our own from them?" Yes, and it is simpler: ordinary text, which wraps, can be selected and is read out by a screen reader, with a class instead of a script.
+
+- **Two alphabets,** drawn as text in `letters.js`, one character per pixel: "ja2 caps", capitals with strokes of two pixels, for headings and buttons; and "ja2 plain", thin and with small letters, for short lines like the version on the loading screen and the names on the guide's map.
+- **No font file:** the page makes TrueType fonts from them when it starts, with the same code that already did it for the game's letters. They are there at once, also offline, and before the game's data is.
+- **Twelve pixels to the em:** at 12 times `--px` a pixel of the letters is one of ours, and sharp.
+- **The gold title** (`px-gold`) is twice as fine, so that a stroke has room for a light edge, a dark edge and gold between them. The edges are fonts too ("ja2 caps low" and "ja2 caps high"), laid over the word.
+- **The game's letters come first** on the buttons, once the engine has them. Until then, and where they cannot be read, ours stand in.
 
 ## Alternatives
 
@@ -33,4 +62,4 @@ Our buttons had round corners, thin lines, smooth icons and the system's font, r
 ## Open
 
 - Whether 27 px are big enough for a finger, above all on the iPhone. The neighbours touch. What cannot be undone asks first (Load) or is off when it does not apply (Done).
-- The pictures on the start page and in the README still show the old look.
+- The fonts are checked in Chrome only. Safari must take a font made in the page the same way; the game's letters already come like that.

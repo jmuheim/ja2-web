@@ -96,18 +96,12 @@
     '.ja2-ring{position:fixed;z-index:41;pointer-events:none;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;',
     ' border:2px solid rgba(243,226,189,.9);box-shadow:0 0 12px rgba(198,154,82,.6);animation:ja2-ring .42s ease-out forwards}',
     '@keyframes ja2-ring{from{transform:scale(.35);opacity:1}to{transform:scale(1.15);opacity:0}}',
-    // Gold, so it stands out from the game's browns; pulses a few times whenever it appears.
-    '#ja2-kbd{position:fixed;z-index:50;bottom:calc(env(safe-area-inset-bottom) + 12px);right:calc(env(safe-area-inset-right) + 12px);',
-    ' height:56px;padding:0 20px 0 14px;gap:10px;border-radius:10px;border:1px solid #f3e2bd;',
-    ' background:linear-gradient(#dcb56c,#b98a42);color:#1b140c;font:700 17px/1 system-ui,-apple-system,sans-serif;',
-    ' box-shadow:0 4px 14px rgba(0,0,0,.6),0 0 0 0 rgba(220,181,108,.7);animation:ja2-kbd 1.3s ease-out 3;',
-    ' display:flex;align-items:center;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;',
-    ' -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:background .12s ease,color .12s ease}',
-    '@keyframes ja2-kbd{70%{box-shadow:0 4px 14px rgba(0,0,0,.6),0 0 0 14px rgba(220,181,108,0)}',
-    ' 100%{box-shadow:0 4px 14px rgba(0,0,0,.6),0 0 0 0 rgba(220,181,108,0)}}',
+    // Gold, so it stands out from the game's browns; blinks a few times whenever it appears.
+    '#ja2-kbd{--px:2px;position:fixed;z-index:50;bottom:calc(env(safe-area-inset-bottom) + 12px);right:calc(env(safe-area-inset-right) + 12px);',
+    ' height:calc(27*var(--px));padding:0 calc(9*var(--px)) 0 calc(8*var(--px));gap:calc(6*var(--px))}',
+    '@keyframes ja2-kbd{50%{filter:brightness(1.35)}}',
     '#ja2-kbd[hidden]{display:none}',
-    '#ja2-kbd.on{background:rgba(12,10,8,.85);color:#f3e2bd;border-color:#dcb56c;animation:none}',   // keyboard up
-    '#ja2-kbd svg{width:30px;height:30px;display:block}',
+    '#ja2-kbd.on{animation:ja2-kbd .7s steps(1) 4}',   // the keyboard is not up
     // Off the tactical screen (map, shop): quick save and load and the mouse buttons under the guide's
     // book (guide.js: at the top right, badges below it), one column in the margin beside the map
     // (RAIL_W, page/layout.js).
@@ -473,11 +467,9 @@
     // A label for the input: a tap on it focuses the input natively, which is what makes iOS show
     // its keyboard - a focus() from script in the button's touchend didn't.
     var btn = add(document.createElement('label'));
-    btn.id = 'ja2-kbd'; btn.htmlFor = 'ja2-kbd-input'; btn.hidden = true;
+    btn.id = 'ja2-kbd'; btn.className = 'px-key on'; btn.htmlFor = 'ja2-kbd-input'; btn.hidden = true;
     btn.setAttribute('role', 'button'); btn.title = 'Show keyboard';
-    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">' +
-      '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 9.5h.01M9 9.5h.01M12 9.5h.01M15 9.5h.01M18 9.5h.01M6 12.5h.01M9 12.5h.01M12 12.5h.01M15 12.5h.01M18 12.5h.01M8 15.5h8"/></svg>' +
-      '<span>Keyboard</span>';
+    btn.innerHTML = icon('keyboard') + '<span>Keyboard</span>';
     var input = add(document.createElement('input'));
     input.id = 'ja2-kbd-input'; input.type = 'text'; input.value = KEEP; input.tabIndex = -1;
     ['autocomplete', 'autocorrect', 'autocapitalize'].forEach(function(a){ input.setAttribute(a, 'off'); });
@@ -522,8 +514,8 @@
     });
     on(input, 'keypress', function(e){ e.stopPropagation(); });
     on(input, 'keyup', function(e){ e.stopPropagation(); });
-    on(input, 'focus', function(){ btn.classList.add('on'); reset(); });
-    on(input, 'blur', function(){ btn.classList.remove('on'); });
+    on(input, 'focus', function(){ btn.classList.remove('on'); reset(); });
+    on(input, 'blur', function(){ btn.classList.add('on'); });
 
     // Tap: the label's click focuses the input (and the focus() here, in the same user gesture,
     // backs that up). Tapped while the keyboard is up: it goes away.

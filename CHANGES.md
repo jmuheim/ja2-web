@@ -9,7 +9,7 @@ Everything this fork changed and added since [ja2-web](https://github.com/Virtas
 - **Our own engine**, built from the source in this repository with our changes ([decision](decisions/2026-12-19-build-engine-from-source.md), [engine/README.md](engine/README.md)).
 - **A JA2 icon** for the browser tab and the home screen ([decision](decisions/2026-12-14-ja2-icon.md)).
 - **The page in files by topic**: the scripts and styles of `index.html` are in [play/page/](play/page/) ([decision](decisions/2026-12-29-page-in-files-by-topic.md)).
-- **A start page and a README of our own**: they say what this version is for (iPad and iPhone, touch, walkthrough, offline) and send people to the original for the rest. The folder picker and the Cloud Locker are no longer on the start page ([decision](decisions/2026-12-29-start-page-and-readme-of-our-own.md)).
+- **A start page and a README of our own**: they say what this version is for (iPad and iPhone, touch, walkthrough, offline) and send people to the original for the rest. The start page thanks Virtastic and JA2 Stracciatella in big letters at the top. The folder picker and the Cloud Locker are no longer on the start page ([decision](decisions/2026-12-29-start-page-and-readme-of-our-own.md)). The start page and the privacy page have the same look as the game's controls ([decision](decisions/2026-12-30-pixel-look.md)).
 - **The public website** https://ja2.josh.ch, on Uberspace: players bring their own game as a ZIP, the site has no game data and keeps no savegames ([decision](decisions/2026-12-29-public-website-on-uberspace.md)).
 - **What's new, and a question before an update**: when there is a new release, the loading screen lists what is new and fixed and asks before it updates. "Not now" keeps the version that is there. "What's new" on the options screen lists all releases ([decision](decisions/2026-12-30-whats-new-and-ask-before-an-update.md)).
 - **English UI strings** throughout; the video `ja2-mov.mp4` is the original's and not used here ([decision](decisions/2026-12-14-remove-unused-video.md)).
@@ -69,7 +69,7 @@ All in [controls.js](play/controls.js), on top of Stracciatella's touch mode, th
 | Two-finger tap | the next tap is a right click, held as long as the finger rests; then taps are left clicks again ([decision](decisions/2026-12-29-right-click-and-original-controls.md)) |
 
 - **When the game stutters**, taps, long presses, right clicks and rubber bands still do what was meant ([decision](decisions/2026-12-29-touches-wait-for-engine-frames.md)).
-- **The look of the game's own panel** for our controls over the battlefield and beside the map: rusty metal, pixel icons, the letters of the game's own fonts, and buttons as big as the game's (27 pixels). While a finger rests on a button, its name stands above it ([decision](decisions/2026-12-30-pixel-look.md)).
+- **The look of the game's own panel** for our controls over the battlefield and beside the map: rusty metal, pixel icons, the letters of the game's own fonts, and buttons as big as the game's (27 pixels). While a finger rests on a button, its name stands above it. All our other screens have the same look: loading, ZIP, update, options, log, savegames and the guide, with headings in a pixel font of our own ([decision](decisions/2026-12-30-pixel-look.md)).
 - **A button bar** at the panel, in groups that wrap instead of covering each other: Save and Load, the engine's keys (below), the stances, Left/Right and Esc ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)). The buttons touch, and where they fit they are one row ([decision](decisions/2026-12-29-buttons-without-gaps.md)).
 - **Buttons for the engine's keys**: Level (roof or ground), Next (merc), Burst, Enemy (look at the next one), Done (end the turn), and Solo, which keeps only the active merc selected ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
 - **Left/Right and Esc buttons**: which mouse button the next tap is, and Escape. On the options screen, "Touch: Original" switches to Stracciatella's own touch controls ([decision](decisions/2026-12-29-right-click-and-original-controls.md)).
@@ -82,12 +82,12 @@ All in [controls.js](play/controls.js), on top of Stracciatella's touch mode, th
 
 ## The in-game guide
 
-- **An overlay** over the game, opened with the book at the top right, at the place the player is in: the player's own strategic map with tips per sector, and pages for the laptop, the shop and topics ([decision](decisions/2026-12-19-guide-overlay.md)).
-- **Tips with spoiler levels**, grouped by category, "Open all" and "Always show full contents"; the tips are written from rated sources ([walkthrough/](walkthrough/), [decision](decisions/2026-12-15-walkthroughs-in-game-idea.md)).
+- **An overlay** over the game, opened with the book at the top right, at the place the player is in: the player's own strategic map with hints per sector, and pages for the laptop, the shop and topics ([decision](decisions/2026-12-19-guide-overlay.md)).
+- **Hints with spoiler levels**, grouped by category, "Open all" and "Always show full contents"; the hints are written from rated sources ([walkthrough/](walkthrough/), [decision](decisions/2026-12-15-walkthroughs-in-game-idea.md)).
 - **How-to topics**: paying money into the account, repairs, finding and disarming mines and traps, locks and fences, healing, step by step ([decision](decisions/2026-12-29-how-to-topics-in-the-guide.md)).
-- **Tips on the battlefield**: the tips for the sector as a list that folds away, top left. Where a tip names somebody who is there, a button brings the view to them ([decision](decisions/2026-12-29-tips-on-the-battlefield.md)).
+- **Hints on the battlefield**: the hints for the sector as a list that folds away, top left. Where a hint names somebody who is there, a button brings the view to them ([decision](decisions/2026-12-29-tips-on-the-battlefield.md)).
 - **Jump to an item**: while the items are marked, a list of them, top left; a tap goes to where one lies. The guide's item list has the same button ([decision](decisions/2026-12-29-jump-to-items.md)).
-- **Obscure tips**: the fast way to the end and oddities as topics, more at the places themselves ([decision](decisions/2026-12-29-obscure-tips.md)).
+- **Obscure hints**: the fast way to the end and oddities as topics, more at the places themselves ([decision](decisions/2026-12-29-obscure-tips.md)).
 - **Live game data from the engine** ("god mode"): where everyone is, quests, secret places, enemies per sector, items of the sectors visited, unseen items marked on screen with their names (engine patches 0006–0009, [decision](decisions/2026-12-19-live-game-data-in-the-guide.md)).
 
 ## Engine patches

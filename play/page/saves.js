@@ -307,12 +307,12 @@ var saveTransfer = (function(){
   function ask(files){
     return new Promise(function(done){
       var d = document.createElement('div'), one = files.length === 1;
-      d.className = 'ja2-box'; d.id = 'ja2-same';
-      d.innerHTML = '<div class="box" role="dialog" aria-modal="true" aria-labelledby="ja2-same-h"><h2 id="ja2-same-h"></h2><ul></ul>' +
-        '<button type="button" data-how="both">Keep both<small></small></button>' +
-        '<button type="button" data-how="replace">Replace<small></small></button>' +
-        '<button type="button" data-how="skip">Leave out<small></small></button>' +
-        '<button type="button" class="close" data-how="cancel">Cancel the import</button></div>';
+      d.className = 'ja2-box px-big'; d.id = 'ja2-same';
+      d.innerHTML = '<div class="px-frame px-metal px-dark"><div class="box" role="dialog" aria-modal="true" aria-labelledby="ja2-same-h"><h2 id="ja2-same-h" class="px-caps"></h2><ul></ul>' +
+        '<button type="button" class="px-key" data-how="both">Keep both<small></small></button>' +
+        '<button type="button" class="px-key" data-how="replace">Replace<small></small></button>' +
+        '<button type="button" class="px-key" data-how="skip">Leave out<small></small></button>' +
+        '<button type="button" class="px-key close" data-how="cancel">Cancel the import</button></div></div>';
       d.querySelector('h2').textContent = one ? 'This savegame is already here, in another version' : files.length + ' savegames are already here, in another version';
       files.forEach(function(f){
         var li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('small');
@@ -339,9 +339,9 @@ var saveTransfer = (function(){
 
   function build(){
     bar = document.createElement('div');
-    bar.id = 'ja2-saves'; bar.hidden = true;
-    bar.innerHTML = '<span>Savegames</span><button type="button" data-act="export">Export</button>' +
-                    '<button type="button" data-act="import">Import</button>';
+    bar.id = 'ja2-saves'; bar.className = 'px-big px-metal px-dark px-text'; bar.hidden = true;
+    bar.innerHTML = '<span>Savegames</span><button type="button" class="px-key word" data-act="export">Export</button>' +
+                    '<button type="button" class="px-key word" data-act="import">Import</button>';
     input = document.createElement('input');
     input.type = 'file'; input.multiple = true; input.hidden = true;   // no accept: iOS greys out .sav
     bar.appendChild(input);

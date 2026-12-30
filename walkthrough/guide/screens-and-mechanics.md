@@ -674,7 +674,7 @@ summary: How far your mercs see, by day and at night.
 1. Night halves how far everyone sees.
 2. Night vision goggles and the night ops skill extend your sight in the dark; glow sticks and flares light up an area.
 3. Camouflage helps only outdoors, wears off over time and fades with movement and water. UV goggles do not work underground; sun goggles extend sight by day.
-disputed: Night attacks: ND (GameFAQs) advises against them without mercs who have night ops; BR favours them with a night ops spotter. Several sector tips in this guide suggest attacking at night.
+disputed: Night attacks: ND (GameFAQs) advises against them without mercs who have night ops; BR favours them with a night ops spotter. Several sector hints in this guide suggest attacking at night.
 sources: P §2.1; FAD main; P hints; BR §4; ND §3; ND §8 tip 1; BR §10
 
 ## topic:stealth · Sneaking
@@ -705,7 +705,7 @@ summary: What stops bullets and what only hides you.
 ### cover-basics · mechanic
 1. Hiding and being protected are not the same.
 2. Walls and solid objects stop bullets; tall grass only hides you. Windows are poor cover. Crouching and lying down make you harder to hit at range.
-disputed: Whether trees stop bullets: the two jaggedalliance.de tip pages disagree.
+disputed: Whether trees stop bullets: two pages of jaggedalliance.de disagree.
 sources: P hints; DE tips/index; DE tips/anfangstips; P §3.4
 
 ## topic:capture · Capture

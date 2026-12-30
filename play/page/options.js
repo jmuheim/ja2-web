@@ -96,7 +96,7 @@ var scaleSetting = (function(){
     if (next && max - list[list.length - 1] > 0.1) list.push(next);
     if (list.indexOf(cur) < 0) list.push(cur), list.sort(function(a, b){ return a - b; });
     row.innerHTML = '<span>Scale</span>' + list.map(function(f){
-      return '<button type="button" data-scale="' + f + '"' + (f === cur ? ' class="on"' : '') + '>' + f + '×</button>';
+      return '<button type="button" class="px-key word' + (f === cur ? ' on' : '') + '" data-scale="' + f + '">' + f + '×</button>';
     }).join('');
   }
   function renderTouch(){
@@ -105,16 +105,16 @@ var scaleSetting = (function(){
     if (!on) return;
     var orig = C.original();
     touchRow.innerHTML = '<span>Touch</span>' +
-      '<button type="button" data-touch="gestures"' + (orig ? '' : ' class="on"') + '>Gestures</button>' +
-      '<button type="button" data-touch="original"' + (orig ? ' class="on"' : '') + '>Original</button>';
+      '<button type="button" class="px-key word' + (orig ? '' : ' on') + '" data-touch="gestures">Gestures</button>' +
+      '<button type="button" class="px-key word' + (orig ? ' on' : '') + '" data-touch="original">Original</button>';
   }
   function renderAim(){
     aimRow.hidden = !aimSetting.supported();
     choices.hidden = aimRow.hidden && touchRow.hidden;
     var both = aimSetting.both();
     aimRow.innerHTML = '<span>Aim at</span>' +
-      '<button type="button" data-aim="both"' + (both ? ' class="on"' : '') + '>Both levels</button>' +
-      '<button type="button" data-aim="shown"' + (both ? '' : ' class="on"') + '>Level shown</button>';
+      '<button type="button" class="px-key word' + (both ? ' on' : '') + '" data-aim="both">Both levels</button>' +
+      '<button type="button" class="px-key word' + (both ? '' : ' on') + '" data-aim="shown">Level shown</button>';
   }
   function renderFull(){
     var b = box.querySelector('[data-act="full"]');
@@ -159,7 +159,7 @@ var scaleSetting = (function(){
   }
   function build(){
     box = document.createElement('div');
-    box.id = 'ja2-scale'; box.hidden = true;
+    box.id = 'ja2-scale'; box.className = 'px-big px-metal px-dark px-text'; box.hidden = true;
     row = document.createElement('div');
     row.className = 'row';
     note = document.createElement('div');
@@ -167,8 +167,8 @@ var scaleSetting = (function(){
     var line = document.createElement('div');          // the scale, which game data (ownZip), the releases (whatsNew), the log (logView) mid-game
     line.className = 'line';
     line.appendChild(row);
-    line.insertAdjacentHTML('beforeend', '<span class="sep"></span><button type="button" data-act="full" hidden>Full screen</button><button type="button" data-act="data">Game data</button>' +
-      '<button type="button" data-act="new"></button><button type="button" data-act="log">Log</button>');
+    line.insertAdjacentHTML('beforeend', '<span class="sep"></span><button type="button" class="px-key word" data-act="full" hidden>Full screen</button><button type="button" class="px-key word" data-act="data">Game data</button>' +
+      '<button type="button" class="px-key word" data-act="new"></button><button type="button" class="px-key word" data-act="log">Log</button>');
     box.appendChild(line);
     choices = document.createElement('div');           // the two below side by side; on a phone a box of their own
     choices.className = 'choices';
@@ -400,8 +400,8 @@ function resumeQuickSave(){
     if (bar || dismissed) return;
     var t = quickSaveTime();
     bar = document.createElement('div');
-    bar.id = 'ja2-stuck';
-    bar.innerHTML = '<span></span><button type="button" data-act="restart"></button><button type="button" data-act="wait">Wait</button>';
+    bar.id = 'ja2-stuck'; bar.className = 'px-big px-metal px-dark px-text';
+    bar.innerHTML = '<span></span><button type="button" class="px-key word on" data-act="restart"></button><button type="button" class="px-key word" data-act="wait">Wait</button>';
     bar.children[0].textContent = 'The game seems to be stuck.';
     bar.children[1].textContent = t ? 'Restart and load the quick save (' + t.toLocaleString([], { weekday:'short', hour:'2-digit', minute:'2-digit' }) + ')' : 'Restart';
     bar.addEventListener('click', function(e){
@@ -474,9 +474,9 @@ var logView = (function(){
   function open(){
     if (box) return;
     box = document.createElement('div');
-    box.id = 'ja2-log';
-    box.innerHTML = '<div class="head"><span></span><div><button type="button" data-act="refresh">Refresh</button>' +
-      '<button type="button" data-act="copy">Copy</button><button type="button" data-act="close">Close</button></div></div><pre></pre>';
+    box.id = 'ja2-log'; box.className = 'px-big';
+    box.innerHTML = '<div class="head px-metal px-dark px-text"><span></span><div><button type="button" class="px-key word" data-act="refresh">Refresh</button>' +
+      '<button type="button" class="px-key word" data-act="copy">Copy</button><button type="button" class="px-key word" data-act="close">Close</button></div></div><pre></pre>';
     // SDL listens for mouseup on the whole document: a click here is not one for the game.
     box.addEventListener('mouseup', function(e){ e.stopPropagation(); });
     box.querySelector('[data-act="refresh"]').addEventListener('click', load);

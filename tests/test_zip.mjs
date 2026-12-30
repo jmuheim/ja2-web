@@ -199,6 +199,13 @@ test('the start page: leads to the ZIP, and all its pictures are there', { timeo
     return bad.concat(document.images.length ? [] : 'no pictures');
   });
   assert.deepEqual(missing, []);
+  // The headings and the button are in our own pixel letters, a font that page/letters.js makes.
+  assert.deepEqual(await g.eval(async () => {
+    await document.fonts.ready;
+    const loaded = [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, ''));
+    return [...document.querySelectorAll('.px-gold, .px-caps, #play')].filter((e) => !getComputedStyle(e).fontFamily.split(',').some((f) => loaded.includes(f.trim().replace(/"/g, '')))).map((e) => e.textContent);
+  }), []);
+  assert.equal(await g.eval(() => document.querySelector('h1').textContent), 'Jagged Alliance 2');
   await g.eval(() => document.getElementById('play').click());
   await g.wait(() => location.pathname === '/index.html', 10000, 'the game page');
   await g.asks();

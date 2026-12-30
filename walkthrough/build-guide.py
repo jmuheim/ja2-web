@@ -105,6 +105,7 @@ def source(where, text):
         err(where, 'unknown source tag %r' % tag)
         return {'label': text.strip()}
     name, url = SOURCES[tag]
+    if tag == 'GS': rest = re.sub(r'\btip (?=\d)', 'Tipp ', rest)   # a source keeps its own word; everything else says "hint"
     out = {'label': (name + ' ' + rest).strip()}
     link = url(rest.strip())
     if link: out['url'] = link

@@ -305,7 +305,8 @@ function newReleases(from, to) {
 
 // The bare root is the launcher, which can't do anything offline: start the game. Only there:
 // index.html under any other path (e.g. tests/) resolves its relative URLs wrongly. A server without the
-// launcher (OPENMW_LAUNCHER=0) sends the game itself, and that must come from the set.
+// launcher (OPENMW_LAUNCHER=0) sends the game itself, and that must come from the set. The launcher's own
+// script tags therefore say "./page/" (launcher.html).
 async function rootPage(event, key) {
   const info = {};
   let res;

@@ -4,7 +4,7 @@ Play Jagged Alliance 2 in the browser of an iPad or iPhone: with your fingers, o
 
 **Play it at https://ja2.josh.ch**
 
-![A street fight in Drassen on the iPad: a grenade throws two soldiers back while the squad holds the bar.](play/shots/battle.jpg)
+![A street fight in Drassen on the iPad: a grenade throws a soldier back while the squad holds the bar.](play/shots/battle.jpg)
 
 This is a fork of [ja2-web](https://github.com/Virtastic/ja2-web) by Virtastic, who brought the engine [JA2 Stracciatella](https://ja2-stracciatella.github.io/) to the browser. The original is made for Chrome on a computer. This version is made for touch.
 
@@ -25,9 +25,9 @@ Buttons for stance, burst, end of turn and quick save stay beside the battlefiel
 
 ## A walkthrough built in
 
-The guide opens over the game, on your own map and at the place you are in. It has tips for the towns, quests and secret places. Each tip starts with a hint and says more only when you tap again, so you decide how much it gives away. It is optional, and you choose which kinds of tips you see.
+The guide opens over the game, on your own map and at the place you are in. It has hints for the towns, quests and secret places. Each hint gives away only a little at first, and more when you tap again, so you decide how much you learn. It is optional, and you choose which kinds of hints you see.
 
-![The guide: the map of Arulco with a dot for every place with tips, and the tips for Drassen airport.](play/shots/guide.jpg)
+![The guide: the map of Arulco with a dot for every place with hints, and the hints for Drassen airport.](play/shots/guide.jpg)
 
 If you want to see everything, switch on the live game data. The guide then reads the running game: who is where, how many enemies wait in each sector, and which items lie around.
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Part of ja2-web. The in-game guide: a button over the game opens our own tips (guide.json, built from
+// Part of ja2-web. The in-game guide: a button over the game opens our own hints ("tips" in the code; guide.json, built from
 // walkthrough/guide/*.md) at the sector the player is in. See decisions/2026-12-19-guide-overlay.md.
 //
 // index.html loads this before the engine and calls update() on every screen change and once the game
@@ -204,7 +204,7 @@
   function openText(t){ return t.levels.slice(0, st.full ? t.levels.length : st.lvl[t.id] || 0).join(' '); }
   function lookButtons(people){
     return people.length ? '<div class="look">' + people.map(function(p){
-      return '<button type="button" data-look="' + p.id + '" title="Show on the battlefield">' + TARGET + esc(p.name) + '</button>';
+      return '<button type="button" class="px-key on" data-look="' + p.id + '" title="Show on the battlefield">' + TARGET + esc(p.name) + '</button>';
     }).join('') + '</div>' : '';
   }
   // The panel and the buttons cover the bottom right corner, on a phone up to the middle: what is shown comes to
@@ -382,7 +382,7 @@
     '#ja2-field .row.on{white-space:normal;width:100%;background:rgba(12,10,8,.88);cursor:pointer}',
     '#ja2-field .row.on p{margin:0 0 6px}',
     '#ja2-field .row .more{color:#c69a52;font-size:13px}',
-    '#ja2-field .row .close{float:right;width:34px;height:34px;margin:-6px -11px 0 4px;padding:0;border:0;background:none;color:#a5987e;font-size:15px}',
+    '#ja2-field .row .close{float:right;width:34px;height:34px;margin:-6px -11px 0 4px;padding:0;border:0;background:none;color:#a5987e;display:flex;align-items:center;justify-content:center}',
     '#ja2-field .row.it{display:flex;align-items:center;gap:7px;padding-right:9px}',
     '#ja2-field .row.it svg{color:var(--c)}',
     '#ja2-field .row.it span{overflow:hidden;text-overflow:ellipsis}',
@@ -390,105 +390,95 @@
     '#ja2-field .row.it.at{background:rgba(74,56,30,.9);border-color:#dcb56c}',
     '#ja2-field .foot{display:flex;flex-wrap:wrap}',
     '.look{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}',
-    '#ja2-guide .look button,#ja2-guide .person button.lk,#ja2-field .look button{height:34px;padding:0 12px 0 9px;border-radius:17px;border:1px solid #dcb56c;background:rgba(198,154,82,.3);color:#f3e2bd;font-weight:600;',
-    ' display:flex;align-items:center;gap:6px}',
-    '#ja2-guide .person button.lk{height:28px;font-size:13px}',
-    '.look svg,.lk svg{width:16px;height:16px;flex:none}',
+    // A button in the guide's texts and tips: as big as those over the battlefield, with room for a finger around it.
+    '#ja2-guide .px-key,.look .px-key{padding:0 calc(8*var(--px))}',
+    '#ja2-guide .px-key.small,.look .px-key{--px:1px;--key:27px}',
+    '#ja2-guide .px-key.small::before,.look .px-key::before{content:"";position:absolute;inset:-5px 0}',
     '#ja2-marks-off{position:fixed;z-index:50;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + var(--key) + 16px);',
     ' padding:0 calc(9*var(--px));color:#e2cdf0}',
     // With the side panel, over the battlefield: beside the book in the column are its badges.
     // Left of the book, or of the switch for the exits where the book is over the column (page/exits.js).
     '#wrap.side~#ja2-marks-off,#wrap.docktop~#ja2-marks-off{right:calc(var(--ja2-col) + var(--key) + 16px)}',
     '#wrap.docktop.wide~#ja2-marks-off{left:8px;right:auto;top:calc(var(--ja2-top) + var(--key) + 26px)}',
-    '#ja2-guide{position:fixed;z-index:9000;inset:0;display:flex;flex-direction:column;background:#0c0a08;color:#c9bda0;',
+    // The guide: a strip of metal at the top, the rest dark and quiet. Its headings and buttons are in pixels, its texts
+    // are for reading: in the system's font.
+    '#ja2-guide{position:fixed;z-index:9000;inset:0;display:flex;flex-direction:column;background:#0f0d0a;color:#c9bda0;',
     ' padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);',
     ' font:400 15px/1.4 system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}',
-    '#ja2-guide button{font:inherit;color:#f3e2bd;background:rgba(43,34,22,.9);border:1px solid rgba(201,189,160,.45);border-radius:7px;',
-    ' height:36px;padding:0 12px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}',
-    '#ja2-guide button:active,#ja2-guide button.on{background:rgba(198,154,82,.35);border-color:#c69a52}',
-    '#ja2-guide .head{display:flex;align-items:center;gap:6px;padding:6px 10px;flex-wrap:wrap;-webkit-user-select:none;user-select:none}',
-    '#ja2-guide .head .title{font-weight:600;color:#f3e2bd;margin-right:6px}',
+    '#ja2-guide .head{display:flex;align-items:center;padding:calc(5*var(--px)) calc(8*var(--px));flex-wrap:wrap;-webkit-user-select:none;user-select:none}',
+    '#ja2-guide .head .title{display:flex;align-items:center;gap:calc(5*var(--px));color:#ece2c8;margin-right:calc(10*var(--px))}',
     '#ja2-guide .head .gap{flex:1}',
-    '#ja2-guide .cats{display:flex;flex-wrap:wrap;gap:6px;padding:4px 10px 10px;border-bottom:1px solid rgba(198,154,82,.25)}',
+    '#ja2-guide .cats{display:flex;flex-wrap:wrap;gap:8px 18px;padding:12px 14px;background:#1a1611;box-shadow:inset 0 -2px 0 #0d0b06}',
     '#ja2-guide .cats[hidden]{display:none}',
-    '#ja2-guide .cats label{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:14px;background:rgba(43,34,22,.9);',
-    ' border:1px solid rgba(201,189,160,.3);cursor:pointer;-webkit-user-select:none;user-select:none}',
-    '#ja2-guide .cats input{margin:0;accent-color:#c69a52}',
-    '#ja2-guide .body{flex:1;min-height:0;display:flex;gap:12px;padding:0 10px 10px}',
+    '#ja2-guide .cats label{display:flex;align-items:center;gap:8px;min-height:28px;cursor:pointer;-webkit-user-select:none;user-select:none}',
+    '#ja2-guide .body{flex:1;min-height:0;display:flex;gap:14px;padding:8px 10px 10px}',
     '#ja2-guide .side{flex:none;display:flex;flex-direction:column;min-height:0}',
     '#ja2-guide .grid{height:calc(100% - 22px);max-width:100%;display:block;touch-action:manipulation;-webkit-user-select:none;user-select:none}',
-    '#ja2-guide .legend{height:22px;display:flex;align-items:center;gap:10px;font-size:12px;color:#a5987e;white-space:nowrap;overflow:auto hidden;scrollbar-width:none;',
+    '#ja2-guide .grid text{font-family:"ja2 plain",system-ui,sans-serif;-webkit-font-smoothing:none}',
+    '#ja2-guide .legend{--px:1px;height:22px;display:flex;align-items:center;gap:12px;color:#a5987e;white-space:nowrap;overflow:auto hidden;scrollbar-width:none;',
     ' width:0;min-width:100%}',                             // as wide as the map: it took the text's room on a phone
     '#ja2-guide .legend span{flex:none}',
-    '#ja2-guide .legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px}',
-    '#ja2-guide .list{overflow:auto;-webkit-overflow-scrolling:touch;width:220px;display:flex;flex-direction:column;gap:2px}',
-    '#ja2-guide .list button{flex:none;text-align:left;height:auto;min-height:34px;padding:6px 10px;background:none;border-color:transparent;color:#c9bda0}',
-    '#ja2-guide .list button.on{color:#f3e2bd;background:rgba(198,154,82,.25)}',
+    '#ja2-guide .legend i{display:inline-block;width:8px;height:8px;margin-right:5px;vertical-align:-1px}',
+    '#ja2-guide .list{overflow:auto;-webkit-overflow-scrolling:touch;width:230px;display:flex;flex-direction:column}',
+    '#ja2-guide .list button{flex:none;font:inherit;text-align:left;min-height:34px;margin:0;padding:6px 10px;border:0;border-left:4px solid transparent;border-radius:0;background:none;color:#c9bda0;',
+    ' cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}',
+    '#ja2-guide .list button.on{color:#f3e2bd;background:#2a2219;border-left-color:#dcae4e}',
     '#ja2-guide .entry{flex:1;min-width:0;overflow:auto;-webkit-overflow-scrolling:touch;padding-right:4px}',
-    '#ja2-guide h2{margin:4px 0 2px;font-size:18px;color:#f3e2bd;font-weight:600}',
+    '#ja2-guide h2{margin:4px 0 4px;color:#ece2c8;text-wrap:balance}',
     '#ja2-guide .where{font-size:13px;color:#a5987e;margin-bottom:6px}',
     '#ja2-guide .here{color:#e9d39f}',
-    '#ja2-guide .levels{display:flex;gap:6px;margin:6px 0}',
-    '#ja2-guide .levels button{height:30px;padding:0 10px;font-size:13px}',
+    '#ja2-guide .levels{display:flex;margin:8px 0}',
     '#ja2-guide .summary{margin:6px 0 10px}',
-    '#ja2-guide .tipsbar{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:6px 0 -2px}',
-    '#ja2-guide .tipsbar label{display:flex;align-items:center;gap:6px;font-size:13px;color:#c9bda0;cursor:pointer;-webkit-user-select:none;user-select:none}',
-    '#ja2-guide .tipsbar input{margin:0;accent-color:#c69a52}',
-    '#ja2-guide .tipsbar button{height:28px;font-size:13px}',
-    '#ja2-guide .grphead{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:rgba(43,34,22,.9);border:1px solid rgba(201,189,160,.3);',
-    ' cursor:pointer;display:flex;align-items:center;gap:8px;-webkit-user-select:none;user-select:none}',
+    '#ja2-guide .tipsbar{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:8px 0 0}',
+    '#ja2-guide .tipsbar label{display:flex;align-items:center;gap:8px;font-size:13px;color:#c9bda0;cursor:pointer;-webkit-user-select:none;user-select:none}',
+    // A group of tips and a tip: plates with the colour of their category at the left, as on the battlefield.
+    '#ja2-guide .grphead,#ja2-guide .tip,#ja2-guide .live{margin:8px 0 0;padding:9px 11px;background:#1d1813;border-left:4px solid var(--c);box-shadow:inset -1px -1px 0 #0a0806,inset 0 1px 0 #3a3027}',
+    '#ja2-guide .grphead{background:#2a2219;cursor:pointer;display:flex;align-items:center;gap:9px;-webkit-user-select:none;user-select:none}',
     '#ja2-guide .grphead:not([data-grp]){cursor:default}',
-    '#ja2-guide .grphead:not([data-grp]) .arrow{display:none}',
     '#ja2-guide .grphead .count{flex:1;color:#a5987e;font-size:13px}',
-    '#ja2-guide .grphead .arrow{color:#c69a52;font-size:13px}',
-    '#ja2-guide .grp .tip{margin-left:14px}',
+    '#ja2-guide .grphead .px-icon{color:#dcae4e}',
+    '#ja2-guide .grphead:not([data-grp]) .px-icon{display:none}',
+    '#ja2-guide .grp .tip{margin:2px 0 0 14px}',
     '#ja2-guide .tip .nr{font-size:12px;color:#857a64;margin-right:6px}',
-    '#ja2-guide .tip{margin:8px 0;padding:8px 10px;border-radius:8px;background:rgba(43,34,22,.6);border:1px solid rgba(201,189,160,.18);cursor:pointer}',
+    '#ja2-guide .tip{cursor:pointer}',
     '#ja2-guide .tip p{margin:6px 0 0}',
     '#ja2-guide .tip .l1{color:#e7dcc2}',
-    '#ja2-guide .tip .more{margin-top:6px;font-size:13px;color:#c69a52}',
+    '#ja2-guide .tip .more{margin-top:6px;font-size:13px;color:#d3a84e}',
     '#ja2-guide .tip .note{margin-top:6px;font-size:13px;color:#a5987e}',
     '#ja2-guide .tip .src{margin-top:6px;font-size:12px;color:#857a64}',
     '#ja2-guide .tip .src a{color:#a5987e}',
     '#ja2-guide .tip .hide{float:right;font-size:12px;color:#857a64;padding:0 0 4px 8px}',
-    '#ja2-guide .chip{display:inline-block;font-size:12px;line-height:18px;padding:0 7px;border-radius:9px;margin-right:4px;color:#0c0a08;font-weight:600}',
-    '#ja2-guide .flag{display:inline-block;font-size:12px;line-height:16px;padding:0 6px;border-radius:9px;margin-right:4px;border:1px solid #d9734e;color:#e8a184}',
-    '#ja2-guide .flag.done{border-color:#9cbf72;color:#b9d79a}',
-    '#ja2-guide .off{margin:12px 0;font-size:13px;color:#a5987e}',
-    '#ja2-guide .off button{height:28px;font-size:13px;margin-left:6px}',
+    '#ja2-guide .chip,#ja2-guide .flag{--px:1px;display:inline-block;padding:0 5px;margin-right:5px;text-shadow:none}',
+    '#ja2-guide .chip{color:#0c0a08}',
+    '#ja2-guide .flag{box-shadow:inset 0 0 0 1px #d9734e;color:#e8a184}',
+    '#ja2-guide .flag.done{box-shadow:inset 0 0 0 1px #9cbf72;color:#b9d79a}',
+    '#ja2-guide .off{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:14px 0;font-size:13px;color:#a5987e}',
     '#ja2-guide .empty{color:#a5987e;margin:10px 0}',
-    '#ja2-guide .live{margin:8px 0 10px;padding:8px 10px;border-radius:8px;border:1px solid rgba(192,154,217,.45);background:rgba(192,154,217,.08)}',
-    '#ja2-guide .live h3{margin:0 0 4px;font-size:13px;font-weight:600;color:#c09ad9;text-transform:uppercase;letter-spacing:.04em}',
-    '#ja2-guide .person{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:5px 0;border-top:1px solid rgba(201,189,160,.1)}',
-    '#ja2-guide .live h3 + .person{border-top:0}',
+    '#ja2-guide .live{--c:#c09ad9;margin-bottom:10px;background:#1b1620}',
+    '#ja2-guide .live h3{--px:1px;display:flex;align-items:center;justify-content:space-between;margin:0 0 4px;color:#c09ad9}',
+    '#ja2-guide .person,#ja2-guide .quest{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:5px 0;border-top:1px solid #322a35}',
+    '#ja2-guide .live h3 + .person,#ja2-guide .live h3 + .quest{border-top:0}',
     '#ja2-guide .person .nm{color:#f3e2bd;font-weight:600;min-width:6em}',
     '#ja2-guide .person .full{color:#857a64;font-size:13px;flex:1 1 8em;min-width:0}',
     '#ja2-guide .person .st{font-size:12px;color:#c09ad9;white-space:nowrap;margin-left:auto}',
     '#ja2-guide .person .st.dead{color:#e0835f}',
-    '#ja2-guide .person button{height:26px;padding:0 8px;font-size:13px;flex:none}',
     '#ja2-guide .person.gone .nm{color:#a5987e;text-decoration:line-through}',
-    '#ja2-guide .quest{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:5px 0;border-top:1px solid rgba(201,189,160,.1)}',
     '#ja2-guide .quest .qn{min-width:12em;flex:1 1 12em}',
-    '#ja2-guide .quest .qp{display:flex;flex-wrap:wrap;gap:4px}',
-    '#ja2-guide .quest button,#ja2-guide .live h3 button{height:26px;padding:0 8px;font-size:13px}',
-    '#ja2-guide .live h3 button{float:right;margin-top:-4px;text-transform:none;letter-spacing:0}',
-    '#ja2-guide .live h3 + .quest{border-top:0}',
+    '#ja2-guide .quest .qp{display:flex;flex-wrap:wrap;gap:6px 0}',
     '#ja2-guide .livenote{font-size:12px;color:#857a64;margin:4px 0 10px}',
-    '#ja2-guide .cats label.spoiler{border-color:rgba(192,154,217,.6)}',
-    '#ja2-guide .cats .limits{flex-basis:100%;margin:2px 4px 0;font-size:12px;color:#a5987e;max-width:60em}',
+    '#ja2-guide .cats .limits{flex-basis:100%;margin:2px 0 0;font-size:12px;color:#a5987e;max-width:60em}',
     '@media (max-width:640px) and (orientation:portrait){',
     ' #ja2-guide .body{flex-direction:column}',
     ' #ja2-guide .grid{height:auto;width:100%}',
     ' #ja2-guide .list{width:auto;max-height:30vh}',
     '}',
-    '@media (max-height:440px){#ja2-guide{font-size:14px}#ja2-guide .head{padding:4px 8px}#ja2-guide button{height:32px}}'
+    '@media (max-height:440px){#ja2-guide{font-size:14px}#ja2-guide .legend{gap:7px}#ja2-guide .head{padding:3px 6px}#ja2-guide .head .title{margin-right:8px}}'
   ].join('\n');
   var CAT_COLOR = { essential:'#dcb56c', warning:'#e0835f', recommended:'#9cbf72', subquest:'#7fb0d1', loot:'#d1b267',
                     recruit:'#c09ad9', secret:'#a6a39a', mechanic:'#a9b4bf' };
   var KIND = { town:'Town', sam:'SAM site', mine:'Mine', underground:'Underground', wilderness:'Wilderness',
                special:'Special place', screen:'Screen', topic:'Topic' };
-  var TARGET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/>' +
-               '<circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg>';
+  var TARGET = __ja2Pixels.icon('target');
 
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
   function label(key){
@@ -522,10 +512,10 @@
       out.push('<rect data-s="' + sector + '" x="' + x + '" y="' + y + '" width="' + CW + '" height="' + CH + '" fill="' + fill + '"' +
                (img ? '' : ' stroke="rgba(201,189,160,.16)" stroke-width=".3"') + '/>');
       if (img && lv.length)                                   // tips here
-        out.push('<circle cx="' + (x + CW - 2) + '" cy="' + (y + 2) + '" r="1.3" fill="#dcb56c" stroke="#0c0a08" stroke-width=".4" pointer-events="none"/>');
+        out.push('<rect x="' + (x + CW - 3.2) + '" y="' + (y + .8) + '" width="2.4" height="2.4" fill="#dcb56c" stroke="#0c0a08" stroke-width=".5" pointer-events="none"/>');
       var here = live ? peopleAt(sector).filter(function(q){ return !q.dead && !q.team && !q.left; }) : [];
       if (here.length)                                        // people here (live game data)
-        out.push('<circle cx="' + (x + 2.2) + '" cy="' + (y + CH - 2.2) + '" r="1.4" fill="' +
+        out.push('<rect x="' + (x + .8) + '" y="' + (y + CH - 3.2) + '" width="2.4" height="2.4" fill="' +
                  (here.some(function(q){ return q.kind === 'rpc'; }) ? CAT_COLOR.recruit : '#e7dcc2') + '" stroke="#0c0a08" stroke-width=".4" pointer-events="none"/>');
       var foe = live ? enemiesAt(sector, 0) : null;
       if (foe)                                                // enemies here (live game data)
@@ -551,16 +541,16 @@
       out.push('<rect x="' + (O + sc * CW) + '" y="' + (O + sr * CH) + '" width="' + CW + '" height="' + CH + '" fill="none" stroke="#dcb56c" stroke-width="1" pointer-events="none"/>');
     }
     out.push('</svg>');
-    out.push('<div class="legend">' + (img
-      ? '<span><i style="background:#dcb56c;border-radius:50%"></i>Tips</span>'
+    out.push('<div class="legend px-plain">' + (img
+      ? '<span><i style="background:#dcb56c"></i>Hints</span>'
       : '<span><i style="background:rgba(198,154,82,.6)"></i>Town</span>' +
         '<span><i style="background:rgba(214,96,70,.6)"></i>SAM</span>' +
         '<span><i style="background:rgba(150,170,130,.45)"></i>Other</span>' +
         '<span><i style="background:linear-gradient(135deg,#e9d39f 40%,transparent 40%)"></i>Mine</span>') +
       '<span><i style="background:#c9bda0;clip-path:polygon(50% 20%,100% 100%,0 100%)"></i>Below ground</span>' +
-      (live ? '<span><i style="background:' + CAT_COLOR.recruit + ';border-radius:50%"></i>Recruitable</span>' +
-              '<span><i style="background:#e7dcc2;border-radius:50%"></i>People</span>' +
-              '<span style="color:#ff6a4d;font-weight:700">3</span><span style="margin-left:-6px">Enemies</span>' : '') +
+      (live ? '<span><i style="background:' + CAT_COLOR.recruit + '"></i>Recruitable</span>' +
+              '<span><i style="background:#e7dcc2"></i>People</span>' +
+              '<span><b style="color:#ff6a4d;font-weight:400;margin-right:5px">3</b>Enemies</span>' : '') +
       '<span><i style="outline:1px dashed #fff;outline-offset:-2px"></i>You are here</span></div>');
     return out.join('');
   }
@@ -568,12 +558,12 @@
   var NEXT = ['Tap for a hint', 'Tap for more', 'Tap for the solution'];
   function tipHtml(t, nr){
     var open = st.full ? t.levels.length : Math.min(st.lvl[t.id] || 0, t.levels.length), cat = guide.categories[t.category];
-    var h = ['<div class="tip" data-tip="' + esc(t.id) + '">'];
+    var h = ['<div class="tip" style="--c:' + (CAT_COLOR[t.category] || '#ccc') + '" data-tip="' + esc(t.id) + '">'];
     if (open && !st.full) h.push('<span class="hide" data-hide="' + esc(t.id) + '">Hide</span>');
     var num = nr ? '<span class="nr">' + nr + '.</span>' : '';      // inline in the first line, not a line of its own
-    if (!nr) h.push('<span class="chip" style="background:' + (CAT_COLOR[t.category] || '#ccc') + '">' + esc(cat ? cat.label : t.category) + '</span>');
-    (t.flags || []).forEach(function(f){ h.push('<span class="flag">' + esc(f.replace('-', ' ')) + '</span>'); });
-    if (isDone(t)) h.push('<span class="flag done">done</span>');
+    if (!nr) h.push('<span class="chip px-text" style="background:' + (CAT_COLOR[t.category] || '#ccc') + '">' + esc(cat ? cat.label : t.category) + '</span>');
+    (t.flags || []).forEach(function(f){ h.push('<span class="flag px-text">' + esc(f.replace('-', ' ')) + '</span>'); });
+    if (isDone(t)) h.push('<span class="flag done px-text">done</span>');
     for (var i = 0; i < open; i++) h.push('<p class="l' + (i + 1) + '">' + (i ? '' : num) + esc(t.levels[i]) + '</p>');
     h.push(lookButtons(namedHere(openText(t))));
     if (open < t.levels.length) h.push('<div class="more">' + (open ? '' : num) + NEXT[open] + '</div>');
@@ -597,7 +587,7 @@
     var here = current && (current === key || (key.indexOf(':') < 0 && sectorOf(current) === sectorOf(key)));
     if (key.indexOf(':') < 0){
       var sp = place(sectorOf(key));
-      h.push('<h2>' + esc(p ? p.name : (visible(sectorOf(key)) && sp ? sp.name : 'Sector ' + sectorOf(key))) + '</h2>');
+      h.push('<h2 class="px-caps px-big">' + esc(p ? p.name : (visible(sectorOf(key)) && sp ? sp.name : 'Sector ' + sectorOf(key))) + '</h2>');
       h.push('<div class="where">' + esc(label(key)) + (p ? ' · ' + esc(KIND[p.kind] || p.kind) : '') +
              (here ? ' · <span class="here">you are here</span>' : '') + '</div>');
       if (levels && levels.length > 1 || (levels && levels.length === 1 && levels[0] !== sectorOf(key))){
@@ -605,15 +595,15 @@
         ['', '_B1', '_B2', '_B3'].forEach(function(s){
           var k = sectorOf(key) + s;
           if (s === '' || levels.indexOf(k) >= 0)
-            h.push('<button type="button" data-level="' + k + '"' + (k === key ? ' class="on"' : '') + '>' + (s ? 'B' + s.slice(2) : 'Surface') + '</button>');
+            h.push('<button type="button" class="px-key' + (k === key ? ' on' : '') + '" data-level="' + k + '">' + (s ? 'B' + s.slice(2) : 'Surface') + '</button>');
         });
         h.push('</div>');
       }
     } else if (p){
-      h.push('<h2>' + esc(p.name) + '</h2><div class="where">' + esc(KIND[p.kind] || p.kind) + '</div>');
+      h.push('<h2 class="px-caps px-big">' + esc(p.name) + '</h2><div class="where">' + esc(KIND[p.kind] || p.kind) + '</div>');
     }
     var liveHere = live && key.indexOf(':') < 0 ? hereHtml(key) : '';
-    if (!p){ h.push(liveHere + '<p class="empty">No tips for this place.</p>'); return h.join(''); }
+    if (!p){ h.push(liveHere + '<p class="empty">No hints for this place.</p>'); return h.join(''); }
     h.push('<p class="summary">' + esc(p.summary) + '</p>' + liveHere);
     // Tips of one category come as one group: a collapsed header with the count, the tips inside.
     // With live game data, tips that no longer apply fold away (done: in the guide's data).
@@ -627,21 +617,21 @@
     shownNow = { groups:groups.filter(function(g){ return g.tips.length > 1; }),
                  tips:groups.reduce(function(a, g){ return a.concat(g.tips); }, []) };
     if (shownNow.tips.length){
-      h.push('<div class="tipsbar"><label><input type="checkbox" data-cat="*full"' + (st.full ? ' checked' : '') + '>Always show full contents</label>' +
-             (shownNow.tips.length > 1 ? '<button type="button" data-act="alltips">' + (allOpen() ? 'Close all' : 'Open all') + '</button>' : '') + '</div>');
+      h.push('<div class="tipsbar"><label><input type="checkbox" class="px-check" data-cat="*full"' + (st.full ? ' checked' : '') + '>Always show full contents</label>' +
+             (shownNow.tips.length > 1 ? '<button type="button" class="px-key small" data-act="alltips">' + (allOpen() ? 'Close all' : 'Open all') + '</button>' : '') + '</div>');
     }
     groups.forEach(function(g){
       if (g.tips.length === 1) return h.push(tipHtml(g.tips[0]));
       var cat = guide.categories[g.cat], on = st.full || !!st.grp[g.id];
-      h.push('<div class="grp"><div class="grphead"' + (st.full ? '' : ' data-grp="' + esc(g.id) + '"') + '><span class="chip" style="background:' + (CAT_COLOR[g.cat] || '#ccc') + '">' +
-             esc(cat ? cat.label : g.cat) + '</span><span class="count">' + g.tips.length + ' tips</span><span class="arrow">' + (on ? '▲' : '▼') + '</span></div>');
+      h.push('<div class="grp" style="--c:' + (CAT_COLOR[g.cat] || '#ccc') + '"><div class="grphead"' + (st.full ? '' : ' data-grp="' + esc(g.id) + '"') + '><span class="chip px-text" style="background:' + (CAT_COLOR[g.cat] || '#ccc') + '">' +
+             esc(cat ? cat.label : g.cat) + '</span><span class="count">' + g.tips.length + ' hints</span>' + __ja2Pixels.icon(on ? 'raise' : 'lower') + '</div>');
       if (on) g.tips.forEach(function(t, i){ h.push(tipHtml(t, i + 1)); });
       h.push('</div>');
     });
-    if (done) h.push('<div class="off">' + done + (done === 1 ? ' tip is' : ' tips are') + ' done, says the game.' +
-                     '<button type="button" data-act="showdone">' + (st.showDone ? 'Hide' : 'Show') + '</button></div>');
-    if (off) h.push('<div class="off">' + off + (off === 1 ? ' tip is' : ' tips are') + ' in categories that are switched off.' +
-                    '<button type="button" data-act="cats">Categories</button></div>');
+    if (done) h.push('<div class="off">' + done + (done === 1 ? ' hint is' : ' hints are') + ' done, says the game.' +
+                     '<button type="button" class="px-key small" data-act="showdone">' + (st.showDone ? 'Hide' : 'Show') + '</button></div>');
+    if (off) h.push('<div class="off">' + off + (off === 1 ? ' hint is' : ' hints are') + ' in categories that are switched off.' +
+                    '<button type="button" class="px-key small" data-act="cats">Categories</button></div>');
     return h.join('');
   }
   // --- Live game data: who is in a sector, the People and Quests tabs ---------------------------------------
@@ -651,19 +641,19 @@
            '<span class="full">' + (p.full && p.full !== p.name ? esc(p.full) : '') + '</span>' +
            (s.length ? '<span class="st' + (p.dead ? ' dead' : '') + '">' + esc(s.join(', ')) + '</span>' : '') +
            (!withSector && p.here && lookSupported() && window.__ja2Screen === GAME
-             ? '<button type="button" class="lk" data-look="' + p.id + '" title="Show on the battlefield">' + TARGET + 'Show</button>' : '') +
-           (withSector && k ? '<button type="button" data-goto="' + esc(k) + '">' + esc(k.replace('_B', ' B')) + '</button>' : '') + '</div>';
+             ? '<button type="button" class="px-key small" data-look="' + p.id + '" title="Show on the battlefield">' + TARGET + 'Show</button>' : '') +
+           (withSector && k ? '<button type="button" class="px-key small" data-goto="' + esc(k) + '">' + esc(k.replace('_B', ' B')) + '</button>' : '') + '</div>';
   }
   function hereHtml(key){
     var lv = +(key.split('_B')[1] || 0), sector = sectorOf(key), h = [];
     var ps = peopleAt(sector).filter(function(p){ return (p.level || 0) === lv && !p.team; });
-    if (ps.length) h.push('<div class="live"><h3>Who is here now</h3>' + ps.map(function(p){ return personHtml(p); }).join('') + '</div>');
+    if (ps.length) h.push('<div class="live"><h3 class="px-caps">Who is here now</h3>' + ps.map(function(p){ return personHtml(p); }).join('') + '</div>');
     var e = enemiesAt(sector, lv);
-    if (e) h.push('<div class="live enemies"><h3>Enemies here now</h3>' + enemyLines(e).map(function(l){ return '<div class="quest">' + esc(l) + '</div>'; }).join('') + '</div>');
+    if (e) h.push('<div class="live enemies"><h3 class="px-caps">Enemies here now</h3>' + enemyLines(e).map(function(l){ return '<div class="quest">' + esc(l) + '</div>'; }).join('') + '</div>');
     var it = live.items, si = sectorItems;
     if (it && it.sector === sector && (it.level || 0) === lv) h.push(itemsHtml(it.list, true));
     else if (si && si.sector === sector && si.level === lv)
-      h.push(si.list ? itemsHtml(si.list, false) : '<div class="live"><h3>Items</h3><p class="livenote">' + NOT_ENTERED + '</p></div>');
+      h.push(si.list ? itemsHtml(si.list, false) : '<div class="live"><h3 class="px-caps">Items</h3><p class="livenote">' + NOT_ENTERED + '</p></div>');
     return h.join('');
   }
   var NOT_ENTERED = 'You have not been here yet. The game takes a sector\'s items from its map only when you first enter it, ' +
@@ -720,14 +710,14 @@
   // The engine gives no name for the level designer's triggers.
   function itemName(r){ return r.money ? '$' + r.n : (r.name || 'Trigger') + (r.n > 1 ? ' ×' + r.n : ''); }
   function itemsHtml(list, loaded){
-    if (!list.length) return '<div class="live"><h3>Items</h3><p class="livenote">Nothing lies here.</p></div>';
+    if (!list.length) return '<div class="live"><h3 class="px-caps">Items</h3><p class="livenote">Nothing lies here.</p></div>';
     var order = itemRows(list), field = loaded && window.__ja2Screen === GAME && sectorOf(current || '') === live.items.sector;
     var mark = field && marksSupported(), jump = field && tileSupported();
-    return '<div class="live"><h3>Items (' + list.length + ')' +
-           (mark ? '<button type="button" data-act="marks">' + (marksOn ? 'Hide the marks' : 'Mark on screen') + '</button>' : '') + '</h3>' + order.map(function(r){
+    return '<div class="live"><h3 class="px-caps">Items (' + list.length + ')' +
+           (mark ? '<button type="button" class="px-key small" data-act="marks">' + (marksOn ? 'Hide the marks' : 'Mark on screen') + '</button>' : '') + '</h3>' + order.map(function(r){
       return '<div class="person"><span class="nm">' + esc(itemName(r)) + '</span>' +
              '<span class="st" style="color:' + KIND_COLOR[r.kind] + '">' + esc(KIND_TEXT[r.kind]) + (r.roof ? ', on a roof' : '') + '</span>' +
-             (jump && r.spots.length ? '<button type="button" class="lk" data-spot="' + esc(r.key) + '" title="Show on the battlefield">' + TARGET + 'Show</button>' : '') + '</div>';
+             (jump && r.spots.length ? '<button type="button" class="px-key small" data-spot="' + esc(r.key) + '" title="Show on the battlefield">' + TARGET + 'Show</button>' : '') + '</div>';
     }).join('') + '</div>';
   }
 
@@ -852,7 +842,7 @@
     if (key !== fieldKey){
       var list = fieldEl.querySelector('.list'), top = list && list.dataset.of === which ? list.scrollTop : 0;
       fieldKey = key;
-      fieldEl.innerHTML = '<div class="tops">' + (tips.length ? fieldTop('tips', 'bulb', tips.length, 'tip', open && which === 'tips', 'Tips for this sector') : '') +
+      fieldEl.innerHTML = '<div class="tops">' + (tips.length ? fieldTop('tips', 'bulb', tips.length, 'hint', open && which === 'tips', 'Hints for this sector') : '') +
         (items ? fieldTop('items', 'crate', items.length, 'item', open && which === 'items', 'What lies here and you have not seen yet') : '') + '</div>' +
         (!open ? '' : '<div class="list" data-of="' + which + '">' + (which === 'items' ? items.length ? itemRows(items).map(fieldItem).join('') : '<div class="row">Nothing left that you have not seen</div>' :
           tips.map(fieldTip).join('') + '<div class="foot"><button type="button" class="px-key" data-field="guide">' + (off ? off + ' more in the guide' : 'Guide') + '</button>' +
@@ -877,7 +867,7 @@
     var css = ' style="--c:' + (CAT_COLOR[t.category] || '#ccc') + '" data-tip="' + esc(t.id) + '"', name = cat ? cat.label : t.category;
     if (t.id !== fieldSel)
       return '<button type="button" class="row' + (n ? '' : ' new') + '"' + css + '>' + esc(n ? t.levels[0] : name + ': tap for a hint') + '</button>';
-    return '<div class="row on"' + css + '><button type="button" class="close" data-field="close" aria-label="Close this tip">✕</button>' +
+    return '<div class="row on"' + css + '><button type="button" class="close" data-field="close" aria-label="Close this hint">' + __ja2Pixels.icon('close') + '</button>' +
            t.levels.slice(0, n).map(function(l){ return '<p>' + esc(l) + '</p>'; }).join('') + lookButtons(namedHere(openText(t))) +
            (n < t.levels.length ? '<span class="more">' + NEXT[n] + '</span>' : '') + '</div>';
   }
@@ -947,7 +937,7 @@
              Math.floor(live.minute / 1440) + ', ' + clock(live.minute) + '.</p>'];   // GetWorldDay: day 1 starts at minute 1440
     groups.forEach(function(g){
       var ps = all.filter(g[1]).sort(byName);
-      if (ps.length) h.push('<div class="live"><h3>' + g[0] + ' (' + ps.length + ')</h3>' + ps.map(function(p){ return personHtml(p, true); }).join('') + '</div>');
+      if (ps.length) h.push('<div class="live"><h3 class="px-caps">' + g[0] + ' (' + ps.length + ')</h3>' + ps.map(function(p){ return personHtml(p, true); }).join('') + '</div>');
     });
     return h.join('');
   }
@@ -970,13 +960,13 @@
     var qs = live.quests.filter(function(q){ return !/^No \d+ Yet$/.test(q.name); }), h = [];
     [1, 2, 0].forEach(function(state){
       var list = qs.filter(function(q){ return q.state === state; });
-      if (list.length) h.push('<div class="live"><h3>' + QUEST_STATE[state] + ' (' + list.length + ')</h3>' + list.map(function(q){
+      if (list.length) h.push('<div class="live"><h3 class="px-caps">' + QUEST_STATE[state] + ' (' + list.length + ')</h3>' + list.map(function(q){
         var names = guide.quests || {}, places = questPlaces(q.id);
         return '<div class="quest"><span class="qn">' + esc(names[q.id] || q.name) + '</span>' + (places.length ? '<span class="qp">' +
-               places.map(function(k){ return '<button type="button" data-open="' + esc(k) + '">' + esc(placeLabel(k)) + '</button>'; }).join('') + '</span>' : '') + '</div>';
+               places.map(function(k){ return '<button type="button" class="px-key small" data-open="' + esc(k) + '">' + esc(placeLabel(k)) + '</button>'; }).join('') + '</span>' : '') + '</div>';
       }).join('') + '</div>');
     });
-    h.push('<p class="livenote">The buttons open the places with tips for the quest.</p>');
+    h.push('<p class="livenote">The buttons open the places with hints for the quest.</p>');
     return h.join('');
   }
 
@@ -1018,11 +1008,11 @@
     render.keep = false;
     var on = box.querySelector('.cats');
     on.innerHTML = Object.keys(guide.categories).map(function(c){
-      return '<label><input type="checkbox" data-cat="' + c + '"' + (st.cats[c] ? ' checked' : '') + '>' +
-             '<span class="chip" style="background:' + CAT_COLOR[c] + '">' + esc(guide.categories[c].label) + '</span></label>';
-    }).join('') + '<label><input type="checkbox" data-cat="*hidden"' + (st.hidden ? ' checked' : '') + '>Places not found yet</label>' +
-      '<label><input type="checkbox" data-cat="*field"' + (st.field ? ' checked' : '') + '>Tips on the battlefield</label>' +
-      (liveSupported() ? '<label class="spoiler"><input type="checkbox" data-cat="*live"' + (st.live ? ' checked' : '') + '>Live game data (spoilers)</label>' +
+      return '<label><input type="checkbox" class="px-check" data-cat="' + c + '"' + (st.cats[c] ? ' checked' : '') + '>' +
+             '<span class="chip px-text" style="background:' + CAT_COLOR[c] + '">' + esc(guide.categories[c].label) + '</span></label>';
+    }).join('') + '<label><input type="checkbox" class="px-check" data-cat="*hidden"' + (st.hidden ? ' checked' : '') + '>Places not found yet</label>' +
+      '<label><input type="checkbox" class="px-check" data-cat="*field"' + (st.field ? ' checked' : '') + '>Hints on the battlefield</label>' +
+      (liveSupported() ? '<label class="spoiler"><input type="checkbox" class="px-check" data-cat="*live"' + (st.live ? ' checked' : '') + '>Live game data (spoilers)</label>' +
                          '<p class="limits">' + LIVE_LIMITS + '</p>' : '');
   }
   var LIVE_TABS = ['people', 'quests'];
@@ -1031,7 +1021,7 @@
   var LIVE_LIMITS = 'Live game data reads the running game: where everyone is, the quests, the enemies, the items. ' +
     'Two things nobody can show, by the way the game works: the items of sectors you have never entered (the game ' +
     'takes them from the map only then, and decides then which of them exist), and what only exists during a ' +
-    'conversation (who speaks, who stands nearby). A tip folds away as done only where the guide knows what ends it.';
+    'conversation (who speaks, who stands nearby). A hint folds away as done only where the guide knows what ends it.';
 
   function onClick(e){
     var el = e.target.closest ? e.target.closest('[data-look],[data-spot],[data-act],[data-tab],[data-s],[data-level],[data-entry],[data-goto],[data-open],[data-hide],[data-tip],[data-grp],a') : null;
@@ -1127,11 +1117,11 @@
     if (box) return;
     box = document.createElement('div');
     box.id = 'ja2-guide';
-    box.innerHTML = '<div class="head"><span class="title">Guide</span>' +
-      '<button type="button" data-tab="map">Map</button><button type="button" data-tab="screens">Screens</button>' +
-      '<button type="button" data-tab="topics">Topics</button>' +
-      '<button type="button" data-tab="people" hidden>People</button><button type="button" data-tab="quests" hidden>Quests</button><span class="gap"></span>' +
-      '<button type="button" data-act="cats">Categories</button><button type="button" data-act="close">Close</button></div>' +
+    box.innerHTML = '<div class="head px-metal px-dark px-big"><span class="title px-caps">' + __ja2Pixels.icon('book') + 'Guide</span>' +
+      '<button type="button" class="px-key" data-tab="map">Map</button><button type="button" class="px-key" data-tab="screens">Screens</button>' +
+      '<button type="button" class="px-key" data-tab="topics">Topics</button>' +
+      '<button type="button" class="px-key" data-tab="people" hidden>People</button><button type="button" class="px-key" data-tab="quests" hidden>Quests</button><span class="gap"></span>' +
+      '<button type="button" class="px-key" data-act="cats">Categories</button><button type="button" class="px-key" data-act="close">' + __ja2Pixels.icon('close') + 'Close</button></div>' +
       '<div class="cats" hidden></div><div class="body"><p class="empty">Loading the guide…</p></div>';
     // SDL listens for mouseup on the whole document: a click here is not one for the game.
     box.addEventListener('mouseup', function(e){ e.stopPropagation(); });

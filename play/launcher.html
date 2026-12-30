@@ -24,127 +24,150 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!-- "./page/", not "page/": by a script tag with src="page/ the offline worker takes a page for the game (rootPage in
+     sw.js) and would start it instead of showing this one. -->
+<script src="./page/pixels.js"></script>
+<script src="./page/letters.js"></script>
 <style>
+ /* The look of the game's own panel, as over the battlefield: rusty metal, hard edges, pixel icons (page/pixels.js),
+    and our own pixel letters for the headings and buttons (page/letters.js). decisions/2026-12-30-pixel-look.md */
  :root{
-   /* Arulco at dusk: gun-metal + jungle khaki + a low blood-red ember (the original's colours) */
-   --black:#0a0a09; --panel:#14100c; --panel-2:#1c1712; --line:rgba(138,122,78,.32);
-   --ink:#ece2c8; --muted:#b3a88c; --faint:#94886f;
-   --khaki:#8a7a4e; --khaki-hi:#c7b070; --gold:#c9a54a; --gold-hi:#eccf7e; --blood-hi:#c0392b;
-   --serif:"Hoefler Text","Baskerville","Palatino Linotype",Palatino,Georgia,serif;
+   --black:#0b0a08; --ink:#ece2c8; --muted:#b9ae92; --faint:#9a8e74;
+   --khaki-hi:#c7b070; --gold-hi:#eccf7e; --blood-hi:#c8402f; --edge:#0d0b06;
  }
  *{box-sizing:border-box}
- body{margin:0; min-height:100vh; background:var(--black); color:var(--ink);
+ body{margin:0; min-height:100vh; background:var(--rust,var(--black)); image-rendering:pixelated; color:var(--ink);
    font:17px/1.6 "Trebuchet MS","Gill Sans",-apple-system,"Segoe UI",Roboto,sans-serif;
    -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%;
    padding:clamp(28px,6vh,64px) max(22px,env(safe-area-inset-right)) 48px max(22px,env(safe-area-inset-left))}
  .wrap{max-width:1040px; margin:0 auto}
  a{color:var(--khaki-hi); text-underline-offset:3px; text-decoration-color:rgba(199,176,112,.5)}
  a:hover{color:var(--gold-hi)}
- a:focus-visible,button:focus-visible{outline:2px solid var(--gold-hi); outline-offset:3px; border-radius:4px}
- h1,h2{font-family:var(--serif); color:var(--ink); text-wrap:balance}
+ a:focus-visible,button:focus-visible{outline:2px solid var(--gold-hi); outline-offset:3px}
+ h1,h2{color:var(--ink); text-wrap:balance}
  p{margin:0; text-wrap:pretty}
 
  /* --- The way in --- */
  .top{text-align:center}
- h1{margin:0; font-weight:600; font-size:clamp(38px,6.6vw,66px); line-height:1.05}
- h1 .two{color:var(--blood-hi)}
- .deck{margin:14px auto 0; max-width:36em; color:var(--muted); font-size:clamp(17px,2vw,20px)}
- .play{display:inline-block; margin:28px 0 0; padding:15px 40px; border-radius:8px; border:1px solid var(--gold-hi);
-   background:linear-gradient(#d2a94c,#8d6a37); color:#17120a; font-weight:700; font-size:21px; line-height:1.3;
-   text-decoration:none}
- .play:hover{color:#17120a; background:linear-gradient(#e0b85a,#9c7740)}
- .play:active{transform:translateY(1px)}
- .how{margin:14px auto 0; max-width:34em; color:var(--muted); font-size:16px}
+ h1,.thanks h2{--px:2px; margin:0; line-height:0}
+ h1 .px-gold,.thanks .px-gold{margin:0 calc(5*var(--px))}
+ @media (min-width:1000px){ h1,.thanks h2{--px:3px} }
+ .deck{margin:22px auto 0; max-width:36em; color:var(--muted); font-size:clamp(17px,2vw,20px)}
+ .play{--px:2px; display:inline-flex; gap:0; height:calc(25*var(--px)); margin:28px 0 0; padding:0 calc(16*var(--px)); text-decoration:none; background-color:#c9a54a}
+ .play:hover{color:#1d1204; filter:brightness(1.1)}
+ @media (min-width:640px){ .play{--px:3px} }
+ .how{margin:18px auto 0; max-width:34em; color:var(--muted); font-size:16px}
  .other{margin-top:6px; font-size:16px}
  button.link{font:inherit; color:var(--khaki-hi); background:none; border:0; padding:6px 4px; cursor:pointer;
    text-decoration:underline; text-underline-offset:3px; text-decoration-color:rgba(199,176,112,.5)}
  button.link:hover{color:var(--gold-hi)}
 
- img{display:block; width:100%; height:auto; border-radius:8px; border:1px solid var(--line); background:var(--panel)}
+ /* --- Thanks to those who made what this is built on: as big as the title, and before any picture --- */
+ .thanks{--px:2px; margin:34px 0 0}
+ .thanks .inner{padding:26px clamp(18px,4vw,36px) 28px}
+ .thanks p{margin:14px auto 0; max-width:38em; color:var(--muted); font-size:clamp(17px,2vw,19px)}
+ .thanks b{color:var(--ink); font-weight:600}
+ .thanks a,.thanks .last{white-space:nowrap}
+
+ /* --- The pictures, each in a frame of metal with a screw in every corner --- */
+ .frame{--px:2px}
+ .frame img{display:block; width:100%; height:auto; image-rendering:auto}
  .hero{margin:38px 0 0}
 
  /* --- What this version can do --- */
- .row{display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:20px 44px; align-items:center; margin-top:64px}
+ .row{display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:24px 44px; align-items:center; margin-top:64px}
  .row.flip{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
  .row.flip .text{order:2}
- h2{margin:0 0 10px; font-weight:700; font-size:clamp(24px,3vw,30px); line-height:1.2}
+ h2.px-caps{--px:2px; margin:0 0 6px}
+ .mark{--px:2px; display:block; margin:0 0 14px; color:var(--khaki-hi)}
  .text p{color:var(--muted)}
  .text p + p,.text ol + p{margin-top:10px}
  .text b{color:var(--ink); font-weight:600}
- .pair{display:grid; grid-template-columns:1fr 1fr; gap:24px 44px; margin-top:64px; padding-top:40px; border-top:1px solid var(--line)}
+ .pair{display:grid; grid-template-columns:1fr 1fr; gap:24px 44px; margin-top:64px; padding-top:44px; border-top:2px solid #3d332a; box-shadow:0 -2px 0 var(--edge),inset 0 2px 0 #17130f}
  ol{margin:0; padding-left:1.3em; color:var(--muted)}
  li + li{margin-top:6px}
 
- /* --- And what the original is for --- */
- .original{margin-top:64px; padding:32px clamp(20px,4vw,40px) 34px; border:1px solid var(--line); border-radius:8px;
-   background:linear-gradient(160deg,var(--panel-2),var(--panel))}
+ /* --- And what the original is for: a plate of the same metal --- */
+ .original{--px:2px; margin-top:64px}
+ .inner{padding:28px clamp(18px,4vw,36px) 32px}
  .original p{color:var(--muted); max-width:44em}
  .original ul{margin:14px 0 22px; padding-left:1.2em; color:var(--muted); max-width:44em}
  .original li b{color:var(--ink); font-weight:600}
- .go{display:inline-block; padding:11px 22px; border:1px solid var(--khaki); border-radius:6px; color:var(--gold-hi);
-   font-weight:600; text-decoration:none}
- .go:hover{border-color:var(--gold-hi); background:rgba(201,165,74,.1)}
+ .go{--px:2px; display:inline-flex; height:auto; min-height:calc(23*var(--px)); padding:8px calc(10*var(--px)); white-space:normal; text-decoration:none;
+   color:#e6dbb4; font:600 17px/1.3 "Trebuchet MS","Gill Sans",-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-font-smoothing:antialiased}
+ .go:hover{color:#fff3cf; filter:brightness(1.12)}
 
  footer{margin:44px auto 0; max-width:46em; color:var(--faint); font-size:14.5px; text-align:center}
  footer p + p{margin-top:10px}
 
  @media (max-width:640px){
-   .row,.row.flip,.pair{grid-template-columns:1fr; margin-top:48px}
-   .pair{gap:40px}
+   .row,.row.flip,.pair{grid-template-columns:1fr; margin-top:52px}
+   .pair{gap:44px}
    .row.flip .text{order:0}
  }
 </style></head>
 <body>
 <div class="wrap">
   <header class="top">
-    <h1>Jagged Alliance <span class="two">2</span></h1>
-    <p class="deck">For the iPad and the iPhone: played with your fingers, with a walkthrough built in, and offline.</p>
-    <a class="play" id="play" href="index.html">Play</a>
+    <h1><span class="px-gold" data-text="Jagged">Jagged</span> <span class="px-gold" data-text="Alliance">Alliance</span> <span class="px-gold red" data-text="2">2</span></h1>
+    <p class="deck">For tablets and smartphones: optimised for touch, works offline. Provides a built-in walkthrough with hints.</p>
+    <a class="play px-key on" id="play" href="index.html">Play</a>
     <p class="how" id="how">You need your own copy of Jagged Alliance 2.</p>
     <p class="other" id="other" hidden><button class="link" type="button" id="own">Use your own copy instead (ZIP)</button></p>
-    <img class="hero" src="shots/battle.jpg" width="1600" height="1118" alt="A street fight in Drassen on the iPad: a grenade throws two soldiers back while the squad holds the bar; below, a bar of buttons and the merc's inventory.">
+    <section class="thanks px-frame px-metal px-dark"><div class="inner">
+      <h2><span class="px-gold" data-text="Thank">Thank</span> <span class="last"><span class="px-gold" data-text="you">you</span> <span class="px-gold red" data-text="&#9829;" aria-hidden="true">&#9829;</span></span></h2>
+      <p>to <b>Virtastic</b>, who brought Jagged Alliance 2 to the browser with <a href="https://ja2.virtastic.app" rel="noopener">ja2-web</a>,
+         and to the team of <a href="https://ja2-stracciatella.github.io/" rel="noopener">JA2 Stracciatella</a>, whose engine runs it.
+         They did the groundwork. I only build on it.</p>
+    </div></section>
+    <div class="frame hero px-frame px-metal px-dark"><img src="shots/battle.jpg" width="1600" height="1118" alt="A street fight in Drassen on the iPad: a grenade throws a soldier back while the squad holds the bar; below, a row of metal buttons with icons and the merc's inventory."></div>
   </header>
 
   <main>
     <section class="row">
       <div class="text">
-        <h2>Made for touch</h2>
+        <span class="mark" data-icon="left"></span>
+        <h2 class="px-caps">Made for touch</h2>
         <p>Tap to choose, tap again to do it, double-tap to run. A long press uses what fits: opens the door, cuts the
            fence, bandages the wounded.</p>
         <p>Buttons for stance, burst, end of turn and quick save stay beside the battlefield, and it zooms. On an iPhone the
            merc's panel moves to the side.</p>
       </div>
-      <img src="shots/iphone.jpg" width="1600" height="857" loading="lazy" alt="The game on an iPhone: the battlefield on the left with the movement menu open, the merc's panel and inventory on the right.">
+      <div class="frame px-frame px-metal px-dark"><img src="shots/iphone.jpg" width="1600" height="857" loading="lazy" alt="The game on an iPhone: the battlefield on the left with the movement menu open, the merc's panel and inventory on the right."></div>
     </section>
 
     <section class="row flip">
       <div class="text">
-        <h2>A walkthrough built in</h2>
-        <p>Tips for the towns, quests and secret places, on your own map, right where you are. Each one starts with a
-           <b>hint</b> and says more only when you tap again.</p>
-        <p>It is optional. You choose the kinds of tips, or switch them off.</p>
+        <span class="mark" data-icon="book"></span>
+        <h2 class="px-caps">A walkthrough built in</h2>
+        <p>Hints for the towns, quests and secret places, on your own map, right where you are. Each one gives away
+           <b>only a little</b> at first, and more when you tap again.</p>
+        <p>It is optional. You choose the kinds of hints, or switch them off.</p>
       </div>
-      <img src="shots/guide.jpg" width="1600" height="1118" loading="lazy" alt="The guide: the map of Arulco with dots where there are tips, and beside it the tips for Drassen airport, each with 'Tap for more'.">
+      <div class="frame px-frame px-metal px-dark"><img src="shots/guide.jpg" width="1600" height="1118" loading="lazy" alt="The guide: the map of Arulco with dots where there are hints, and beside it the hints for Drassen airport, each with 'Tap for more'."></div>
     </section>
 
     <section class="row">
       <div class="text">
-        <h2>See everything, if you want to</h2>
+        <span class="mark" data-icon="crate"></span>
+        <h2 class="px-caps">See everything, if you want to</h2>
         <p>Switch on live game data, and the guide reads the running game: who is where, how many enemies wait in each
            sector, and which items lie around, marked on the battlefield.</p>
       </div>
-      <img src="shots/items.jpg" width="1600" height="1118" loading="lazy" alt="Drassen with the items marked on the battlefield and a list of them at the top left.">
+      <div class="frame px-frame px-metal px-dark"><img src="shots/items.jpg" width="1600" height="1118" loading="lazy" alt="Drassen with the items marked on the battlefield and a list of them at the top left."></div>
     </section>
 
     <section class="pair">
       <div class="text">
-        <h2>Offline, with your own copy</h2>
+        <span class="mark" data-icon="save"></span>
+        <h2 class="px-caps">Offline, with your own copy</h2>
         <p>Make a ZIP of your Jagged Alliance 2 folder and choose it once. It is unpacked on your device and
            <b>never uploaded</b>. After that the game starts without the ZIP and without a network.</p>
         <p>Only the original game runs, in any language. Wildfire, Unfinished Business and big mods do not.</p>
       </div>
       <div class="text">
-        <h2>On the iPad and iPhone</h2>
+        <span class="mark" data-icon="door"></span>
+        <h2 class="px-caps">On the iPad and iPhone</h2>
         <ol>
           <li>Open this page in Safari.</li>
           <li>Tap Share, then Add to Home Screen.</li>
@@ -154,17 +177,17 @@
       </div>
     </section>
 
-    <section class="original">
-      <h2>On a computer? Try the original</h2>
-      <p>This is a fork of <b>ja2-web</b> by Virtastic, who brought the game to the browser. This version runs in Chrome on a
-         computer too, but the original is made for it, and has what you will not find here:</p>
+    <section class="original px-frame px-metal px-dark"><div class="inner">
+      <h2 class="px-caps">On a computer? Try the original</h2>
+      <p>This version runs in Chrome on a computer too, but the original, <b>ja2-web</b> by Virtastic, is made for it, and has
+         what you will not find here:</p>
       <ul>
         <li><b>Play from your game folder</b>, without a ZIP, with the savegames as files beside it (Chrome, Edge or Brave).</li>
         <li><b>Cloud Locker</b>: game data and savegames in an account, on every computer you use.</li>
         <li><b>Its community</b> on Discord, Reddit and YouTube.</li>
       </ul>
-      <a class="go" href="https://ja2.virtastic.app" rel="noopener">Go to the original ja2-web</a>
-    </section>
+      <a class="go px-key" href="https://ja2.virtastic.app" rel="noopener">Go to the original ja2-web</a>
+    </div></section>
   </main>
 
   <footer>

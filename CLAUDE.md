@@ -1,10 +1,10 @@
 # Working on this repository
 
-This is a fork of [Virtastic/ja2-web](https://github.com/Virtastic/ja2-web) (JA2 Stracciatella as WebAssembly), from its v1.0.4, extended into a version for touch devices with a walkthrough built in: a web app for the iPad and the iPhone that also plays offline, touch controls, an in-game guide with tips for every place, live game data from the engine for players who want to see everything ("god mode"), and our own changes to the engine for all that. Read [decisions/README.md](decisions/README.md) first: it explains what was decided and why. The work began in the release bundle, without the source; decisions from before the fork name the files at their old places ([what went where](decisions/2026-12-14-public-fork-of-ja2-web.md)).
+This is a fork of [Virtastic/ja2-web](https://github.com/Virtastic/ja2-web) (JA2 Stracciatella as WebAssembly), from its v1.0.4, extended into a version for touch devices with a walkthrough built in: a web app for the iPad and the iPhone that also plays offline, touch controls, an in-game guide with hints for every place, live game data from the engine for players who want to see everything ("god mode"), and our own changes to the engine for all that. Read [decisions/README.md](decisions/README.md) first: it explains what was decided and why. The work began in the release bundle, without the source; decisions from before the fork name the files at their old places ([what went where](decisions/2026-12-14-public-fork-of-ja2-web.md)).
 
 ## Conventions
 
-- **Language:** all text in the repository is English (docs, UI strings, comments, file names). Talk to the user in German (Swiss spelling, no ß) unless they write in English.
+- **Language:** all text in the repository is English (docs, UI strings, comments, file names). Talk to the user in German (Swiss spelling, no ß) unless they write in English. In everything players read, the guide's entries are called "hint", never "tip" (user, 2026-12-30), only a cited source keeps its own word ("GameStar 8/1999 Tipp 7"); the code and the guide's data still say `tip` ([decision](decisions/2026-12-30-hint-not-tip.md)).
 - **Decisions:** record every decision in `decisions/` as `YYYY-MM-DD-short-slug.md` and add a row to `decisions/README.md`. When a decision changes, update the old file's status instead of deleting it. A change the player or the developer notices also gets a line in [CHANGES.md](CHANGES.md), which lists all our changes. [README.md](README.md) and the start page (`play/launcher.html`) are for players: short, only what matters most, with pictures from `play/shots/` (in git). [ORIGINAL-README.md](ORIGINAL-README.md) stays as the original's.
 - **Knowledge:** project knowledge belongs in this repository, not in Claude's memory.
 - **Git:** work on branch `touch-devices-and-walkthrough`; `main` stays as the original's (see [decisions/2026-12-20-branch-touch-devices-and-walkthrough.md](decisions/2026-12-20-branch-touch-devices-and-walkthrough.md)). Commit only when the user says "commit". Push only as part of a deploy (user, 2026-12-30), and only this branch: `git push origin touch-devices-and-walkthrough`, never with force, never `main`. Never commit game data or savegames.
@@ -14,7 +14,8 @@ This is a fork of [Virtastic/ja2-web](https://github.com/Virtastic/ja2-web) (JA2
   | Topic | File |
   |---|---|
   | Styles | `play/page/style.css` |
-  | The look of our controls: metal, pixel icons, the game's letters, their size (`px-key`, `--px`, `--key`) | `play/page/pixels.js` |
+  | The look of our controls and screens: metal, pixel icons, their size (`px-key`, `px-frame`, `--px`, `--key`, `--big`) | `play/page/pixels.js` |
+  | The letters in pixels: our own fonts, the game's (`px-caps`, `px-plain`, `px-gold`); the start page and the privacy page load it and `pixels.js` too | `play/page/letters.js` |
   | Loading screen, start-up watch | `play/page/boot.js` |
   | Screen constants, side panel, panel over the map | `play/page/side-panel.js` |
   | Zoom, canvas layout, screen changes, game state, toast | `play/page/layout.js` |

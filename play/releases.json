@@ -1,5 +1,30 @@
 [
   {
+    "version": 7,
+    "date": "2026-12-31",
+    "new": [
+      "The loading screen, the options, the guide and the start page look like the game's own panel now, with pixel letters.",
+      "What the guide tells you about a place is called a hint everywhere.",
+      "The start page thanks the people whose work this version is built on."
+    ],
+    "fixed": []
+  },
+  {
+    "version": 6,
+    "date": "2026-12-30",
+    "new": [
+      "A button with a door shows the ways out of the sector as icons. Tap one to go there. Vehicles have icons to get in, get out and drive off.",
+      "Shoot and throw from a roof to the ground, and up, without Level first. The button with the crosshair turns this off.",
+      "The buttons look like the game's own panel, with icons. Rest a finger on one to see its name.",
+      "Music from other apps plays along with the game. When your device is set to silent, the game is now silent too."
+    ],
+    "fixed": [
+      "A right click just after loading is no longer lost.",
+      "On the first level underground you can leave over the map's edge without the whole squad beside it.",
+      "When some mercs leave by the map, the one you selected stays selected."
+    ]
+  },
+  {
     "version": 5,
     "date": "2026-12-30",
     "new": [],

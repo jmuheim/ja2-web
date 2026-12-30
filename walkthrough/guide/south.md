@@ -33,7 +33,7 @@ sources: P §5.3; JAS v1.12-ref/sectors; GS tip 7
 1. An officer in this camp could be hired.
 2. Lieutenant Conrad in H13: a strong shot and a good teacher for militia. Talk to him with a high-leadership merc once the sector is clear.
 3. He asks $5,500 a day and drops to $3,300 if you say no. He loses patience fast and can turn hostile; do not drag the talk out. He leaves Alma at some point, so do not wait long.
-disputed: GameStar gives $5,000 and says he must be healed first (GS tip 7); Patusco, jaggedalliance.de and ND (GameFAQs) give $5,500 then $3,300.
+disputed: GameStar gives $5,000 and says he must be healed first (GS Tipp 7); Patusco, jaggedalliance.de and ND (GameFAQs) give $5,500 then $3,300.
 done: recruited Conrad
 sources: P §1.9.1; DE walkthrough/h13; JAS v1.12-ref/sectors; SRC; ND §6 Hirable NPCs; BR §6 Hirable NPCs
 
@@ -45,7 +45,7 @@ summary: The warehouses of Alma.
 1. Most soldiers here wait inside the halls. Choose where the fight happens.
 2. A lever in the small guard booth opens the halls. Snipers lie on the roofs; one of them often carries UV night goggles.
 3. Cut the north fence, take the roofs, put two mercs at the small side door of the northern hall, then pull the lever and shoot from above as they come out.
-disputed: GameStar says the booth switch only turns off the gate alarms (GS tip 9).
+disputed: GameStar says the booth switch only turns off the gate alarms (GS Tipp 9).
 sources: DE walkthrough/h14; P §5.3; GS tip 9
 
 ### alma-warehouse-barrels · warning
@@ -144,7 +144,7 @@ sources: DE walkthrough/l12; P §5.8; ND §4 Weird items; BR §4 Items
 1. The museum holds something two people elsewhere would pay for.
 2. The chalice in the Balime museum is wanted by Yanni in Chitzena and by Kingpin in San Mona. Eldin Fiddes guards it from 7:00 to 22:00.
 3. Never kill Eldin: Balime's loyalty drops to zero and you can never train militia there. Ask him when he goes off duty. By day, block him in his room with several mercs, switch off the alarm in the side room behind the chalice and take it. At night, one sneaky merc can disable the red alarm switch and take it alone. Darts, drinks and talking do not get you past him.
-disputed: GameStar advises killing the guard first (GS tip 23); Patusco, jaggedalliance.de and jas-guide warn against it.
+disputed: GameStar advises killing the guard first (GS Tipp 23); Patusco, jaggedalliance.de and jas-guide warn against it.
 quest: chitzena-chalice
 done: fact 184 (chalice stolen from the museum)
 sources: P §5.8.1; DE walkthrough/l12; DE quests; ND §6 Eldin

@@ -18,7 +18,7 @@ var whatsNew = (function(){
   function listOf(list, mark){
     var el = document.createElement('div');
     el.className = 'ja2-releases';
-    function add(tag, text){ var x = document.createElement(tag); x.textContent = text; el.appendChild(x); return x; }
+    function add(tag, text){ var x = document.createElement(tag); x.textContent = text; if (tag !== 'ul') x.className = 'px-caps'; el.appendChild(x); return x; }
     list.forEach(function(r){
       add('h3', 'Version ' + r.version).appendChild(document.createElement('small')).textContent = date(r) + (mark ? mark(r) : '');
       [['New', r.new], ['Fixed', r.fixed]].forEach(function(p){
@@ -55,8 +55,8 @@ var whatsNew = (function(){
     var box = document.createElement('div');
     box.id = 'ld-new';
     box.appendChild(listOf(news));
-    box.insertAdjacentHTML('beforeend', '<div class="ld-btns"><button type="button" class="ld-play" data-act="update">Update</button>' +
-      '<button type="button" class="ld-play ld-older" data-act="later">Not now</button></div>');
+    box.insertAdjacentHTML('beforeend', '<div class="ld-btns"><button type="button" class="ld-play px-key on" data-act="update">Update</button>' +
+      '<button type="button" class="ld-play ld-older px-key" data-act="later">Not now</button></div>');
     function say(title, detail, err){ statusEl.classList.toggle('err', !!err); ldStatusEl.textContent = title; subEl.textContent = detail; }
     function button(act){ return box.querySelector('[data-act="' + act + '"]'); }
     statusEl.classList.remove('indet');
@@ -87,9 +87,9 @@ var whatsNew = (function(){
   // On the options screen. An update from here waits for the next start: the page would be gone with the game.
   function dialog(){
     var d = document.createElement('div');
-    d.id = 'ja2-new'; d.className = 'ja2-box';
-    d.innerHTML = '<div class="box"><h2>What\u2019s new</h2><div class="list"></div><p hidden></p>' +
-      '<button type="button" class="on" data-act="update" hidden></button><button type="button" class="close" data-act="close">Close</button></div>';
+    d.id = 'ja2-new'; d.className = 'ja2-box px-big';
+    d.innerHTML = '<div class="px-frame px-metal px-dark"><div class="box"><h2 class="px-caps">What\u2019s new</h2><div class="list"></div><p hidden></p>' +
+      '<button type="button" class="px-key on" data-act="update" hidden></button><button type="button" class="px-key close" data-act="close">Close</button></div></div>';
     var note = d.querySelector('p'), update = d.querySelector('[data-act="update"]');
     function show(){
       update.hidden = !news.length || wanted;

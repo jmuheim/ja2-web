@@ -121,6 +121,7 @@ var ownZip = (function(){
     statusEl.classList.toggle('ask', !api.busy);
     button('pick').textContent = playable ? 'Choose another ZIP' : 'Choose ZIP file';
     button('pick').classList.toggle('ld-older', !!playable);
+    button('pick').classList.toggle('on', !playable);
     button('own').hidden = !playable;
     button('remove').hidden = !own;
     if (own){
@@ -133,19 +134,19 @@ var ownZip = (function(){
     box = document.createElement('div');
     box.id = 'ld-zip';
     box.innerHTML = '<div class="choice"><div class="ld-btns">' +
-      '<button type="button" class="ld-play" data-act="own" hidden></button>' +
-      '<button type="button" class="ld-play" data-act="pick"></button>' +
-      '<button type="button" class="ld-play ld-older" data-act="package" hidden>Play the package from the server</button></div>' +
+      '<button type="button" class="ld-play px-key on" data-act="own" hidden></button>' +
+      '<button type="button" class="ld-play px-key" data-act="pick"></button>' +
+      '<button type="button" class="ld-play ld-older px-key" data-act="package" hidden>Play the package from the server</button></div>' +
       '<p>The game stays on this device. Nothing is uploaded.</p>' +
       (tab ? '<p class="hint">First add this page to the home screen (Share, Add to Home Screen) and open it from there: that app has its own storage, a game imported here would not be in it.</p>' : '') +
-      '<details><summary>How do I make the ZIP?</summary><ol>' +
+      '<details><summary class="px-key word">How do I make the ZIP?' + __ja2Pixels.icon('lower') + '</summary><ol>' +
       '<li>Install Jagged Alliance 2 on a computer, from GOG, Steam or the disc.</li>' +
       '<li>Find its folder. GOG: usually <i>C:\\GOG Games\\Jagged Alliance 2</i>. Steam: right-click the game, Manage, Browse local files.</li>' +
       '<li>Right-click the folder and compress it. Windows: <i>Compress to ZIP file</i>, or <i>Send to, Compressed folder</i>. Mac: <i>Compress</i>. The folder <i>Data</i> alone is enough.</li>' +
       '<li>Bring the ZIP to this device, for example with AirDrop or iCloud Drive, and choose it here.</li></ol>' +
       '<p>It needs about 900 MB of free space. Once the game runs, you can delete the ZIP.</p></details>' +
-      '<button type="button" class="link" data-act="remove" hidden></button></div>' +
-      '<div class="ld-btns"><button type="button" class="ld-play ld-older" data-act="cancel" hidden>Cancel</button></div>';
+      '<button type="button" class="px-key px-off word remove" data-act="remove" hidden></button></div>' +
+      '<div class="ld-btns"><button type="button" class="ld-play ld-older px-key" data-act="cancel" hidden>Cancel</button></div>';
     input = document.createElement('input');
     input.type = 'file'; input.hidden = true;
     input.accept = '.zip,application/zip,application/x-zip-compressed';
@@ -275,12 +276,12 @@ var ownZip = (function(){
   // --- Options screen: which game the next start takes ---
   api.dialog = function(){
     var d = document.createElement('div');
-    d.id = 'ja2-data'; d.className = 'ja2-box';
-    d.innerHTML = '<div class="box"><h2>Game data</h2>' +
-      '<button type="button" data-use="package">Package from the server<small></small></button>' +
-      '<button type="button" data-use="own">Your own ZIP<small></small></button>' +
-      '<button type="button" data-use="ask">Choose another ZIP, or remove the game<small>The next start asks</small></button>' +
-      '<p></p><button type="button" class="close" data-act="close">Close</button></div>';
+    d.id = 'ja2-data'; d.className = 'ja2-box px-big';
+    d.innerHTML = '<div class="px-frame px-metal px-dark"><div class="box"><h2 class="px-caps">Game data</h2>' +
+      '<button type="button" class="px-key" data-use="package">Package from the server<small></small></button>' +
+      '<button type="button" class="px-key" data-use="own">Your own ZIP<small></small></button>' +
+      '<button type="button" class="px-key" data-use="ask">Choose another ZIP, or remove the game<small>The next start asks</small></button>' +
+      '<p></p><button type="button" class="px-key close" data-act="close">Close</button></div></div>';
     var use = function(k){ return d.querySelector('[data-use="' + k + '"]'); };
     var note = d.querySelector('p'), own = null, running = api.running ? 'own' : 'package';
     function choice(){ return api.asked() ? own ? 'ask' : 'own' : get(USE) === 'own' || get(USE) === null && api.running ? 'own' : 'package'; }

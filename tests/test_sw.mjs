@@ -139,6 +139,11 @@ async function installed(v = 1, engine = E1) {
   return { net, caches, sw };
 }
 
+test('the start page is not taken for the game: no script tag as rootPage looks for', () => {
+  assert.match(fs.readFileSync(new URL('index.html', dir), 'utf8'), /<script src="page\//);
+  assert.doesNotMatch(fs.readFileSync(new URL('launcher.html', dir), 'utf8'), /<script src="page\//);
+});
+
 test('the set is every file index.html loads', async () => {
   const read = (f) => fs.readFileSync(new URL(f, dir), 'utf8').replace('__ENGINE_VERSION__', E1);   // as server.py and the Docker build do
   const html = read('index.html');

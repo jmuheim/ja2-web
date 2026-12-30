@@ -196,7 +196,8 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
       t.ok(page.filter((f) => /^page\//.test(f)).length >= 12, 'index.html loads its files from page/ (' + page.length + ')');
       t.eq(Object.keys(set.files).sort(), ['index.html', 'controls.js', 'data-worker.js', 'import-worker.js', 'guide.json', 'releases.json'].concat(page).sort(), 'it has every file index.html loads');
       if (!ENGINE) t.eq(set.engine, ENGINE_ID, 'and knows its engine');
-      const newest = Math.max(...Object.keys(set.files).filter((f) => !/^(controls|data-worker|import-worker)\.js$/.test(f)).map((f) => Date.parse(set.files[f].modified)));
+      // Of index.html and what its tags load, as in page/data-package.js: not of guide.json, even when that is newer
+      const newest = Math.max(...['index.html'].concat(page).map((f) => Date.parse(set.files[f].modified)));
       const date = new Date(newest).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' });
       t.ok(g.doc.getElementById('ld-ver').textContent.indexOf('Page ' + date) >= 0, 'the version line has the newest date of the page\'s files (' + date + ')');
       t.eq(g.win.__ja2Missing, [], 'no file is missing');
@@ -612,7 +613,7 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
     const entry = box.querySelector('.entry').textContent;
     t.ok(/Enemies here now/.test(entry) && /Items \(/.test(entry), 'enemies and items in the entry');
     box.querySelector('[data-s="A9"]').dispatchEvent(new g.win.MouseEvent('click', { bubbles: true }));
-    if (JSON.parse(g.win.__ja2World).facts) t.ok(/1 tip is done/.test(box.querySelector('.entry').textContent) && !box.querySelector('[data-tip="omerta-letter"]'), 'Omerta: the letter tip is done (quest 0 done in the test save)');
+    if (JSON.parse(g.win.__ja2World).facts) t.ok(/1 hint is done/.test(box.querySelector('.entry').textContent) && !box.querySelector('[data-tip="omerta-letter"]'), 'Omerta: the letter tip is done (quest 0 done in the test save)');
     box.querySelector('[data-tab=people]').click();
     t.ok(/Can be recruited/.test(box.querySelector('.entry').textContent), 'the People tab');
     box.querySelector('[data-tab=quests]').click();

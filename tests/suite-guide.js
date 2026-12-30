@@ -78,7 +78,7 @@ session('guide overlay (no engine)', { game: false }, (test) => {
     await s.show();
     // B13 with the defaults (essential and warning on): two essential tips in a group, one warning tip.
     const grp = s.box.querySelector('[data-grp="B13|essential"]');
-    t.ok(grp && /2 tips/.test(grp.textContent), 'the essential tips are a group of two, collapsed');
+    t.ok(grp && /2 hints/.test(grp.textContent), 'the essential tips are a group of two, collapsed');
     t.ok(!s.tip('drassen-airport'), 'its tips are hidden while collapsed');
     t.ok(s.tip('drassen-pablo'), 'the single warning tip is shown on its own');
     grp.click();
@@ -122,7 +122,7 @@ session('guide overlay (no engine)', { game: false }, (test) => {
     s.loadSector('B13');
     await s.show();
     const off = s.box.querySelector('.entry .off');
-    t.ok(off && /2 tips are in categories that are switched off/.test(off.textContent), 'the others are counted (' + (off && off.textContent) + ')');
+    t.ok(off && /2 hints are in categories that are switched off/.test(off.textContent), 'the others are counted (' + (off && off.textContent) + ')');
     t.ok(!s.box.querySelector('[data-grp="B13|mechanic"]'), 'the mechanic tips are not shown');
     const cb = s.box.querySelector('.cats [data-cat=mechanic]');
     cb.checked = true;
@@ -143,7 +143,7 @@ session('guide overlay (no engine)', { game: false }, (test) => {
   guideTest(test, 'hidden places stay empty until found', async (t, s) => {
     await s.show();
     s.click('[data-s="J9"]');
-    t.ok(/No tips for this place/.test(s.box.querySelector('.entry').textContent), 'Tixa (J9) is not given away');
+    t.ok(/No hints for this place/.test(s.box.querySelector('.entry').textContent), 'Tixa (J9) is not given away');
     const cb = s.box.querySelector('.cats [data-cat="*hidden"]');
     cb.checked = true;
     cb.dispatchEvent(new s.win.Event('change', { bubbles: true }));
@@ -183,7 +183,7 @@ session('guide overlay (no engine)', { game: false }, (test) => {
     t.ok(cb && !cb.checked, 'with the report the switch is there, off');
     t.ok(s.box.querySelector('[data-tab=people]').hidden, 'tabs only once it is on');
     s.click('[data-s="J9"]');
-    t.ok(/No tips for this place/.test(s.box.querySelector('.entry').textContent), 'off: Tixa stays hidden');
+    t.ok(/No hints for this place/.test(s.box.querySelector('.entry').textContent), 'off: Tixa stays hidden');
     cb = s.box.querySelector('.cats [data-cat="*live"]');   // drawn anew with the entry
     cb.checked = true;
     cb.dispatchEvent(new s.win.Event('change', { bubbles: true }));
@@ -193,7 +193,7 @@ session('guide overlay (no engine)', { game: false }, (test) => {
     const here = s.box.querySelector('.entry .live');
     t.eq(here && Array.from(here.querySelectorAll('.nm')).map((e) => e.textContent), ['Ann', 'Bob'], 'who is here on the surface of G9');
     t.ok(/can be recruited/.test(here.textContent), 'Ann can be recruited');
-    t.ok(s.box.querySelector('circle[fill="#c09ad9"]'), 'a recruitable dot on the map');
+    t.ok(s.box.querySelector('.grid rect[fill="#c09ad9"]'), 'a recruitable dot on the map');
     const blocks = Array.from(s.box.querySelectorAll('.entry .live'));
     const enemies = blocks.find((b) => /Enemies here now/.test(b.textContent));
     t.ok(enemies && /4 soldiers: 1 elite, 3 regular \(2 on the move\)/.test(enemies.textContent), 'the enemies in G9 (' + (enemies && enemies.textContent) + ')');
@@ -246,7 +246,7 @@ session('guide overlay (no engine)', { game: false }, (test) => {
     s.click('[data-s="A9"]');
     t.ok(!s.tip('omerta-letter'), 'the letter tip is done (quest done) and folded away');
     const note = Array.from(s.box.querySelectorAll('.entry .off')).find((e) => /done, says the game/.test(e.textContent));
-    t.ok(note && /^1 tip is done/.test(note.textContent), 'counted: ' + (note && note.textContent));
+    t.ok(note && /^1 hint is done/.test(note.textContent), 'counted: ' + (note && note.textContent));
     s.click('[data-act=showdone]');
     t.ok(s.tip('omerta-letter') && s.tip('omerta-letter').querySelector('.flag.done'), 'Show brings it back, marked done');
     s.click('[data-act=showdone]');

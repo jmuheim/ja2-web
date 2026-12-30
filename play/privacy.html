@@ -6,45 +6,52 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="What this site stores, and where: your game and your savegames stay on your device.">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<script src="./page/pixels.js"></script>
+<script src="./page/letters.js"></script>
 <style>
- :root{ --black:#0a0a09; --ink:#ece2c8; --muted:#b3a88c; --khaki-hi:#c7b070; --gold-hi:#eccf7e;
-   --serif:"Hoefler Text","Baskerville","Palatino Linotype",Palatino,Georgia,serif }
+ /* Headings in pixels and a metal plate, as on the start page: decisions/2026-12-30-pixel-look.md */
+ :root{ --black:#0b0a08; --ink:#ece2c8; --muted:#b9ae92; --khaki-hi:#c7b070; --gold-hi:#eccf7e; --edge:#0d0b06 }
  *{box-sizing:border-box}
- body{margin:0; min-height:100vh; background:var(--black); color:var(--muted);
+ body{margin:0; min-height:100vh; background:var(--rust,var(--black)); image-rendering:pixelated; color:var(--muted);
    font:17px/1.6 "Trebuchet MS","Gill Sans",-apple-system,"Segoe UI",Roboto,sans-serif;
    -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%;
    padding:clamp(28px,6vh,64px) max(22px,env(safe-area-inset-right)) 48px max(22px,env(safe-area-inset-left))}
- main{max-width:40em; margin:0 auto}
- h1,h2{font-family:var(--serif); color:var(--ink); line-height:1.2; text-wrap:balance}
- h1{margin:18px 0 0; font-weight:600; font-size:clamp(32px,5vw,46px)}
- h2{margin:36px 0 8px; font-size:23px}
+ main{max-width:44em; margin:0 auto}
+ .plate{--px:2px; margin-top:22px}
+ .inner{padding:26px clamp(18px,4vw,36px) 32px}
+ h1,h2{--px:2px; color:var(--ink); text-wrap:balance}
+ h1{margin:0 0 10px; line-height:0}
+ h2{margin:34px 0 6px}
  p{margin:10px 0 0; text-wrap:pretty}
  b{color:var(--ink); font-weight:600}
  a{color:var(--khaki-hi); text-underline-offset:3px}
  a:hover{color:var(--gold-hi)}
- a:focus-visible{outline:2px solid var(--gold-hi); outline-offset:3px; border-radius:4px}
+ a:focus-visible{outline:2px solid var(--gold-hi); outline-offset:3px}
 </style></head>
 <body><main>
   <a href="./">Back to the start page</a>
-  <h1>Privacy</h1>
+  <div class="plate px-frame px-metal px-dark"><div class="inner">
+  <h1><span class="px-gold" data-text="Privacy">Privacy</span></h1>
   <p><b>Your game and your savegames stay on your device.</b> This site has no accounts, no cookies, no ads and no
      statistics, and it loads nothing from other sites.</p>
 
-  <h2>On your device</h2>
+  <h2 class="px-caps">On your device</h2>
   <p>The site keeps these in your browser's storage: the game you chose as a ZIP, your savegames, your settings, a copy
      of the site so it works offline, and a short technical log that helps to find out why a game crashed. None of it is
      sent anywhere.</p>
   <p>To delete it all, remove the app from your home screen, and delete the data of this site in the browser's settings.
      Your savegames are then gone too. To keep them, use Export in the game's main menu first.</p>
 
-  <h2>On the server</h2>
+  <h2 class="px-caps">On the server</h2>
   <p>The site is on a server of <a href="https://uberspace.de" rel="noopener">Uberspace</a> in Germany. Like every web
      server it receives your IP address, your browser's name and the address of the file you ask for, because it could not
      answer otherwise. Uberspace writes an access log only when it is switched on for a site. It then holds shortened IP
      addresses and is deleted after 7 days.</p>
 
-  <h2>Questions</h2>
+  <h2 class="px-caps">Questions</h2>
   <p>This is a private, non-commercial project by the maintainer of
      <a href="https://github.com/jmuheim/ja2-web" rel="noopener">jmuheim/ja2-web</a>. Please ask
      <a href="https://github.com/jmuheim/ja2-web/issues" rel="noopener">on GitHub</a>. Issues there are public.</p>
-</main></body></html>
+  </div></div>
+</main>
+</body></html>
