@@ -59,16 +59,18 @@ Headless Chrome, 1194×834 and 1180×706, a battle in C13, Cliff on a flat roof 
 
 New regression tests "on the roof: a tap on an enemy on the street ...", "on the roof: a grenade goes to the ground seen ..." and "on the ground: a grenade goes onto a roof that is seen ..." with the new savegames `c13-enemy-below.sav`, `c13-grenade-on-the-roof.sav` and `c13-grenade-beside-the-house.sav`; each fails without its change, and each also checks "Level shown". For the grenades `ja2_diag` tells where a merc's last shot or throw went (`target`, `targetLevel`). All 178 regression tests pass, and the choice of the option is still there after a restart. Not checked: throwing knives, mortar, rocket launcher, and a real roof battle.
 
-## Found on the way: two older bugs, not fixed
+## Found on the way: two older bugs, one fixed
 
-**Right after a quick load, a right click by finger can be lost:** a two-finger tap and a tap then do not change to action mode. The engine before this change does it too.
+**Fixed (engine patch 0046; user, 2026-12-30): after a quick load, a click could count as the second half of a double click.** A right click was lost then: a two-finger tap and a tap did not change to action mode. A single left click with the mouse made the merc run.
 
-- **How often:** 1.2 s after a quick load 3 of 9, after 5 s none of 7, without a load 1 of 22. The page hands over the button's down and up in all of them, 17 ms apart.
-- **The regression tests** make the right click again then, as a player would.
+- **Cause:** the engine told double clicks by the game's clock (`GetJA2Clock`). A savegame holds that clock, so a load puts it back, but the time of the last click stayed. A click within 300 ms of game time after the last one from before the load was a double click. That happens to whoever loads the same save again and does the same again, as the tests do.
+- **Fix:** the three mouse buttons take the real clock (`GetClock`), as the taps and the rest of the mouse already did (`Real_Time_Input.cc`).
+- **Checked:** the same save loaded again and again, a right click by finger 1.5 s after each load: 5 of 9 lost before, none of 9 now. A left click at the time of the last one: the merc ran in 3 of 3, now he walks. Without a load none of 88 right clicks was lost; one of 22 was in an earlier count, its cause is not known.
+- **Regression test** "a right click after a quick load counts ...": it puts the click at the time of the last one, and fails with the engine before. The grenade tests no longer repeat a lost click.
 
-**When the game draws slowly, a tap on an enemy can set a move target instead of aiming**, if a move target was shown before. This is older than this change: the engine before does it too, with an enemy on the level shown.
+**Open: when the game draws slowly, a tap on an enemy can set a move target instead of aiming**, if a move target was shown before. This is older than this change: the engine before does it too, with an enemy on the level shown.
 
 - **Cause, as far as tested:** from a move target the engine needs about three frames to get to aiming. `controls.js` lets the finger go after 50 ms and at least two frames, too early below about 60 frames a second.
 - **How often:** with seven browsers at once on a Mac, about half of the taps. Without a move target before, none in these tests.
 - **More frames per tap are not the answer alone:** with three, 14 of 72 taps still missed. With four, 3 of 144 did, but quick taps on two mercs close together no longer selected the second one.
-- **The regression test** closes the move target with Esc first, so it does not depend on this.
+- **The regression test** closes the move target with Esc first. With four to six browsers at once it still failed in 2 of 15 runs, with the engine before patch 0046 as well; in the full run it passes.

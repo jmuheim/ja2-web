@@ -2024,18 +2024,19 @@ session('tablet 1180x706, touch, wounded, roof, talk and shop', { w: 1180, h: 70
     await sleep(500);
     return tile;
   }
+  // The next tap is a right click then.
+  async function twoFingerTap(g, x, y) {
+    const at = (id, x) => { const p = g.toClient(x, y); return { id, x: p.x, y: p.y }; };
+    const a = at(72, x - 40), b = at(73, x + 40);
+    g.touch('touchstart', [a]); await sleep(20); g.touch('touchstart', [a, b], [b]); await sleep(80);
+    g.touch('touchend', [a, b], [b]); g.touch('touchend', [a], [a]); await sleep(150);
+  }
   // Hitman aims his grenade there: a two-finger tap and a tap (the right click) for the action mode, then a tap.
   // true when the game takes the place as the target.
   async function aimAt(g, dx, dy) {
     const c = hitman(g), x = c.x + dx, y = c.y + dy;
-    const at = (id, x, y) => { const p = g.toClient(x, y); return { id, x: p.x, y: p.y }; };
-    const a = at(72, x - 40, y), b = at(73, x + 40, y);
-    // Right after a quick load the engine now and then misses a right click: then once more, as a player would.
-    for (let i = 0; i < 3 && state(g).uiMode !== 3; i++) {  // ACTION_MODE
-      g.touch('touchstart', [a]); await sleep(20); g.touch('touchstart', [a, b], [b]); await sleep(80);
-      g.touch('touchend', [a, b], [b]); g.touch('touchend', [a], [a]); await sleep(150);
-      await press(g, x, y, 80, 900);
-    }
+    await twoFingerTap(g, x, y);
+    await press(g, x, y, 80, 900);
     await press(g, x, y, 80, 1000);
     return state(g).touchTarget === 'action' && state(g).uiMode === 7;   // CONFIRM_ACTION_MODE
   }
@@ -2071,6 +2072,32 @@ session('tablet 1180x706, touch, wounded, roof, talk and shop', { w: 1180, h: 70
       t.eq([off.tile, off.level], [off.cursor, 1], 'with "Level shown" on the options screen: the pointer\'s own tile, up there, as in the original');
     } finally { g.win.aimSetting.set(true); }
   }, { timeout: 90000 });
+
+  // A load puts the game's clock back. The engine told double clicks by it: a right click at the time of the last one
+  // before the load was the second half of a double click, and lost (Real_Time_Input.cc).
+  test('a right click after a quick load counts, also at the game\'s time of the last one before it', async (t) => {
+    const g = t.game, ACTION = 3;                           // ACTION_MODE
+    // A two-finger tap, then a tap: the game's clock when it has changed to the action mode, else null.
+    const rightClick = async (from) => {
+      const c = hitman(g), x = c.x + 260, y = c.y + 20;
+      await twoFingerTap(g, x, y);
+      await waitFor(() => engineDiag(g).clock >= from, 20000, 'the time of the last click');
+      const p = g.toClient(x, y), pt = { id: 71, x: p.x, y: p.y };
+      g.touch('touchstart', [pt]); await sleep(60); g.touch('touchend', [pt]);
+      return waitFor(() => state(g).uiMode === ACTION, 1500).then(() => engineDiag(g).clock, () => null);
+    };
+    await quickLoad(t, g, GRENADE_SAVE);
+    let last = await rightClick(engineDiag(g).clock + 2500);
+    if (!t.ok(last, 'the first one: the action mode')) return;
+    // Within 300 ms after the last one's time. A busy computer may miss that: then once more.
+    for (let i = 0, off = -1; i < 4 && !(off >= 0 && off < 300); i++) {
+      await quickLoad(t, g, GRENADE_SAVE);
+      const now = await rightClick(last - 80);
+      if (!t.ok(now, 'after the load, from ' + (last - 80) + ' on: the action mode')) return;
+      off = now - last; last = now;
+      t.note('the click came ' + off + ' ms after the time of the last one');
+    }
+  }, { timeout: 120000 });
 
   test('on the ground: a grenade goes onto a roof that is seen, into a room whose roof is gone', async (t) => {
     const g = t.game;

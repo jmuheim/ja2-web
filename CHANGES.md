@@ -138,6 +138,7 @@ The first commits after v1.0.4, one for each, in this order (`git log --reverse 
 | 0043 | No cursor before the page's rubber band; a mouse and Stracciatella's own controls keep theirs ([decision](decisions/2026-12-13-drag-draws-rubber-band.md)) |
 | 0044 | An enemy on the other level is a target too: from a roof to the ground and up, with the mouse as well; a throw goes to the ground or the roof seen at the pointer; a call for the page's option that turns this off ([decision](decisions/2026-12-30-shoot-at-the-other-level.md)) |
 | 0045 | The ways out of a sector and the vehicles in the game state, and a call that goes there, leaves, gets in or out, or opens the map to drive off; fixes: on the first underground level a map edge can be left without the whole squad beside it, and whoever is selected stays selected when others leave by the map ([decision](decisions/2026-12-30-exit-icons.md)) |
+| 0046 | Fix: a click right after a load no longer counts as the second half of a double click, which lost a right click and made the merc run after a left one ([decision](decisions/2026-12-30-shoot-at-the-other-level.md)) |
 
 ## Debugging and tests
 
