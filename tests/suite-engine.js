@@ -201,6 +201,16 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
     }
   });
 
+  // With a stand-in for Safari's audio session, which Chrome has not. decisions/2026-12-30-music-from-other-apps.md
+  test('music from other apps plays along: the audio session is "ambient"', async (t) => {
+    const w = t.game.win, session = { type: 'auto' };
+    Object.defineProperty(w.navigator, 'audioSession', { configurable: true, value: session });
+    try {
+      w.mixWithOtherApps();
+      t.eq(session.type, 'ambient', 'mixed with the music, not "playback", which stops it');
+    } finally { delete w.navigator.audioSession; }
+  });
+
   // Quotes end only when their sound has played, and the enemy encounter window waits for one: with
   // the audio stopped the game hangs (decisions/2026-12-20-resume-audio-after-app-switch.md).
   test('a touch resumes stopped audio, also "interrupted" (iOS after an app switch)', async (t) => {

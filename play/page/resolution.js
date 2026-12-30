@@ -101,10 +101,16 @@ function clampDestChannels(ctx){
     }
   } catch(e){}
 }
+// Music from other apps plays along with the game (Safari 17+). The price: silent mode mutes the game. The type
+// that plays in silent mode, 'playback', stops that music, and iOS has none that does both.
+// decisions/2026-12-30-music-from-other-apps.md.
+function mixWithOtherApps(){
+  if (!navigator.audioSession) return;
+  try { navigator.audioSession.type = 'ambient'; } catch(e){}
+  flight.add('audio', 'session ' + navigator.audioSession.type);
+}
 function presetAudioContext(){
-  // iOS mutes Web Audio while the iPhone is set to silent. 'playback' makes the game sound like a
-  // video does: it plays in silent mode and pauses other audio such as music (Safari 17+).
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e){}
+  mixWithOtherApps();                                   // before the context: its first sound would stop the music
   try {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;

@@ -48,7 +48,8 @@ Everything this fork changed and added since [ja2-web](https://github.com/Virtas
 - **Zoom slider** at the battlefield's right edge, right above the buttons and portraits ([placement](decisions/2026-12-29-controls-beside-the-panel.md)), stepless and animated, instead of a pinch ([decision](decisions/2026-12-20-zoom-buttons.md)). During a conversation, and outside combat while someone speaks with subtitles on, the view zooms out so the speech is visible; not for the short calls in combat.
 - **The canvas's clip box** takes the window's size, so the picture fits after an app switch ([decision](decisions/2026-12-20-clip-box-from-window-size.md)).
 - **A Play button after loading** (iOS needs a touch before sound), and a closing screen instead of a restart when the game quits ([decision](decisions/2026-12-20-play-button-and-no-restart-on-quit.md)).
-- **Sound comes back** after an app switch, also on a touch ([decision](decisions/2026-12-20-resume-audio-after-app-switch.md)), and plays when the iPhone is set to silent ([decision](decisions/2026-12-15-sound-in-silent-mode.md)).
+- **Sound comes back** after an app switch, also on a touch ([decision](decisions/2026-12-20-resume-audio-after-app-switch.md)).
+- **Music from other apps** plays along with the game instead of stopping. In return, the game is silent when the device is set to silent ([decision](decisions/2026-12-30-music-from-other-apps.md)).
 - **The music volume starts at 0** in a new installation (engine patch 0014, [decision](decisions/2026-12-20-music-volume-starts-at-zero.md)).
 - **The volume sliders** stay where the finger lets them go (engine patch 0028, [decision](decisions/2026-12-29-sliders-and-escape-fixes.md)).
 

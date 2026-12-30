@@ -1,6 +1,6 @@
 # Play the sound when the iPhone is set to silent
 
-- **Status:** implemented, works on the iPhone
+- **Status:** superseded on 2026-12-30 by [Music from other apps plays along](2026-12-30-music-from-other-apps.md); it worked on the iPhone
 - **Date:** 2026-12-15
 
 ## Context
