@@ -192,7 +192,7 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
     if (set) {
       const page = Array.from(g.doc.querySelectorAll('script[src]:not([src^="e/"]), link[rel="stylesheet"]')).map((e) => e.getAttribute('src') || e.getAttribute('href'));
       t.ok(page.filter((f) => /^page\//.test(f)).length >= 12, 'index.html loads its files from page/ (' + page.length + ')');
-      t.eq(Object.keys(set.files).sort(), ['index.html', 'controls.js', 'data-worker.js', 'import-worker.js'].concat(page).sort(), 'it has every file index.html loads');
+      t.eq(Object.keys(set.files).sort(), ['index.html', 'controls.js', 'data-worker.js', 'import-worker.js', 'guide.json', 'releases.json'].concat(page).sort(), 'it has every file index.html loads');
       if (!ENGINE) t.eq(set.engine, ENGINE_ID, 'and knows its engine');
       const newest = Math.max(...Object.keys(set.files).filter((f) => !/^(controls|data-worker|import-worker)\.js$/.test(f)).map((f) => Date.parse(set.files[f].modified)));
       const date = new Date(newest).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' });
@@ -385,6 +385,15 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
       scale.querySelector('[data-scale="1"]').click();
       t.ok(+(g.win.localStorage.getItem('ja2_scale') || 1) === 1, 'back to 1×');
     }
+    // The releases, as in releases.json. The question before an update: test_update.mjs.
+    const releases = await (await g.win.fetch('releases.json')).json(), news = scale.querySelector('[data-act=new]');
+    t.eq(news.textContent, 'What\u2019s new', 'a button for the releases');
+    news.click();
+    const list = await waitFor(() => g.doc.querySelector('#ja2-new h3') && g.doc.getElementById('ja2-new'), 5000, '#ja2-new');
+    t.eq(list.querySelectorAll('h3').length, releases.length, 'every release is listed');
+    t.ok(!shown(list.querySelector('[data-act=update]')), 'and nothing to update');
+    list.querySelector('[data-act=close]').click();
+    t.ok(!g.doc.getElementById('ja2-new'), 'Close removes the list');
     // The engine log in a frame over the game.
     const logBtn = Array.from(scale.querySelectorAll('button')).find((b) => /log/i.test(b.textContent));
     t.ok(logBtn, 'a log button on the options screen');

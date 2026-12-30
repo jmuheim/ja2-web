@@ -136,7 +136,8 @@
   // --- Guide data --------------------------------------------------------------------------------------
   function load(){
     if (guide) return Promise.resolve(guide);
-    if (!loading) loading = fetch('guide.json').then(function(r){
+    // From the same version as the page (sw.js); the live reload (?dev, page/hosts.js) wants the server's.
+    if (!loading) loading = fetch('guide.json' + (window.__ja2GuideLive ? '?live' : '')).then(function(r){
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function(g){

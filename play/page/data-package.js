@@ -23,7 +23,7 @@
   if (/[?&]src=(local|cloud)\b/.test(s)){ if (!__ja2Missing.length) loadEngine(); }   // mounted in preRun
   else withOfflineCache(function(){
     if (__ja2Missing.length) return;
-    if (window.__ja2NewerIncomplete) askOlder(startGame); else startGame();
+    if (window.__ja2NewerIncomplete) askOlder(startGame); else whatsNew.ask(startGame);
   });
   function startGame(){
     ownZip.found.then(function(own){
@@ -515,6 +515,7 @@
     window.__ja2VerRender = render;
     window.__ja2VerNote = function(key, t){ notes[key] = t; render(); };
     render();
+    whatsNew.version.then(function(v){ if (v){ parts.splice(pageAt(parts), 0, 'Version ' + v); render(); } });
     // With the worker these come from the page's own set (sw.js), so also without network.
     Promise.all(files.map(function(f){
       return fetch(f).then(function(r){ newest = Math.max(newest, Date.parse(r.headers.get('Last-Modified')) || 0); return r.text(); })

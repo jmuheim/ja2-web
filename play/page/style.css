@@ -68,6 +68,17 @@
   .ja2-box li{padding:7px 0;border-top:1px solid rgba(198,154,82,.25);overflow-wrap:anywhere}
   .ja2-box li small{white-space:pre-line}
   .ja2-box .close{text-align:center}
+  /* The releases (whatsNew): in a box on the options screen, and on the loading screen with the question before an update. */
+  #ja2-new .box{max-width:560px}
+  #ja2-new .list,#ld-new .ja2-releases{overflow-y:auto;-webkit-overflow-scrolling:touch;text-align:left}
+  #ja2-new .list{max-height:calc(100vh - 220px);min-height:90px}
+  #ja2-new .list.more,#ld-new .more{-webkit-mask-image:linear-gradient(#000 calc(100% - 44px),transparent);mask-image:linear-gradient(#000 calc(100% - 44px),transparent)}
+  .ja2-releases h3{margin:18px 0 0;font:700 17px/1.3 system-ui,-apple-system,sans-serif;color:#f3e2bd}
+  .ja2-releases h3:first-child{margin-top:0}
+  .ja2-releases h3 small{display:inline;margin-left:10px;font-weight:400;font-size:13px;color:#a5987e}
+  .ja2-releases h4{margin:8px 0 2px;font:700 13px/1.4 system-ui,-apple-system,sans-serif;color:#d3a84e}
+  .ja2-releases ul{max-height:none;margin:0;padding:0 0 0 18px;list-style:disc;overflow:visible}
+  .ja2-releases li{padding:2px 0;border:0;font:400 15px/1.45 system-ui,-apple-system,sans-serif;color:#c9bda0}
   /* Scale for the next start and the log button, on the options screen only (scaleSetting). */
   #ja2-scale{position:fixed;z-index:50;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 12px);
    display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 12px;border-radius:10px;background:rgba(12,10,8,.78);
@@ -135,6 +146,15 @@
   #status.ask .ld-glyph,#status.ask .ld-bar{display:none}
   #status.ask .ld-status{margin-bottom:10px}
   #status.ask .sub{font:inherit;font-size:16px;line-height:1.5;color:#c9bda0}
+  #ld-new{margin-top:18px}
+  #ld-new .ja2-releases{max-height:calc(100vh - 330px);min-height:110px;padding:14px 18px;border:1px solid rgba(238,203,120,.3);border-radius:8px;background:rgba(20,16,11,.7)}
+  /* A phone: the room of the game's name for the list. */
+  @media (max-height:460px){
+    #status.ask:has(#ld-new) .ld-title{display:none}
+    #ld-new{margin-top:12px}
+    #ld-new .ja2-releases{max-height:calc(100vh - 222px)}
+    #ld-new .ld-play{margin-top:16px}
+  }
   #ld-zip p{margin:16px 0 0;font-size:14px;line-height:1.5;color:#a5987e}
   #ld-zip .hint{padding:10px 14px;border:1px solid rgba(238,203,120,.45);border-radius:8px;color:#ece2c8}
   #ld-zip details{margin-top:14px;font-size:14px;line-height:1.5;color:#c9bda0}

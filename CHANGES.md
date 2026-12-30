@@ -11,6 +11,7 @@ Everything this fork changed and added since [ja2-web](https://github.com/Virtas
 - **The page in files by topic**: the scripts and styles of `index.html` are in [play/page/](play/page/) ([decision](decisions/2026-12-29-page-in-files-by-topic.md)).
 - **A start page and a README of our own**: they say what this version is for (iPad and iPhone, touch, walkthrough, offline) and send people to the original for the rest. The folder picker and the Cloud Locker are no longer on the start page ([decision](decisions/2026-12-29-start-page-and-readme-of-our-own.md)).
 - **The public website** https://ja2.josh.ch, on Uberspace: players bring their own game as a ZIP, the site has no game data and keeps no savegames ([decision](decisions/2026-12-29-public-website-on-uberspace.md)).
+- **What's new, and a question before an update**: when there is a new release, the loading screen lists what is new and fixed and asks before it updates. "Not now" keeps the version that is there. "What's new" on the options screen lists all releases ([decision](decisions/2026-12-30-whats-new-and-ask-before-an-update.md)).
 - **English UI strings** throughout; the video `ja2-mov.mp4` is the original's and not used here ([decision](decisions/2026-12-14-remove-unused-video.md)).
 
 ## Game data, offline play and memory

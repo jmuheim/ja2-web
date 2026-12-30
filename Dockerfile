@@ -54,7 +54,7 @@ RUN nginx -t
 # Static web files straight from the build context (editing them = a fast runtime-only rebuild).
 COPY play/index.html play/launcher.html play/settings.html play/privacy.html /usr/share/nginx/html/
 # The page's scripts and styles, the touch controls, the guide, the service worker and the web app's icons.
-COPY play/controls.js play/guide.js play/guide.json play/data-worker.js play/import-worker.js play/sw.js play/manifest.webmanifest /usr/share/nginx/html/
+COPY play/controls.js play/guide.js play/guide.json play/releases.json play/data-worker.js play/import-worker.js play/sw.js play/manifest.webmanifest /usr/share/nginx/html/
 COPY play/page  /usr/share/nginx/html/page
 COPY play/icons /usr/share/nginx/html/icons
 # The start page's pictures (README.md shows them too).

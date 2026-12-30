@@ -19,6 +19,9 @@ SSH="ssh -o ConnectTimeout=20"
 
 die() { echo "deploy: $*" >&2; exit 1; }
 
+# The newest version in play/releases.json, read from stdin.
+release() { grep -m1 -oE '"version": *[0-9]+' | grep -oE '[0-9]+$' || true; }
+
 build() {
   local out=$1 ver
   ver=$(tr -d '[:space:]' < play/e/default)
@@ -26,7 +29,7 @@ build() {
   rm -rf "$out"
   mkdir -p "$out"/{page,icons,shots,e/"$ver"}
   cp play/{index,launcher,privacy}.html play/{controls,guide,data-worker,import-worker,sw}.js \
-     play/{guide,data-manifests}.json play/manifest.webmanifest "$out"/
+     play/{guide,releases,data-manifests}.json play/manifest.webmanifest "$out"/
   cp play/page/*.js play/page/style.css "$out"/page/
   cp play/icons/*.png "$out"/icons/
   cp play/shots/*.jpg "$out"/shots/
@@ -42,13 +45,27 @@ build() {
   [ -z "$bad" ] || die "this must not be published: $bad"
   find "$out" -type d -exec chmod 755 {} +
   find "$out" -type f -exec chmod 644 {} +
-  echo "built: $out ($(find "$out" -type f | wc -l | tr -d ' ') files, $(du -sh "$out" | cut -f1 | tr -d ' ')), engine $ver"
+  echo "built: $out ($(find "$out" -type f | wc -l | tr -d ' ') files, $(du -sh "$out" | cut -f1 | tr -d ' ')), version $(release < "$out"/releases.json), engine $ver"
 }
 
 # GPL-3.0: who publishes the engine publishes its source too.
 source_published() {
   git diff --quiet "$BRANCH" -- source-ja2 fsroot engine wasm-build ||
     die "the engine's source here is not what is on GitHub ($BRANCH): commit and push it first"
+}
+
+# The game asks the player before it updates, but only when releases.json names a new version. So a change without one
+# would reach the players unasked. Only files that are online unchanged may go up again.
+new_release() {
+  local out=$1 here there f
+  here=$(release < "$out"/releases.json)
+  there=$(curl -sS --max-time 20 "https://$DOMAIN/releases.json") || die "$DOMAIN does not say which version is online"
+  there=$(release <<< "$there")
+  [ "$here" = "$there" ] || return 0
+  while IFS= read -r f; do
+    curl -sS --max-time 20 "https://$DOMAIN/$f" | cmp -s - "$out/$f" ||
+      die "$f has changed, but version $here is online already: add a version to play/releases.json, with what is new in it"
+  done < <(cd "$out" && find . -type f ! -name .htaccess ! -path './e/*' | sed 's|^\./||')
 }
 
 upload() {
@@ -81,7 +98,7 @@ check() {
   ok "the engine arrives whole" '[ "$(curl -sS --compressed --max-time 60 "$url/e/$ver/ja2.wasm" | shasum -a 256)" = "$(shasum -a 256 < play/e/$ver/ja2.wasm)" ]'
   h=$(head_of "$url/e/000000000000/ja2.js")
   ok "a missing engine is not kept" '[[ $h == *" 404"* && $h != *"immutable"* ]]'
-  for f in sw.js guide.json page/own-zip.js import-worker.js shots/og.jpg privacy.html manifest.webmanifest; do
+  for f in sw.js guide.json releases.json page/own-zip.js import-worker.js shots/og.jpg privacy.html manifest.webmanifest; do
     h=$(head_of "$url/$f"); ok "$f" '[[ $h == *" 200"* && $h == *"cross-origin-resource-policy: cross-origin"* ]]'
   done
   for f in ja2-gamedata.js ja2-gamedata.data ja2-saves/ ja2-saves-backup/ tls-key.pem server.py e/ page/; do
@@ -101,6 +118,6 @@ fi
 case "${1:-}" in
   build) build "${2:-$HERE/site}" ;;
   check) check "${2:-https://$DOMAIN}" ;;
-  *@*)   source_published; build $HERE/site; upload "$1" $HERE/site; check "https://$DOMAIN" ;;
+  *@*)   source_published; build $HERE/site; new_release $HERE/site; upload "$1" $HERE/site; check "https://$DOMAIN" ;;
   *)     sed -n '3,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

@@ -30,6 +30,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-29 | [A start page and a README of our own](2026-12-29-start-page-and-readme-of-our-own.md) | implemented, tests pass, not yet looked at on the iPad |
 | 2026-12-29 | [The page's scripts and styles in files by topic, not in index.html](2026-12-29-page-in-files-by-topic.md) | implemented and tested, iPad test pending |
 | 2026-12-29 | [The page's files start as one set of one version](2026-12-29-page-files-as-one-set.md) | implemented, tests pass, iPad and iPhone test pending |
+| 2026-12-30 | [What's new, and a question before an update](2026-12-30-whats-new-and-ask-before-an-update.md) | implemented, tests pass, iPad and iPhone test pending |
 | 2026-12-14 | [Turn the work into a public fork of ja2-web](2026-12-14-public-fork-of-ja2-web.md) | implemented, published 2026-12-29 as [jmuheim/ja2-web](https://github.com/jmuheim/ja2-web) |
 | 2026-12-14 | [Test the current version thoroughly first](2026-12-14-test-current-version-first.md) | active for Wildfire; the public fork is published |
 | 2026-12-14 | [Remove the unused video `ja2-mov.mp4`](2026-12-14-remove-unused-video.md) | implemented |

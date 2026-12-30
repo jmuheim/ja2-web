@@ -59,6 +59,7 @@
   var dev = false;
   try { dev = localStorage.getItem('ja2_dev') === '1'; } catch(e){}
   if (!dev) return;
+  window.__ja2GuideLive = true;
   var js = null, json = null, busy = false;
   function get(f){
     return fetch(f + '?live', { cache:'no-store' }).then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });

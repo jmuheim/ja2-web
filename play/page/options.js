@@ -89,6 +89,12 @@ var scaleSetting = (function(){
     b.hidden = !fullScreen.offered();
     b.classList.toggle('on', fullScreen.on());
   }
+  // The releases; marked while one waits that the player did not want yet.
+  function renderNew(){
+    var b = box.querySelector('[data-act="new"]'), waiting = whatsNew.waiting();
+    b.textContent = waiting ? 'Update' : 'What\u2019s new';
+    b.classList.toggle('on', waiting);
+  }
   // What a choice means, for a while after it: the box is over the game's options, so it stays small otherwise.
   function say(text){
     note.textContent = text; note.hidden = false;
@@ -119,11 +125,11 @@ var scaleSetting = (function(){
     row.className = 'row';
     note = document.createElement('div');
     note.className = 'note'; note.hidden = true;
-    var line = document.createElement('div');          // the scale, which game data (ownZip), the log (logView) mid-game
+    var line = document.createElement('div');          // the scale, which game data (ownZip), the releases (whatsNew), the log (logView) mid-game
     line.className = 'line';
     line.appendChild(row);
     line.insertAdjacentHTML('beforeend', '<span class="sep"></span><button type="button" data-act="full" hidden>Full screen</button><button type="button" data-act="data">Game data</button>' +
-      '<button type="button" data-act="log">Log</button>');
+      '<button type="button" data-act="new"></button><button type="button" data-act="log">Log</button>');
     box.appendChild(line);
     // Which touch controls (controls.js): the gestures, or Stracciatella's own with its menu. At once.
     touchRow = document.createElement('div');
@@ -138,6 +144,7 @@ var scaleSetting = (function(){
       b.blur();                                        // Space/Enter belong to the game, not this button
       if (b.dataset.act === 'log') logView.open();
       else if (b.dataset.act === 'data') ownZip.dialog();
+      else if (b.dataset.act === 'new') whatsNew.dialog();
       else if (b.dataset.act === 'full'){
         fullScreen.set(!fullScreen.on());
         renderFull();
@@ -152,7 +159,7 @@ var scaleSetting = (function(){
       if (!box) build();
       var show = !!window.__ja2Booted && window.__ja2Screen === OPTIONS;
       if (show && box.hidden){ render(); renderTouch(); note.hidden = true; }
-      if (show) renderFull();
+      if (show){ renderFull(); renderNew(); }
       box.hidden = !show;
     }
   };

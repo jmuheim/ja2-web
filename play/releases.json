@@ -1,0 +1,40 @@
+[
+  {
+    "version": 4,
+    "date": "2026-12-30",
+    "new": [
+      "The game says what is new and asks before it updates. You can say no and keep the version you have.",
+      "What's new on the options screen lists all versions."
+    ],
+    "fixed": []
+  },
+  {
+    "version": 3,
+    "date": "2026-12-30",
+    "new": [],
+    "fixed": [
+      "The Full screen switch on the options screen shows on the iPad too."
+    ]
+  },
+  {
+    "version": 2,
+    "date": "2026-12-29",
+    "new": [
+      "Full screen on the options screen hides the iPad's bar with the clock.",
+      "Importing a savegame asks before it replaces one you have."
+    ],
+    "fixed": [
+      "Drawing a selection frame and running with a double tap work on the iPad again.",
+      "The logo at the start is no longer larger than the screen.",
+      "After importing the first savegame, the game needs no restart to load it."
+    ]
+  },
+  {
+    "version": 1,
+    "date": "2026-12-29",
+    "new": [
+      "The first public version: touch controls, a walkthrough built in, and your own game from a ZIP, also offline."
+    ],
+    "fixed": []
+  }
+]

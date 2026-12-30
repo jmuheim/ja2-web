@@ -1,6 +1,6 @@
 # The page's files start as one set of one version
 
-- **Status:** implemented, tested in desktop and headless Chrome, iPad and iPhone test pending
+- **Status:** implemented, tested in desktop and headless Chrome, iPad and iPhone test pending. Since 2026-12-30 a new release waits for the player's yes, and `guide.json` is in the set: [what's new](2026-12-30-whats-new-and-ask-before-an-update.md)
 - **Date:** 2026-12-29
 
 ## Context
@@ -29,7 +29,7 @@ Files are compared by equal `Last-Modified` and `Content-Length`. `If-Modified-S
 
 ## Not covered
 
-- `guide.json` and `settings.html` stay network first, each on its own: the guide reads its data only when it opens.
+- `settings.html` stays network first, on its own (`guide.json` too, until 2026-12-30).
 - A server whose files change during the few milliseconds of a check can still hand out a mix. The next start corrects it.
 
 ## Checks (2026-12-29)

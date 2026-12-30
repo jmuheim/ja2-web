@@ -9,12 +9,13 @@
 //                          ever held here (WebKit buffers a whole body on cache.put), and an
 //                          interrupted download resumes at the first missing part. ?from=N starts
 //                          the stream at byte N, for a page whose download broke.
-//  • the page's files      index.html, the page/ files and guide.js it loads, controls.js and
-//                          the two workers: one set, always of one version. Opening index.html asks
-//                          the server for all of them; a set replaces the last one only when every
-//                          file is there, otherwise the last complete one starts. See "The page's
-//                          files" below. ?live on a file asks the server directly (?dev, tests).
-//  • everything else       network-first with a short timeout, cache as fallback (settings, guide.json,
+//  • the page's files      index.html, the page/ files and guide.js it loads, controls.js, the two
+//                          workers, guide.json and releases.json: one set, always of one version.
+//                          Opening index.html asks the server for all of them; a set replaces the last
+//                          one only when every file is there, otherwise the last complete one starts.
+//                          A set with a new release waits until the player has said yes to it. See "The
+//                          page's files" below. ?live on a file asks the server directly (?dev, tests).
+//  • everything else       network-first with a short timeout, cache as fallback (settings,
 //                          data-manifests.json).
 //
 // Responses are re-wrapped without Content-Encoding/-Length (server.py serves .gz siblings), and
@@ -27,8 +28,9 @@ const ROOT = self.registration.scope;
 const INDEX = new URL('index.html', ROOT).href;
 const LAUNCHER = new URL('launcher.html', ROOT).href;
 const SETS = new URL('page-sets', ROOT).href;           // the one cache entry with the sets
-const SET_EXTRA = ['controls.js', 'data-worker.js', 'import-worker.js'];    // in the set, but not in a tag of index.html
-const OTHER_FILES = ['settings.html', 'manifest.webmanifest', 'guide.json', 'data-manifests.json'];
+const RELEASES = 'releases.json';
+const SET_EXTRA = ['controls.js', 'data-worker.js', 'import-worker.js', 'guide.json', RELEASES];    // in the set, but not in a tag of index.html
+const OTHER_FILES = ['settings.html', 'manifest.webmanifest', 'data-manifests.json'];
 const ENGINE_FILES = ['ja2.js', 'ja2.wasm', 'ja2.data'];
 const DATA_JS = new URL('ja2-gamedata.js', self.registration.scope).href;
 const DATA_BIN = new URL('ja2-gamedata.data', self.registration.scope).href;
@@ -152,6 +154,12 @@ async function networkFirst(req, key, info) {
 // not at all, but has no way to replace several entries together. `current` is the set of the page that
 // started last; its later requests (controls.js, data-worker.js) come from the same set, also when a
 // newer one has arrived since. decisions/2026-12-29-page-files-as-one-set.md.
+//
+// An update with a new release (releases.json) is the player's choice: the set of before starts, and its
+// page gets the news in __ja2Update and asks (page/whats-new.js). On a yes it sends 'ja2-update', which notes
+// the release as `wanted` in the entry, and the next start takes it. This worker is always the server's, also
+// under a page that is several releases old: what the two say to each other has to stay as it is.
+// decisions/2026-12-30-whats-new-and-ask-before-an-update.md.
 
 const pages = new Map();        // client id → its set, for two tabs that started with different ones
 let live = null;                // the current set
@@ -259,12 +267,19 @@ async function startPage(event, offline) {
   }
   const s = await readSets();
   if (!s) return fetch(event.request);               // the cache was emptied
-  let set = s.sets[0], older = false;
-  if (!online) {
+  const before = s.sets.find((x) => x.id === s.current);
+  let set = s.sets[0], older = false, news = [];
+  // ?autoplay (tests) and ?dev start the newest without a question.
+  if (before && before !== set && !/[?&](autoplay|dev)\b/.test(new URL(event.request.url).search) && await engineCached(before)) news = newReleases(before, set);
+  if (news.length && news[0].version !== s.wanted) {
+    if (!online && !await engineCached(set)) news = [];   // could not start now: no question
+    set = before;
+  } else if (!online) {
     for (const x of s.sets) if (await engineCached(x)) { set = x; break; }
     older = set !== s.sets[0];
     if (older) problem = 'this is the cached version';
   }
+  if (set !== before) news = [];
   live = set;
   if (event.resultingClientId) {
     pages.set(event.resultingClientId, set);
@@ -273,8 +288,19 @@ async function startPage(event, offline) {
   if (s.current !== set.id) await changeSets((now) => { now.current = set.id; }).catch(() => {});
   answered = true;
   const index = set.files['index.html'];
-  // The page then asks the player: try again, or start this cached version (askOlder, page/data-package.js).
-  return fileResponse(older ? { headers: index.headers, body: index.body.replace('<head>', '<head><script>var __ja2NewerIncomplete = true;</script>') } : index);
+  // The page then asks the player: try again, or start this cached version (askOlder, page/data-package.js);
+  // or: update, or not (page/whats-new.js).
+  const tell = older ? '__ja2NewerIncomplete = true' : news.length ? '__ja2Update = ' + JSON.stringify(news).replace(/</g, '\\u003c') : '';
+  return fileResponse(tell ? { headers: index.headers, body: index.body.replace('<head>', () => '<head><script>var ' + tell + ';</script>') } : index);
+}
+
+// The releases in set `to` that set `from` does not know, the newest first. None when one of them has no
+// list of releases, or a damaged one: then the update starts by itself.
+function newReleases(from, to) {
+  try {
+    const [had, has] = [from, to].map((set) => JSON.parse(set.files[RELEASES].body));
+    return has.filter((r) => !had.some((h) => h.version === r.version));
+  } catch (e) { return []; }
 }
 
 // The bare root is the launcher, which can't do anything offline: start the game. Only there:
@@ -307,6 +333,11 @@ function fileResponse(file) {
 
 self.addEventListener('message', (event) => {
   if (event.data === 'ja2-problem?' && problem && event.source) event.source.postMessage({ ja2sw: problem });
+  // The player wants the newest release. The answer goes to the port the page sent along.
+  if (event.data === 'ja2-update') {
+    event.waitUntil(changeSets((now) => { now.wanted = JSON.parse(now.sets[0].files[RELEASES].body)[0].version; })
+      .then(() => event.ports[0].postMessage(true), () => event.ports[0].postMessage(false)));
+  }
 });
 
 function versionOf(res) {

@@ -13,8 +13,9 @@ const SPEED = 100;                       // the worker's clock runs this much fa
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const E1 = 'aaaaaaaaaaaa', E2 = 'bbbbbbbbbbbb';
 
-// Version v of the site: every file says which version it is from.
-function site(v, engine, extra) {
+// Version v of the site: every file says which version it is from. extra: more files of the page. releases: the
+// numbers in releases.json, the newest first.
+function site(v, engine, extra, releases) {
   const files = ['guide.js', 'page/style.css', 'page/boot.js', 'page/engine.js', ...(extra || [])];
   const out = {};
   const put = (f, body) => { out[f] = { body, modified: new Date(Date.UTC(2026, 0, v)).toUTCString() }; };
@@ -22,6 +23,7 @@ function site(v, engine, extra) {
     files.filter((f) => f.endsWith('.js')).map((f) => '<script src="' + f + '"></script>').join('') +
     '<script>var __ENGINE_VER = x || "' + (engine || E1) + '";</script>');
   for (const f of [...files, 'controls.js', 'data-worker.js', 'import-worker.js', 'settings.html', 'manifest.webmanifest', 'guide.json']) put(f, f + ' v' + v);
+  put('releases.json', JSON.stringify((releases || [1]).map((n) => ({ version: n, date: '2026-01-01', new: ['<b>' + n + ' $&'], fixed: [] }))));
   out['launcher.html'] = out[''] = { body: 'launcher', modified: out['index.html'].modified };
   return out;
 }
@@ -95,10 +97,17 @@ class Worker {
   async start(client, path = 'index.html') {
     const html = await this.get(path, { navigate: true, client });
     const versions = new Set([/<!-- v(\d+)/.exec(html)[1]]);
-    for (const m of [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((x) => x[1]).concat('controls.js', 'data-worker.js', 'import-worker.js'))
+    for (const m of [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((x) => x[1]).concat('controls.js', 'data-worker.js', 'import-worker.js', 'guide.json'))
       versions.add((await this.get(m, { client })).split(' v')[1]);
     return [...versions].join();
   }
+  // The releases the page would ask about (__ja2Update), or null.
+  async news(client = 'x', path = 'index.html') {
+    const m = /<head><script>var __ja2Update = (.*?);<\/script>/.exec(await this.get(path, { navigate: true, client }));
+    return m && JSON.parse(m[1]).map((r) => r.version).join();
+  }
+  // The player's yes: whether the worker has noted it.
+  async update() { let said = null; await this.event('message', { data: 'ja2-update', ports: [{ postMessage: (m) => { said = m; } }] }); return said; }
   // What the worker still does after its answers.
   get background() { return Promise.all(this.waits); }
   async problem() { let got = null; await this.event('message', { data: 'ja2-problem?', source: { postMessage: (m) => { got = m.ja2sw; } } }); return got; }
@@ -112,6 +121,7 @@ async function loadingScreen(sw) {
   const page = { __ja2Missing: [], __ENGINE_VER: E1, isSecureContext: true, navigator: {}, location, AbortController, console,
     document: { lastModified: new Date().toString(), getElementById: el, querySelectorAll: () => [] },
     localStorage: { getItem: () => null, removeItem() {} }, statusEl: el('status'), ldStatusEl: el('ld-status'), subEl: el('substatus'),
+    whatsNew: { ask: (go) => go(), version: Promise.resolve(null) },
     ownZip: { found: Promise.resolve(null), asked: () => false, wanted: () => false, choose: (o) => asked.push(Object.keys(o).join()) },
     showPlayButton: (label) => { el('ld-play').textContent = label; },
     setTimeout: (fn, ms) => setTimeout(fn, ms / SPEED), fetch: (url, init) => init && init.method === 'HEAD' ? sw.net.fetch(url, init) : sw.answer(url) };
@@ -135,7 +145,7 @@ test('the set is every file index.html loads', async () => {
   const net = new Net({}), caches = new Caches();
   const add = (f) => { net.files[f] = { body: read(f), modified: 'x' }; };
   const page = fs.readdirSync(new URL('page/', dir)).filter((f) => /\.(js|css)$/.test(f)).map((f) => 'page/' + f);
-  ['index.html', 'guide.js', 'controls.js', 'data-worker.js', 'import-worker.js', ...page].forEach(add);
+  ['index.html', 'guide.js', 'controls.js', 'data-worker.js', 'import-worker.js', 'guide.json', 'releases.json', ...page].forEach(add);
   await new Worker(net, caches).install();
   const { sets } = await (await (await caches.open('ja2-shell-v2')).match('page-sets')).json();
   assert.deepEqual(Object.keys(sets[0].files).sort(), Object.keys(net.files).sort());
@@ -284,11 +294,105 @@ test('no game data: only the answer that the Mac has none makes the page ask for
   }
 });
 
-test('settings.html and guide.json: network first, the cached copy without network', async () => {
+test('settings.html: network first, the cached copy without network', async () => {
   const { net, sw } = await installed();
   net.files = site(2);
-  assert.equal(await sw.get('guide.json'), 'guide.json v2');
+  assert.equal(await sw.get('settings.html', { navigate: true }), 'settings.html v2');
   net.mode = 'off';
-  assert.equal(await sw.get('guide.json'), 'guide.json v2');
-  assert.equal(await sw.get('settings.html', { navigate: true }), 'settings.html v1');
+  assert.equal(await sw.get('settings.html', { navigate: true }), 'settings.html v2');
+});
+
+// ---- A new release waits for the player's yes. decisions/2026-12-30-whats-new-and-ask-before-an-update.md ----
+
+test('a new release: the version of before starts and asks, until the player says yes', async () => {
+  const { net, sw } = await installed();
+  net.files = site(2, E2, [], [3, 2, 1]);
+  assert.equal(await sw.start('a'), '1');
+  assert.equal(await sw.news(), '3,2', 'every release since, the newest first');
+  net.mode = 'off';
+  assert.equal(await sw.start('b'), '1', 'also without network');
+  assert.equal(await sw.news(), null, 'which asks nothing: the new engine is not here');
+  assert.equal(await sw.problem(), null);
+  net.mode = 'on';
+  assert.equal(await sw.news('a'), '3,2');
+  assert.equal(await sw.update(), true);
+  assert.equal(await sw.get('controls.js', { client: 'a' }), 'controls.js v1', 'the running page keeps its version');
+  assert.equal(await sw.start('c'), '2');
+  assert.equal(await sw.news(), null, 'and that is that');
+});
+
+test('the text of a release cannot break the page', async () => {
+  const { net, sw } = await installed();
+  net.files = site(2, E1, [], [2, 1]);
+  const html = await sw.get('index.html', { navigate: true, client: 'a' });
+  assert.ok(html.includes('"new":["\\u003cb>2 $&"]'), html.slice(0, 200));
+});
+
+test('changes without a new release start at once, also after a release the player did not want', async () => {
+  const { net, sw } = await installed();
+  net.files = site(2);
+  assert.equal(await sw.news(), null);
+  assert.equal(await sw.start('a'), '2');
+  net.files = site(3, E1, [], [2, 1]);
+  assert.equal(await sw.start('b'), '2');
+  net.files = site(4, E1, [], [2, 1]);     // the same release, corrected
+  assert.equal(await sw.start('c'), '2');
+  assert.equal(await sw.news(), '2');
+  assert.equal(await sw.update(), true);
+  assert.equal(await sw.start('d'), '4');
+});
+
+test('a yes holds when the new engine does not arrive', async () => {
+  const { net, caches, sw } = await installed();
+  net.files = site(2, E2, [], [2, 1]);
+  assert.equal(await sw.start('a'), '1');
+  await sw.update();
+  net.mode = 'off';
+  assert.equal(await sw.start('b'), '1');
+  assert.match(await sw.problem(), /cached version/, 'the page says that the new one is not complete');
+  net.mode = 'on';
+  assert.equal(await sw.start('c'), '2', 'without a second question');
+  await caches.addEngine(E2);
+  net.files = site(3, E2, [], [3, 2, 1]);
+  assert.equal(await sw.news(), '3', 'the next release asks again');
+});
+
+test('no question where the version of before could not start, nor for tests and ?dev', async () => {
+  const net = new Net(site(1)), caches = new Caches(), sw = new Worker(net, caches);
+  await sw.install();                      // looked at, never played: no engine here
+  net.files = site(2, E1, [], [2, 1]);
+  assert.equal(await sw.start('a'), '2');
+  await caches.addEngine(E1);
+  net.files = site(3, E1, [], [3, 2, 1]);
+  assert.equal(await sw.news('b', 'index.html?autoplay'), null);
+  assert.equal(await sw.get('controls.js', { client: 'b' }), 'controls.js v3');
+});
+
+test('a yes that cannot be stored is answered with no', async () => {
+  const { net, caches, sw } = await installed();
+  net.files = site(2, E1, [], [2, 1]);
+  await sw.start('a');
+  caches.full = true;
+  assert.equal(await sw.update(), false);
+});
+
+test('from a version without releases.json: no question', async () => {
+  const { net, caches, sw } = await installed();
+  const store = await caches.open('ja2-shell-v2'), s = await (await store.match('page-sets')).json();
+  delete s.sets[0].files['releases.json'];
+  await store.put('page-sets', new Response(JSON.stringify(s)));
+  net.files = site(2, E1, [], [2, 1]);
+  assert.equal(await sw.start('a'), '2');
+});
+
+test('releases.json is in order: numbers without gaps, dates, and something to say', () => {
+  const list = JSON.parse(fs.readFileSync(new URL('releases.json', dir), 'utf8'));
+  assert.deepEqual(list.map((r) => r.version), list.map((r, i) => list.length - i));
+  for (const [i, r] of list.entries()) {
+    assert.deepEqual(Object.keys(r), ['version', 'date', 'new', 'fixed']);
+    assert.match(r.date, /^20\d\d-\d\d-\d\d$/);
+    assert.ok(!i || r.date <= list[i - 1].date);
+    assert.ok(r.new.length + r.fixed.length, 'version ' + r.version + ' says what is new');
+    for (const t of [...r.new, ...r.fixed]) assert.match(t, /^[A-Z].*\.$/);
+  }
 });
