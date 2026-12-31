@@ -43,8 +43,7 @@ var Module = {
     FS.mount(IDBFS, {}, '/userdata');
     addRunDependency('idbfs-restore');
     boot.wait('saves', 'saved games', true);
-    FS.syncfs(true, function(err){
-      if (err) console.warn('IDBFS restore failed', err);
+    restoreSaves(function(){
       try { FS.mkdir('/userdata/.ja2'); } catch(e){}
       // The engine's per-session temp dir (TMPDIR below → /userdata/.ja2/ja2-stracciatella-XXXX) is
       // only removed on a clean Quit; closing the tab leaves it, and IDBFS then persists and restores
@@ -70,7 +69,7 @@ var Module = {
             cfg.game_dir = '/owndata';
             if (meta && meta.resversion) cfg.resversion = meta.resversion;
             // Wire saves <-> the engine so saved games persist. IDBFS is already loaded here (we're
-            // inside its syncfs(true) callback), so no reconcile race. Cloud mirrors to S3; local
+            // inside restoreSaves' callback), so no reconcile race. Cloud mirrors to S3; local
             // mirrors to the ja2-web-saves folder on disk (needs the read-write grant).
             if (srcCloud){ try { await setupCloudSaves(); } catch(e){ console.warn('[cloud-saves] setup skipped', e); } }
             else { try { await setupFolderSaves(window.__ja2Dir); } catch(e){ console.warn('[saves] setup skipped', e); } }
@@ -168,13 +167,54 @@ function rmTree(p){
 // IDBFS opens its database once and keeps the connection in IDBFS.dbs for good. iPadOS closes it
 // while the page is in the background (seen after other apps played a video), and every flush after
 // that failed. So a failed flush drops the connection and tries once more with a new one.
+// A flush makes the storage equal to the folder in memory: what is not here is deleted there. So none
+// before the game runs, which it only does once the storage has been read (restoreSaves), and none at all
+// when that failed. A second window that finds the game open already never runs, and leaves the savegames
+// of the first one alone. decisions/2026-12-31-no-flush-before-the-savegames-are-read.md.
+var savesUnread = null;                                 // why they could not be read, once the player plays without them
 function syncSaves(cb){
+  if (!window.__ja2Booted) return cb(null);
+  if (savesUnread) return cb(savesUnread);
   FS.syncfs(false, function(err){
     if (!err) return cb(null);
     console.warn('[saves] flush failed, reopening the database', err);
-    try { for (var k in IDBFS.dbs) try { IDBFS.dbs[k].close(); } catch(e){} IDBFS.dbs = {}; } catch(e){}
+    dropSavesDb();
     try { FS.syncfs(false, cb); } catch(e){ cb(e); }
   });
+}
+function dropSavesDb(){ try { for (var k in IDBFS.dbs) try { IDBFS.dbs[k].close(); } catch(e){} IDBFS.dbs = {}; } catch(e){} }
+function syncError(err){ return err && (err.message || err.name || (err.target && err.target.error && err.target.error.message)) || String(err); }
+// The storage's files into memory, at the start; go() when they are all there. A failed read is tried once
+// more with a new connection. If that fails too, the player decides: load the page again, or play without them.
+function restoreSaves(go){
+  FS.syncfs(true, function(err){
+    if (!err) return go();
+    console.warn('[saves] could not be read, once more with a new connection', err);
+    dropSavesDb();
+    setTimeout(function(){ FS.syncfs(true, function(err){ if (err) ask(err); else go(); }); }, 500);
+  });
+  function ask(err){
+    console.error('[saves] could not be read', err);
+    var without = document.getElementById('ld-older');
+    var alive = setInterval(boot.progress, 5000);       // not a start that hangs: the watch would load the page again
+    statusEl.classList.remove('hide', 'indet');
+    statusEl.classList.add('err');                      // keeps the text until the answer (boot.js)
+    ldStatusEl.textContent = 'Your savegames could not be read';
+    subEl.textContent = 'They are still there: try again. If you play without them, nothing new is kept in this browser. (' + syncError(err) + ')';
+    showPlayButton('Try again', function(){ location.reload(); });
+    without.textContent = 'Play without them';
+    without.hidden = false;
+    without.onclick = function(){
+      clearInterval(alive);
+      savesUnread = err;
+      document.getElementById('ld-play').hidden = without.hidden = true;
+      statusEl.classList.remove('err');
+      statusEl.classList.add('indet');
+      ldStatusEl.textContent = 'Starting the game…';
+      subEl.textContent = '';
+      go();
+    };
+  }
 }
 var _syncWarned = false;
 function onSyncDone(err){
@@ -182,10 +222,10 @@ function onSyncDone(err){
   _syncWarned = true;
   console.error('[saves] could not write to browser storage', err);
   var d = document.createElement('div');
-  var why = err && (err.message || err.name || (err.target && err.target.error && err.target.error.message)) || String(err);
-  d.textContent = 'Saving to browser storage failed (' + why + ') - saves made now may be lost on reload. Tap to hide; the next save tries again.';
+  d.textContent = savesUnread ? 'Your savegames could not be read at the start, so nothing is kept in this browser until you load the page again. Keep new savegames with Export on the main menu. Tap to hide.'
+    : 'Saving to browser storage failed (' + syncError(err) + ') - saves made now may be lost on reload. Tap to hide; the next save tries again.';
   d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99;padding:8px 12px;background:#7a1c12;color:#fff;font:14px sans-serif;text-align:center';
-  d.onclick = function(){ d.remove(); _syncWarned = false; };
+  d.onclick = function(){ d.remove(); _syncWarned = !!savesUnread; };   // that one is said once
   document.body.appendChild(d);
 }
 // Ask the browser not to evict IndexedDB (saves) under storage pressure. Chrome grants silently.

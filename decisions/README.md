@@ -62,6 +62,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-13 | [Back up savegames to the Mac](2026-12-13-savegame-backup-to-mac.md) | implemented |
 | 2026-12-13 | [Savegame export and import on the main menu](2026-12-13-savegame-export-import.md) | implemented; asks before it replaces a savegame since 2026-12-29 |
 | 2026-12-20 | [Reopen the savegame database when a flush fails](2026-12-20-reopen-savegame-database.md) | implemented, iPad test pending |
+| 2026-12-31 | [Nothing is written to the savegame database before it has been read](2026-12-31-no-flush-before-the-savegames-are-read.md) | implemented, tests pass, iPad and iPhone test pending |
 | 2026-12-29 | [Savegames on several devices: quick saves per device, conflicts kept twice](2026-12-29-savegames-on-several-devices.md) | implemented (patch 0026), iPad and iPhone test pending |
 | 2026-12-29 | [Incomplete savegames are refused, and not stored in the backup](2026-12-29-incomplete-savegames.md) | implemented (patch 0032), tests pass |
 

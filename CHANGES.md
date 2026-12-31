@@ -34,6 +34,7 @@ Everything this fork changed and added since [ja2-web](https://github.com/Virtas
 - **Restart** beside "Load?": loads the app again and then the quick save, in seconds and without another tap. A bar offers the same when the game seems to be stuck ([decision](decisions/2026-12-29-clock-cursor-freeze.md)).
 - **Several devices**: each has its own quick save and autosaves on the Mac, and the others' quick saves are in the load screen, e.g. "QuickSave (iPad)". A save changed on two devices is kept twice ([decision](decisions/2026-12-29-savegames-on-several-devices.md)).
 - **The savegame database is reopened** when a write fails, which iOS causes after an app switch ([decision](decisions/2026-12-20-reopen-savegame-database.md)).
+- **Savegames stay in the browser when a start goes wrong**: nothing is written before the storage has been read. When it cannot be read, the loading screen asks: try again, or play without them. A second window with the game no longer writes over the savegames of the first ([decision](decisions/2026-12-31-no-flush-before-the-savegames-are-read.md)).
 - **Incomplete savegames** are refused with a message instead of stopping the game, and an upload that breaks off no longer replaces a good backup ([decision](decisions/2026-12-29-incomplete-savegames.md)).
 
 ## Display and sound

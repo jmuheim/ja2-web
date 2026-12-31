@@ -367,13 +367,27 @@ test('the next start needs no ZIP, also without network, and savegames load', { 
   await g.shot('own-zip-offline-c13');
 });
 
-test('a second window: the game is open already', { timeout: 60000 }, async () => {
-  const first = g.page;
-  g.page = await g.browser.newPage();
+test('a second window: the game is open already, and leaves the first one\'s savegames alone', { timeout: 60000 }, async () => {
+  const first = g.page, path = '/userdata/.ja2/SavedGames/two-windows.sav';
+  const save = (text) => g.eval((p, t) => { FS.writeFile(p, t); return new Promise((ok) => syncSaves(ok)); }, path, text);
+  const stored = () => g.eval((p) => new Promise((ok) => {
+    const r = indexedDB.open('/userdata');
+    r.onsuccess = () => { const q = r.result.transaction('FILE_DATA').objectStore('FILE_DATA').get(p); q.onsuccess = () => { r.result.close(); ok(q.result && new TextDecoder().decode(q.result.contents)); }; };
+  }), path);
+  await save('old');
+  const second = await g.browser.newPage();
   try {
+    g.page = second;
     await g.go();
     await g.says(/open in another window/, 30000);
-  } finally { await g.page.close(); g.page = first; }
+    await sleep(2000);                                             // it has read the storage by now
+    g.page = first;
+    await save('new');
+    g.page = second;
+    await g.eval(() => window.__ja2Sync());                        // what it does every 15 s, and when it is hidden
+    await sleep(1000);
+    assert.equal(await stored(), 'new');
+  } finally { await second.close(); g.page = first; }
 });
 
 test('a second import that fails keeps the first; one that works replaces it', { timeout: 120000 }, async () => {

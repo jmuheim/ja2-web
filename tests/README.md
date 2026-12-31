@@ -12,6 +12,7 @@ python3 -m unittest tests/test_server.py
 node --test tests/test_sw.mjs
 node --test tests/test_zip.mjs       # headless Chrome, half a minute
 node --test tests/test_update.mjs    # headless Chrome, a quarter of a minute
+node --test tests/test_saves.mjs     # headless Chrome, half a minute
 JA2_SITE=1 node --test tests/test_zip.mjs   # the same against the public site, behind the Apache of macOS
 ```
 
@@ -45,7 +46,8 @@ There a full run takes a few minutes, and the tab must stay visible: Chrome stop
 | `test_server.py` | a copy of `server.py` in a temporary folder | COOP/COEP/CORP and caching headers, Range requests, the savegame backup (newest wins, history), the test output |
 | `test_sw.mjs` | `sw.js` in Node with a simulated server, cache and clock | the page's files as one set: broken, slow and incomplete updates, starts without network, a new engine that is not cached yet, no game data on the device, two tabs, a restarted worker, `?live`, the site root; a new release that waits for the player's yes, and the form of `releases.json` |
 | `test_update.mjs` | the page in the headless Chrome with a `server.py` of its own on a free port, with the data package | a new release on the server: the question on the loading screen, "Not now", a late yes on the options screen, "Update", and no question after Restart |
-| `test_zip.mjs` | the page in the headless Chrome with a `server.py` of its own on a free port, with and without the data package | the player's own game from a ZIP: wrong and damaged ZIPs, too little storage, Cancel, an import that breaks off, the language, the start with every file as in the package, starts without network, a savegame, a second window, a second import, the change between ZIP and package. With `JA2_SITE=1` (`apache.mjs`): the public site as `deploy/uberspace/deploy.sh` builds it, its headers, and that it asks for no savegames |
+| `test_saves.mjs` | the page in the headless Chrome with a `server.py` of its own on a free port, with the data package and without the backup | the savegames in the browser's storage: the page left while they are being read, a storage that fails once or for good, the question then and both answers, the database made by `settings.html` |
+| `test_zip.mjs` | the page in the headless Chrome with a `server.py` of its own on a free port, with and without the data package | the player's own game from a ZIP: wrong and damaged ZIPs, too little storage, Cancel, an import that breaks off, the language, the start with every file as in the package, starts without network, a savegame, a second window that leaves the savegames alone, a second import, the change between ZIP and package. With `JA2_SITE=1` (`apache.mjs`): the public site as `deploy/uberspace/deploy.sh` builds it, its headers, and that it asks for no savegames |
 
 ## Reference frames
 

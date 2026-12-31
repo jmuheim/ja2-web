@@ -7,15 +7,16 @@ var ldFillEl = document.getElementById('ld-fill');
 // Drive the overlay's bar as a real percentage. Anything that knows how many bytes it has moved
 // should call this instead of only writing a line of text - the bar otherwise keeps sweeping its
 // indeterminate animation and the player cannot tell 5% from 95%.
+// A message or a question (class err) stays: the data may still be loading behind it.
 function setProgress(done, total, label, detail){
-  if (!(total > 0)) return;
+  if (!(total > 0) || statusEl.classList.contains('err')) return;
   statusEl.classList.remove('indet');
   if (ldFillEl) ldFillEl.style.width = Math.max(2, Math.min(100, (done / total) * 100)) + '%';
   if (label && ldStatusEl) ldStatusEl.textContent = label;
   if (detail && subEl) subEl.textContent = detail;
 }
 function setLoading(t){
-  if (!t) return;
+  if (!t || statusEl.classList.contains('err')) return;
   var m = t.match(/\((\d+)\/(\d+)\)/);
   if (m && +m[2] > 0){
     statusEl.classList.remove('indet');

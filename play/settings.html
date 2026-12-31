@@ -146,7 +146,8 @@ function withStore(mode, fn) {
     var req = indexedDB.open(DB, 21); // emscripten IDBFS uses version 21
     req.onupgradeneeded = function(e){
       var db = e.target.result;
-      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+      // With the index: IDBFS cannot read the database without it, and only looks when it makes one itself.
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE).createIndex('timestamp', 'timestamp', { unique: false });
     };
     req.onsuccess = function(){
       var db = req.result;
