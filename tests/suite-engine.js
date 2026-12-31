@@ -1645,6 +1645,43 @@ session('tablet 1180x706, touch, doors, vehicle, right click', { w: 1180, h: 706
     t.eq(state(g).uiMode, UI.MOVE, 'the Esc button closes it');
   }, { timeout: 60000 });
 
+  // Map_Screen_Interface_Map_Inventory.cc: slots of 72×32 from (274, 37), nine in a column; the details come up at the
+  // left, over the list of the mercs. The engine reports neither, so their pictures tell. The first five slots hold
+  // two magazines, two T-shirts and a stone.
+  test('the sector inventory on the map: a finger resting on an item shows its details', async (t) => {
+    const g = t.game, LONG = 1100;                         // TOUCH_REPEAT_TIMEOUT (Input.cc) is 750 ms
+    const slot = (i) => g.std(274 + 72 * Math.floor(i / 9) + 33, 37 + 32 * (i % 9) + 14);
+    const left = [...g.std(8, 130), 240, 220], right = [...g.std(346, 37), 280, 290];   // right: slots that are empty
+    const same = (a, b, rect) => frameDiff(a, b, rect).ratio < 0.02;
+    await g.press('m', 'KeyM', 77);
+    await g.waitScreen(SCREEN.MAP, 20000);
+    await sleep(600);
+    const map = await g.frame();
+    await g.press('i', 'KeyI', 73);
+    await sleep(300);
+    await press(g, ...g.std(270 + 21 * 13 + 10, 10 + 18 * 3 + 9), 80, 700);
+    const list = await g.frame();
+    t.ok(!same(map, list, right), 'the sector inventory is open');
+    await press(g, ...slot(0), LONG, 500);
+    const first = await g.frame();
+    t.ok(!same(list, first, left), 'the details of the first item');
+    t.ok(same(list, first, right), 'and the sector inventory stays open');
+    await press(g, ...slot(2), LONG, 500);
+    const other = await g.frame();
+    t.ok(!same(first, other, left) && !same(list, other, left), 'another item: its own details');
+    await press(g, ...g.std(130, 200), 80, 500);
+    t.ok(same(list, await g.frame(), left), 'a tap on the details closes them');
+    await press(g, ...slot(0), LONG, 500);
+    await press(g, ...slot(40), LONG, 700);
+    const closed = await g.frame();
+    t.ok(same(map, closed, left) && !same(list, closed, right), 'a finger resting on an empty slot closes both, as before');
+    await press(g, ...g.std(270 + 21 * 13 + 10, 10 + 18 * 3 + 9), 80, 700);
+    await rightTap(g, ...slot(0));
+    t.ok(!same(list, await g.frame(), right), 'a right click on an item still closes the sector inventory');
+    await g.press('i', 'KeyI', 73);
+    await toTactical(g);
+  }, { timeout: 60000 });
+
   // Options_Screen.cc: the sliders at x 56, 107, 158 and y 126 to 384 of the 640×480 screen. The one touched
   // last jumped to the next finger that came down, wherever that was (Slider.cc).
   test('volume sliders: each follows its own finger and stays where it was let go', async (t) => {

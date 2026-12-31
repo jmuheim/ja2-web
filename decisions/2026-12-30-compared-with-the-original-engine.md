@@ -44,6 +44,8 @@ These also reach a mouse or Stracciatella's controls, but did not show in the co
 - Messages, the load screen and incomplete savegames (0030, 0026, 0032).
 - The page, not the engine: the mouse wheel and the trackpad scroll the map, and the map no longer scrolls on when the pointer leaves the window.
 
+Since then: a finger resting on an item of the sector inventory shows its details instead of closing the view (0047, [decision](2026-12-31-details-in-the-sector-inventory.md)). A mouse sees no difference.
+
 ## Alternatives
 
 - **Switch the differences off with "Original":** more special cases in the engine, each one to be tested twice, and exactly the interplay the user fears. The player would get the bugs back.

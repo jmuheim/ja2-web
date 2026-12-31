@@ -1,5 +1,13 @@
 [
   {
+    "version": 10,
+    "date": "2026-12-31",
+    "new": [],
+    "fixed": [
+      "On the map, rest a finger on an item in a sector's inventory to see its details. The inventory no longer closes."
+    ]
+  },
+  {
     "version": 9,
     "date": "2026-12-31",
     "new": [

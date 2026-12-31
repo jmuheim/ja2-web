@@ -66,6 +66,7 @@ All in [controls.js](play/controls.js), on top of Stracciatella's touch mode, th
 | Long press (0.2 s) | on the selected merc: the movement menu, or he bandages himself when he bleeds and holds a first aid kit; on another merc of ours: bandage him with a first aid kit in hand, else his assignment menu; with a tool in hand on a spot that fits it: use it at once (wire cutters on a fence, tool kit or gas can on a vehicle; not weapons); on a door, container, switch or items: use the hand, so it opens and closes doors; on a vehicle: all selected mercs get in ([decision](decisions/2026-12-20-long-press-on-the-battlefield.md)) |
 | Drag | draws the selection rubber band, from where the finger landed, without a flash of the move cursor before it ([decision](decisions/2026-12-13-drag-draws-rubber-band.md)) |
 | Two fingers drag | scrolls the map |
+| Long press on an item of the sector inventory (strategic map) | its details, as in a merc's inventory; before, it closed the view ([decision](decisions/2026-12-31-details-in-the-sector-inventory.md)) |
 | Two-finger tap | the next tap is a right click, held as long as the finger rests; then taps are left clicks again ([decision](decisions/2026-12-29-right-click-and-original-controls.md)) |
 
 - **When the game stutters**, taps, long presses, right clicks and rubber bands still do what was meant ([decision](decisions/2026-12-29-touches-wait-for-engine-frames.md)).
@@ -139,6 +140,7 @@ The first commits after v1.0.4, one for each, in this order (`git log --reverse 
 | 0044 | An enemy on the other level is a target too: from a roof to the ground and up, with the mouse as well; a throw goes to the ground or the roof seen at the pointer; a call for the page's option that turns this off ([decision](decisions/2026-12-30-shoot-at-the-other-level.md)) |
 | 0045 | The ways out of a sector and the vehicles in the game state, and a call that goes there, leaves, gets in or out, or opens the map to drive off; fixes: on the first underground level a map edge can be left without the whole squad beside it, and whoever is selected stays selected when others leave by the map ([decision](decisions/2026-12-30-exit-icons.md)) |
 | 0046 | Fix: a click right after a load no longer counts as the second half of a double click, which lost a right click and made the merc run after a left one ([decision](decisions/2026-12-30-shoot-at-the-other-level.md)) |
+| 0047 | A finger resting on an item of the sector inventory shows its details, as a copy to look at, instead of closing the view ([decision](decisions/2026-12-31-details-in-the-sector-inventory.md)) |
 
 ## Debugging and tests
 
