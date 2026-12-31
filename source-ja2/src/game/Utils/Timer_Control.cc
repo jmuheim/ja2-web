@@ -4,6 +4,7 @@
 #include "GameInstance.h"
 #include "GamePolicy.h"
 
+#include <algorithm>
 #include <array>
 #include <utility>
 
@@ -65,8 +66,14 @@ void UpdateJA2Clock()
 	if (gfPauseClock) return;
 
 	auto const now{ ReferenceClock::now() };
-	guiBaseJA2Clock += static_cast<UINT32>(
-			std::chrono::duration_cast<milliseconds>(now - gLastUpdate).count());
+	auto elapsed{ std::chrono::duration_cast<milliseconds>(now - gLastUpdate) };
+#ifdef __EMSCRIPTEN__
+	// The page runs no frames while its guide is open, and the browser none while the page is hidden. For the
+	// game that time has not passed. Otherwise the next frame makes up for all of it: the automatic battle is
+	// fought to its end, and what somebody says is gone. (The world's own clock has such a limit already.)
+	elapsed = std::min<milliseconds>(elapsed, 250ms);
+#endif
+	guiBaseJA2Clock += static_cast<UINT32>(elapsed.count());
 	gLastUpdate = now;
 }
 
