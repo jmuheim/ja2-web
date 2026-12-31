@@ -206,15 +206,24 @@ async function engineCached(set) {
 // with If-Modified-Since: a restored older file has an older date.
 async function loadFile(f, old, signal) {
   const url = new URL(f, ROOT).href;
-  if (old && old.modified && old.size) {
+  if (old && old.modified) {
     const head = await fetchRetryFast(url, 0, { method: 'HEAD', signal });
-    if (head.ok && head.headers.get('last-modified') === old.modified && head.headers.get('content-length') === old.size) return old;
+    if (head.ok && sameFile(old, markOf(plainHeaders(head)))) return old;
   }
   const res = await fetchRetryFast(url, 0, { signal });
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const headers = plainHeaders(res);
-  return { modified: headers.get('last-modified'), size: headers.get('content-length'),
-           headers: [...headers].filter(([k]) => k !== 'content-length'), body: await res.text() };
+  return { ...markOf(headers), headers: [...headers].filter(([k]) => k !== 'content-length'), body: await res.text() };
+}
+
+// What tells one version of a file from another. server.py says its size; a server that packs the files on the
+// way (the public site) does not, but sends an ETag, which Apache makes of size and date. What only one of the
+// two has is not compared, so that the date alone has to do where there is neither.
+function markOf(headers) {
+  return { modified: headers.get('last-modified'), size: headers.get('content-length'), tag: headers.get('etag') };
+}
+function sameFile(a, b) {
+  return a.modified === b.modified && ['size', 'tag'].every((k) => !a[k] || !b[k] || a[k] === b[k]);
 }
 
 // What index.html loads, read from its tags: a new file in page/ needs no entry here.

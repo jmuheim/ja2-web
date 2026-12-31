@@ -25,7 +25,9 @@ All sets are in one cache entry (`page-sets` in `ja2-shell-v2`), as JSON with th
 
 The list of files is read from the tags of `index.html`, so a new file in `page/` needs no entry in `sw.js`, and an older worker handles a newer page.
 
-Files are compared by equal `Last-Modified` and `Content-Length`. `If-Modified-Since` would miss a file replaced by an older copy.
+Files are compared by equal `Last-Modified` and, where the server sends them, `Content-Length` and `ETag`. `If-Modified-Since` would miss a file replaced by an older copy.
+
+Until 2026-12-31 a file without a stored length counted as changed. The public site packs its files and says no length, so every start there loaded all 26 files again, about 220 KB. Its ETag, which Apache makes of size and date, now does what the length does with `server.py`. `deploy.sh` copies with the files' own dates (`cp -p`), so that a release loads only what changed; only `index.html` gets a new date each time, because another engine changes neither its size nor its date. Checked in `tests/test_sw.mjs`, and in `tests/test_zip.mjs` with the built site behind Apache.
 
 ## Not covered
 

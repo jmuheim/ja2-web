@@ -344,8 +344,11 @@ test('the next start needs no ZIP, also without network, and savegames load', { 
   const start = await g.startPage();
   assert.equal(start.play, 'Play');
   assert.match(start.how, /your own game, which is on this device/);
+  // Nothing has changed on the server, so sw.js keeps its set of the page's files. It would have a new id.
+  const sets = () => g.eval(async () => (await (await caches.match('page-sets')).json()).sets.map((s) => s.id)), had = await sets();
   await g.go();
   await g.menu();
+  assert.deepEqual(await sets(), had, 'the page\'s files were not loaded again');
   assert.ok((await g.mounted()).own);
   if (SITE) await g.eval((b64) => {                                // no server.py that brings the first savegame
     FS.writeFile('/userdata/.ja2/SavedGames/first.sav', Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));

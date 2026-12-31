@@ -46,8 +46,11 @@ class Net {
     else if (typeof bad === 'number') return new Response('', { status: bad });
     const file = this.files[f];
     if (!file) return new Response('', { status: 404 });
+    // server.py says how long a file is. The public site packs it and does not; its ETag is made of size and date.
+    const size = this.packed ? { 'Content-Encoding': 'gzip', ...(this.packed === 'etag' ? { ETag: 'W/"' + file.body.length.toString(16) + '-' + Date.parse(file.modified).toString(16) + '"' } : {}) }
+      : { 'Content-Length': String(file.body.length) };
     return new Response(method === 'HEAD' ? null : file.body, { status: 200, headers: {
-      'Last-Modified': file.modified, 'Content-Length': String(file.body.length), 'Content-Type': 'text/plain', 'Cross-Origin-Embedder-Policy': 'require-corp' } });
+      'Last-Modified': file.modified, ...size, 'Content-Type': 'text/plain', 'Cross-Origin-Embedder-Policy': 'require-corp' } });
   }
 }
 
@@ -131,8 +134,9 @@ async function loadingScreen(sw) {
   return { says: el('ld-status').textContent, button: el('ld-play').textContent, asks: asked.join(' '), at: location.href };
 }
 
-async function installed(v = 1, engine = E1) {
+async function installed(v = 1, engine = E1, packed = false) {
   const net = new Net(site(v, engine)), caches = new Caches(), sw = new Worker(net, caches);
+  net.packed = packed;
   await sw.install();
   await caches.addEngine(engine);
   net.log.length = 0;
@@ -160,6 +164,34 @@ test('the set is every file index.html loads', async () => {
 
 test('an unchanged version costs only HEAD requests', async () => {
   const { net, sw } = await installed();
+  assert.equal(await sw.start('a'), '1');
+  assert.deepEqual(net.log.filter((l) => !l.startsWith('HEAD ')), []);
+});
+
+for (const packed of ['etag', 'date only'])
+  test('a server that packs the files and does not say how long they are (' + packed + '): only what changed is loaded', async () => {
+    const { net, sw } = await installed(5, E1, packed);
+    const loaded = () => net.log.splice(0).filter((l) => !l.startsWith('HEAD ')).sort();
+    assert.equal(await sw.start('a'), '5');
+    assert.deepEqual(loaded(), []);
+    net.files['page/boot.js'] = site(6)['page/boot.js'];
+    await sw.start('b');
+    assert.deepEqual(loaded(), ['GET page/boot.js']);
+    assert.equal(await sw.get('page/boot.js', { client: 'b' }), 'page/boot.js v6');
+    net.files['page/boot.js'] = site(2)['page/boot.js'];       // a restored older file
+    await sw.start('c');
+    assert.deepEqual(loaded(), ['GET page/boot.js']);
+    if (packed !== 'etag') return;
+    net.files['guide.js'] = { ...net.files['guide.js'], body: 'longer, with the same date v5' };
+    await sw.start('d');
+    assert.deepEqual(loaded(), ['GET guide.js']);
+  });
+
+test('a set stored by the worker before this one is not loaded again', async () => {
+  const { net, caches, sw } = await installed(1, E1, 'etag');
+  const store = await caches.open('ja2-shell-v2'), s = await (await store.match('page-sets')).json();
+  for (const f of Object.values(s.sets[0].files)) { delete f.tag; f.size = null; }      // what it noted of a packed file
+  await store.put('page-sets', new Response(JSON.stringify(s)));
   assert.equal(await sw.start('a'), '1');
   assert.deepEqual(net.log.filter((l) => !l.startsWith('HEAD ')), []);
 });

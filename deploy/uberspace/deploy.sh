@@ -28,17 +28,20 @@ build() {
   [[ $ver =~ ^[0-9a-f]{12}$ && -f play/e/$ver/ja2.wasm ]] || die "no engine in play/e/ (engine/build.sh builds it)"
   rm -rf "$out"
   mkdir -p "$out"/{page,icons,shots,e/"$ver"}
-  cp play/{index,launcher,privacy}.html play/{controls,guide,data-worker,import-worker,sw}.js \
+  # With their dates (-p): by them the browsers see which files are new, and load only those (play/sw.js).
+  cp -p play/{index,launcher,privacy}.html play/{controls,guide,data-worker,import-worker,sw}.js \
      play/{guide,releases,data-manifests}.json play/manifest.webmanifest "$out"/
-  cp play/page/*.js play/page/style.css "$out"/page/
-  cp play/icons/*.png "$out"/icons/
-  cp play/shots/*.{jpg,webp} "$out"/shots/
+  cp -p play/page/*.js play/page/style.css "$out"/page/
+  cp -p play/icons/*.png "$out"/icons/
+  cp -p play/shots/*.{jpg,webp} "$out"/shots/
   cp play/e/"$ver"/ja2.{js,wasm,data}{,.gz} "$out"/e/"$ver"/
   cp $HERE/htaccess "$out"/.htaccess
   cp $HERE/htaccess-engine "$out"/e/.htaccess
-  # The engine's folder goes in, the savegame backup of server.py goes out.
+  # The engine's folder goes in, the savegame backup of server.py goes out. This file gets a new date every time,
+  # and has to: another engine changes neither its size nor its date in play/.
   sed -i.bak -e "s/__ENGINE_VERSION__/$ver/g" -e '/name="ja2-saves-backup"/d' -e '/<!-- server.py keeps a copy of the savegames/d' "$out"/index.html
   rm "$out"/index.html.bak
+  touch "$out"/index.html
   grep -q "$ver" "$out"/index.html && ! grep -q 'ja2-saves-backup"' "$out"/index.html || die "index.html was not filled in"
   local bad
   bad=$(find "$out" -type f \( -size +20000k -o -iname '*gamedata*' -o -iname '*.slf' -o -iname '*.sav' -o -iname '*.pem' -o -iname '*.zip' -o -name '.env*' \))
