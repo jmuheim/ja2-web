@@ -192,6 +192,10 @@ void GetSoldierAboveGuyPositions(const SOLDIERTYPE* s, INT16* psX, INT16* psY, B
 void UpdateEnemyUIBar(void);
 
 extern BOOLEAN gfInOpenDoorMenu;
+
+// Where the movement menu or the door menu is, in framebuffer px; false when neither is open.
+bool GetActionMenuBox(SGPBox&);
+
 extern UINT32  guiUIMessageTimeDelay;
 extern BOOLEAN gfTopMessageDirty;
 

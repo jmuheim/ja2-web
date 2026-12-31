@@ -130,6 +130,7 @@ void UpdateItemHatches(void);
 
 extern BOOLEAN      gfInKeyRingPopup;
 extern BOOLEAN      gfInItemPickupMenu;
+bool GetItemPickupMenuBox(SGPBox&); // framebuffer px; false when it is not open
 extern SOLDIERTYPE* gpItemPopupSoldier;
 extern INT8         gbCompatibleApplyItem;
 extern INT8         gbInvalidPlacementSlot[NUM_INV_SLOTS];

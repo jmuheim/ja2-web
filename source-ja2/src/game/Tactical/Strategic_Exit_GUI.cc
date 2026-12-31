@@ -907,3 +907,11 @@ static void LoadRegionMoveCallback(MOUSE_REGION* pRegion, UINT32 iReason)
 		gExitDialog.fGotoSectorHilighted = FALSE;
 	}
 }
+
+
+bool GetSectorExitMenuBox(SGPBox& box)
+{
+	if (!gfInSectorExitMenu) return false;
+	box.set(gExitDialog.sX, gExitDialog.sY, gExitDialog.usWidth, gExitDialog.usHeight);
+	return true;
+}

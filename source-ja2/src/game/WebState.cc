@@ -41,8 +41,10 @@
 //             (on); an edge is there along the middle of the view. Vehicles are among them, each with one or
 //             more entries one after the other: dir in, the selected mercs may get into it; out, everybody in
 //             it gets out; drive, the map opens to choose where it goes; else null
+//   menus     the menus and boxes open over the battlefield and where they are (WebMenus.cc)
 #include "WebState.h"
 #include "WebExits.h"
+#include "WebMenus.h"
 
 #include "ContentManager.h"
 #include "Game_Clock.h"
@@ -495,6 +497,7 @@ std::string buildState()
 	}
 	else j += "null,\"itemsLeft\":null";
 	AppendWebExits(j);
+	AppendWebMenus(j);
 	j += '}';
 	return j;
 }

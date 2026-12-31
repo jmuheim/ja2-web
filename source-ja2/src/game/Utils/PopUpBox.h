@@ -4,6 +4,7 @@
 #include "JA2Types.h"
 
 #include <string_theory/string>
+#include <vector>
 
 
 #define MAX_POPUP_BOX_STRING_COUNT 50		// worst case = 45: move menu with 20 soldiers, each on different squad + overhead
@@ -61,6 +62,9 @@ void MarkAllBoxesAsAltered( void );
 
 // is the box being displayed?
 BOOLEAN IsBoxShown(const PopUpBox*);
+
+// the areas of all boxes being displayed
+std::vector<SGPBox> GetShownBoxAreas();
 
 // is this line in the current box set to a shaded state ?
 BOOLEAN GetBoxShadeFlag(const PopUpBox*, INT32 iLineNumber);

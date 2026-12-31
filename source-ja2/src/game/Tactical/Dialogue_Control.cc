@@ -1678,3 +1678,16 @@ TEST(DialogueControl, asserts)
 }
 
 #endif
+
+
+int GetQuoteBoxes(SGPBox (&boxes)[2])
+{
+	int n = 0;
+	auto const add = [&](MOUSE_REGION const& r)
+	{
+		boxes[n++].set(r.X(), r.Y(), r.W(), r.H());
+	};
+	if (fExternFaceBoxRegionCreated) add(gFacePopupMouseRegion);
+	if (fTextBoxMouseRegionCreated)  add(gTextBoxMouseRegion);
+	return n;
+}

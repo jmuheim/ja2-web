@@ -11,6 +11,7 @@ set(LOCAL_JA2_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Credits.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/UILayout.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/WebExits.cc
+    ${CMAKE_CURRENT_SOURCE_DIR}/WebMenus.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/WebState.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/Fade_Screen.cc
     ${CMAKE_CURRENT_SOURCE_DIR}/GameInitOptionsScreen.cc

@@ -23,6 +23,7 @@ void InitSectorExitMenu(UINT8 ubDirection, INT16 sAdditionalData);
 void RenderSectorExitMenu(void);
 BOOLEAN HandleSectorExitMenu(void);
 void RemoveSectorExitMenu( BOOLEAN fOK );
+bool GetSectorExitMenuBox(SGPBox&); // framebuffer px; false when it is not open
 
 
 #endif

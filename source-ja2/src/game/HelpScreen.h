@@ -67,6 +67,7 @@ void HelpScreenHandler(void);
 void InitHelpScreenSystem(void);
 void NewScreenSoResetHelpScreen(void);
 HelpScreenID HelpScreenDetermineWhichMapScreenHelpToShow();
+bool GetHelpScreenBox(SGPBox&); // framebuffer px; false when it is not up
 
 
 #endif

@@ -668,6 +668,17 @@ BOOLEAN IsBoxShown(const PopUpBox* const box)
 }
 
 
+std::vector<SGPBox> GetShownBoxAreas()
+{
+	std::vector<SGPBox> areas;
+	FOR_EACH_POPUP_BOX(i)
+	{
+		if ((*i)->fShowBox) areas.push_back((*i)->pos);
+	}
+	return areas;
+}
+
+
 void MarkAllBoxesAsAltered( void )
 {
 	FOR_EACH_POPUP_BOX(i)

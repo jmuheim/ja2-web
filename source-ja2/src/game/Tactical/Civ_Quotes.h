@@ -85,6 +85,8 @@ void LoadCivQuotesFromLoadGameFile(HWFILE);
 
 BOOLEAN ShutDownQuoteBoxIfActive(void);
 
+bool GetCivQuoteBox(SGPBox&); // framebuffer px; false when nobody says anything
+
 void BeginCivQuote( SOLDIERTYPE *pCiv, UINT8 ubCivQuoteID, UINT8 ubEntryID, INT16 sX, INT16 sY );
 
 #endif

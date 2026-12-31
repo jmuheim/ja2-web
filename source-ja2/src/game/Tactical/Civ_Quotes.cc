@@ -777,3 +777,12 @@ void LoadCivQuotesFromLoadGameFile(HWFILE const f)
 {
 	f->seek(NUM_CIV_QUOTES * 2, FILE_SEEK_FROM_CURRENT);
 }
+
+
+bool GetCivQuoteBox(SGPBox& box)
+{
+	if (!gCivQuoteData.bActive) return false;
+	MOUSE_REGION const& r = gCivQuoteData.MouseRegion;
+	box.set(r.X(), r.Y(), r.W(), r.H());
+	return true;
+}

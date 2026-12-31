@@ -234,6 +234,12 @@ bool GetTacticalTouchUIRect(SGPRect& rect, TacticalTouchUIMode& mode) {
 	return true;
 }
 
+bool GetTacticalTouchUISpot(SGPPoint& spot) {
+	if (!gTacticalTouchUI || !gTacticalTouchUI->shown()) return false;
+	spot = gTacticalTouchUI->getTarget();
+	return true;
+}
+
 void MarkTacticalTouchUIDirty() {
 	if (gTacticalTouchUI) gTacticalTouchUI->markDirty();
 }

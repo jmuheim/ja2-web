@@ -2103,3 +2103,11 @@ static void BtnHelpScreenScrollArrowsCallback(GUI_BUTTON* btn, UINT32 reason)
 		}
 	}
 }
+
+
+bool GetHelpScreenBox(SGPBox& box)
+{
+	if (!(gHelpScreen.uiFlags & HELP_SCREEN_ACTIVE)) return false;
+	box.set(gHelpScreen.usScreenLocX, gHelpScreen.usScreenLocY, gHelpScreen.usScreenWidth, gHelpScreen.usScreenHeight);
+	return true;
+}

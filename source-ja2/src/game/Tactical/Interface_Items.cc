@@ -4570,6 +4570,14 @@ void InitializeItemPickupMenu(SOLDIERTYPE* const pSoldier, INT16 const sGridNo, 
 }
 
 
+bool GetItemPickupMenuBox(SGPBox& box)
+{
+	if (!gfInItemPickupMenu) return false;
+	box.set(gItemPickupMenu.sX, gItemPickupMenu.sY, gItemPickupMenu.sWidth, gItemPickupMenu.sHeight);
+	return true;
+}
+
+
 static void SetupPickupPage(INT8 bPage)
 {
 	INT32 cnt, iStart, iEnd;

@@ -1506,6 +1506,15 @@ void PopDownOpenDoorMenu( )
 
 }
 
+bool GetActionMenuBox(SGPBox& box)
+{
+	if (gfInMovementMenu)      box.set(giMenuAnchorX, giMenuAnchorY, BUTTON_PANEL_WIDTH, BUTTON_PANEL_HEIGHT);
+	else if (gfInOpenDoorMenu) box.set(gOpenDoorMenu.sX, gOpenDoorMenu.sY, BUTTON_PANEL_WIDTH, BUTTON_PANEL_HEIGHT);
+	else return false;
+	return true;
+}
+
+
 void RenderOpenDoorMenu( )
 {
 	if ( gfInOpenDoorMenu )

@@ -226,6 +226,10 @@ void SetStopTimeQuoteCallback( MODAL_HOOK pCallBack );
 
 BOOLEAN DialogueActive(void);
 
+// The portrait and the subtitle of whoever speaks without a talk panel: where they are shown now,
+// in framebuffer px. Returns how many there are (0-2).
+int GetQuoteBoxes(SGPBox (&boxes)[2]);
+
 extern INT32 giNPCReferenceCount;
 
 
