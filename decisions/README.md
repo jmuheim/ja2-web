@@ -33,7 +33,8 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-30 | [What's new, and a question before an update](2026-12-30-whats-new-and-ask-before-an-update.md) | implemented, tests pass, iPad and iPhone test pending |
 | 2026-12-14 | [Turn the work into a public fork of ja2-web](2026-12-14-public-fork-of-ja2-web.md) | implemented, published 2026-12-29 as [jmuheim/ja2-web](https://github.com/jmuheim/ja2-web) |
 | 2026-12-14 | [Test the current version thoroughly first](2026-12-14-test-current-version-first.md) | active for Wildfire; the public fork is published |
-| 2026-12-14 | [Remove the unused video `ja2-mov.mp4`](2026-12-14-remove-unused-video.md) | implemented |
+| 2026-12-14 | [Remove the unused video `ja2-mov.mp4`](2026-12-14-remove-unused-video.md) | dropped 2026-12-31: it came back with the fork and stays |
+| 2026-12-31 | [No tests on GitHub for now; the original's workflows and funding file stay](2026-12-31-no-tests-on-github.md) | decided |
 | 2026-12-31 | [An iPad and a hand around the first picture](2026-12-31-ipad-and-hand-around-the-picture.md) | implemented, not yet looked at on the iPad |
 
 ## Game data, offline play and memory
@@ -150,6 +151,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-19 | [Live game data in the guide: people, quests, secret places, enemies, items](2026-12-19-live-game-data-in-the-guide.md) | implemented, iPad test pending |
 | 2026-12-22 | [Later: Back button stays in the game, better item marks, faster press and hold, two-finger tap keeps the main merc, MB counter on the loading screen](2026-12-22-touch-todos-idea.md) | idea, deferred |
 | 2026-12-15 | [Walkthroughs and guides one tap away, with tips for the current sector](2026-12-15-walkthroughs-in-game-idea.md) | in progress, guide drafted, overlay built |
+| 2026-12-31 | [What could be faster, smaller or tidier: a list from reading everything through](2026-12-31-what-could-be-better-idea.md) | idea, nothing done |
 
 ## Wildfire
 
