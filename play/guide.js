@@ -361,8 +361,8 @@
     '#ja2-marks i{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;box-sizing:border-box;border:2.5px solid;',
     ' box-shadow:0 0 0 1.5px rgba(12,10,8,.8),inset 0 0 0 1.5px rgba(12,10,8,.8);animation:ja2-mark 1.6s ease-in-out infinite}',
     '@keyframes ja2-mark{50%{transform:scale(1.3)}}',
-    '#ja2-marks b{position:absolute;height:16px;box-sizing:border-box;padding:0 5px;background:rgba(13,11,6,.8);',
-    ' font:400 calc(12*var(--px))/16px "ja2 small",system-ui,-apple-system,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    // The font and the height come from labelSize, which measures in the same one.
+    '#ja2-marks b{position:absolute;box-sizing:border-box;padding:0 5px;font-weight:400;background:rgba(13,11,6,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     // A person a tip names, shown on the battlefield (lookAt).
     '#ja2-look{position:fixed;inset:0;z-index:41;pointer-events:none}',
     '#ja2-look[hidden]{display:none}',
@@ -763,7 +763,10 @@
     marksEl.hidden = !list;
     if (!list) return;
     var map = mapping();
+    labelSize();
     marksEl.style.clipPath = map.clip;
+    marksEl.style.font = nameTag.font;
+    marksEl.style.lineHeight = nameTag.h + 'px';
     var at = list.map(function(m){ return { m:m, x:map.x(m.x), y:map.y(m.y) }; });
     marksEl.innerHTML = at.map(function(p){
       return '<i style="left:' + p.x.toFixed(1) + 'px;top:' + p.y.toFixed(1) + 'px;border-color:' + KIND_COLOR[p.m.k] + '"></i>';
@@ -772,7 +775,16 @@
   // What lies there, beside each ring: the most telling item's name and how many others are on the tile. A
   // label that would cover a ring or another label goes to another side; where all are taken it stays away until
   // the player zooms in. The order is the marks' own, so nothing jumps while the battlefield scrolls.
-  var LABEL_H = 16, LABEL_MAX = 190, widths = {}, ruler = null;
+  // Drawn in the game's own small letters, as big as our controls' (--px): measured in just that, and anew when
+  // the size changes or the letters arrive (page/letters.js reads them from the game's data).
+  var nameTag = { px:0, h:16, max:190, font:'' }, widths = {}, ruler = null;
+  function labelSize(){
+    var px = window.__ja2Pixels ? __ja2Pixels.px : 1;
+    if (nameTag.px === px) return;
+    nameTag = { px:px, h:Math.max(16, Math.round(13 * px)), max:190 * px, font:'400 ' + 12 * px + 'px "ja2 small",system-ui,-apple-system,sans-serif' };
+    widths = {};
+  }
+  function onFonts(){ nameTag.px = 0; drawOver(); }
   function labelText(m){
     if (m.name === undefined) return '';                     // an engine before patch 0034
     var name = m.name.length > 22 ? m.name.slice(0, 20).trim() + '…' : m.name;
@@ -781,8 +793,9 @@
   }
   function labelWidth(s){
     if (widths[s]) return widths[s];
-    if (!ruler){ ruler = document.createElement('canvas').getContext('2d'); ruler.font = '600 11px system-ui,-apple-system,sans-serif'; }
-    return widths[s] = Math.min(LABEL_MAX, Math.ceil(ruler.measureText(s).width) + 12);
+    if (!ruler) ruler = document.createElement('canvas').getContext('2d');
+    ruler.font = nameTag.font;
+    return widths[s] = Math.min(nameTag.max, Math.ceil(ruler.measureText(s).width) + 12);
   }
   function labels(at){
     var taken = at.map(function(p){ return [p.x - 11, p.y - 11, p.x + 11, p.y + 11]; }), out = [];
@@ -794,9 +807,9 @@
     at.slice().sort(function(a, b){ return KIND_RANK[a.m.k] - KIND_RANK[b.m.k]; }).forEach(function(p){
       var s = labelText(p.m);
       if (!s || l && Math.abs(p.x - lx) < 2 && Math.abs(p.y - ly) < 2) return;
-      var w = labelWidth(s), R = p.x + 13, L = p.x - 13 - w, C = p.x - w / 2, M = p.y - LABEL_H / 2;
-      [[R, M], [L, M], [C, p.y + 13], [C, p.y - 13 - LABEL_H], [R, M + 14], [R, M - 14], [L, M + 14], [L, M - 14]].some(function(c){
-        var q = [c[0], c[1], c[0] + w, c[1] + LABEL_H];
+      var w = labelWidth(s), h = nameTag.h, R = p.x + 13, L = p.x - 13 - w, C = p.x - w / 2, M = p.y - h / 2;
+      [[R, M], [L, M], [C, p.y + 13], [C, p.y - 13 - h], [R, M + 14], [R, M - 14], [L, M + 14], [L, M - 14]].some(function(c){
+        var q = [c[0], c[1], c[0] + w, c[1] + h];
         if (taken.some(function(o){ return q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1]; })) return false;
         taken.push(q);
         out.push('<b style="left:' + q[0].toFixed(1) + 'px;top:' + q[1].toFixed(1) + 'px;width:' + w + 'px;color:' + KIND_COLOR[p.m.k] + '">' + esc(s) + '</b>');
@@ -931,6 +944,7 @@
   window.addEventListener('ja2state', drawOver);
   window.addEventListener('resize', drawOver);
   window.addEventListener('ja2view', drawOver);         // the battlefield was zoomed or moved
+  window.addEventListener('ja2fonts', onFonts);
   function byName(a, b){ return a.name.localeCompare(b.name); }
   function peopleHtml(){
     if (!live) return '<p class="empty">The engine reports no live data here.</p>';
@@ -1197,6 +1211,7 @@
     window.removeEventListener('ja2state', drawOver);
     window.removeEventListener('resize', drawOver);
     window.removeEventListener('ja2view', drawOver);
+    window.removeEventListener('ja2fonts', onFonts);
     clearTimeout(liveTimer); clearTimeout(coverTimer);
     if (marksEl){ marksEl.remove(); marksEl = null; }
     if (marksOff){ marksOff.remove(); marksOff = null; }

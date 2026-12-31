@@ -24,6 +24,8 @@ Asked for by the user on 2026-12-29: the tips are good, but better right in the 
 
 **Item marks.** Each ring says what lies there: the name in the game's language, how many, a sum of money, and "+2" for more items on the same tile. A label that would cover a ring or another label moves to another side, or stays away until the player zooms in. Later the same day: [a list of them, and a jump to each](2026-12-29-jump-to-items.md).
 
+The names are drawn in the game's small letters, as big as the controls (`--px`), since [the pixel look](2026-12-30-pixel-look.md). Until 2026-12-31 they were still measured in the system's font at 11 px, so on an iPad and an iPhone every longer name ended in "…" ("Desert Eagle" got 82 of the 115 px it needs). Now they are measured in the letters and the size they are drawn in, again when the size changes or the letters arrive, and their bar is as high as the letters.
+
 ## How
 
 `ja2_look_at(profile, up)` scrolls the view; `up` lifts the person above the page's buttons on a phone. The game state has `look` (who, where in framebuffer px, seen or not), and `itemMarks` have `name`, `n`, `money` and `more`.

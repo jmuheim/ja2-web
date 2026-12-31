@@ -351,6 +351,25 @@ session('guide overlay (no engine)', { game: false }, (test) => {
     // The rings swell in their animation, at most to 23 px; the labels keep 22 clear.
     t.eq(labels.filter((l) => rings.some((r) => over(l, { left: r.left + 3, right: r.right - 3, top: r.top + 3, bottom: r.bottom - 3 }))).length, 0, 'none over a ring');
     t.ok(labels.length < itemMarks.length && labels.length > 6, labels.length + ' of ' + itemMarks.length + ' have room for one');
+    // As big as the controls: an iPad has 1.5, a desktop up to 2. No name is cut off, in the letters before the
+    // game's are there and in those after (a wide font of the system stands in for them).
+    const whole = (when) => {
+      const all = Array.from(s.doc.querySelectorAll('#ja2-marks b')), size = 12 * s.win.__ja2Pixels.px;
+      t.eq(all.filter((b) => b.scrollWidth > b.offsetWidth).map((b) => b.textContent), [], when + ': no name is cut off');
+      t.ok(all.length > 2 && all.every((b) => b.offsetHeight >= size && parseFloat(s.win.getComputedStyle(b).fontSize) === size), when + ': ' + all.length + ' names, ' + size + ' px');
+      return s.doc.querySelector('#ja2-marks b').offsetWidth;
+    };
+    for (const px of [1, 1.5, 2]) {
+      s.win.__ja2Pixels.px = px;
+      s.win.dispatchEvent(new s.win.CustomEvent('ja2view'));
+      whole('at ' + px);
+    }
+    const before = whole('before the letters');
+    const face = await new s.win.FontFace('ja2 small', 'local("Courier New Bold"), local("CourierNewPS-BoldMT"), local("Verdana Bold"), local("Verdana-Bold")').load().catch(() => null);
+    if (!face) return t.note('no wide font of the system to stand in');
+    s.doc.fonts.add(face);
+    s.win.dispatchEvent(new s.win.Event('ja2fonts'));
+    t.ok(whole('with other letters') !== before, 'measured anew when the letters arrive');
   });
 
   guideTest(test, 'tips on the battlefield: level by level, the person named, the switch', async (t, s) => {
