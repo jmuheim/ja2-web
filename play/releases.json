@@ -1,5 +1,15 @@
 [
   {
+    "version": 14,
+    "date": "2026-12-31",
+    "new": [],
+    "fixed": [
+      "Your savegames stay safe when a start goes wrong, or when you open the game in a second window. If they cannot be read, the game asks you what to do.",
+      "The names of marked items are no longer cut off on an iPad or an iPhone.",
+      "The game starts with less to download: only what has changed since the last time."
+    ]
+  },
+  {
     "version": 13,
     "date": "2026-12-31",
     "new": [
