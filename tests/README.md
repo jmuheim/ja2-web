@@ -2,6 +2,8 @@
 
 Regression tests for the web layer and its seams with the engine. They answer one question: does everything that worked still work, after a change to the web layer or a new engine build? See [decisions/2026-12-19-regression-tests-before-engine-changes.md](../decisions/2026-12-19-regression-tests-before-engine-changes.md).
 
+What only a real device can show is a list to go through by hand: [on-the-device.md](on-the-device.md).
+
 ## Running
 
 ```sh

@@ -155,6 +155,7 @@ The first commits after v1.0.4, one for each, in this order (`git log --reverse 
 - **The engine log** on the options screen, with a Copy button ([decision](decisions/2026-12-14-engine-log-on-options-screen.md)).
 - **A flight recorder** for the 15 s hangs in turn-based combat, shown after the engine log, also from the run before a reload ([decision](decisions/2026-12-20-flight-recorder.md)). It also notes how long each tap and long press on the battlefield rested, to check the long press's 0.2 s ([decision](decisions/2026-12-29-tap-durations-in-flight-recorder.md)).
 - **The Mac's server** no longer hands out its key, its own source, or the savegame backup's folder ([decision](decisions/2026-12-31-the-macs-server-keeps-its-secrets.md)).
+- **A list to tick off** for what only the iPad and the iPhone can show ([tests/on-the-device.md](tests/on-the-device.md)).
 - **Regression tests** in the browser and for the server, run before engine changes ([tests/README.md](tests/README.md), [decision](decisions/2026-12-19-regression-tests-before-engine-changes.md)).
 - **An Android emulator** for features that are done ([decision](decisions/2026-12-29-android-emulator-tests.md)).
 - **A headless Chrome** that runs the regression tests (`node tests/run.mjs`) and drives the game for checks and screenshots ([decision](decisions/2026-12-29-headless-chrome-for-the-tests.md)).

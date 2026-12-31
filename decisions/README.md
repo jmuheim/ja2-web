@@ -2,7 +2,7 @@
 
 The project: ja2-web v1.0.4 (JA2 Stracciatella as WebAssembly), extended into a version for touch devices with a walkthrough built in: a web app for the iPad and the iPhone that also plays offline, touch controls, an in-game guide, live game data from the engine, and our own engine builds.
 
-Project decisions, one per file, named `YYYY-MM-DD-short-slug.md` after the date the decision was made. Each file gives the status, the reasons, the alternatives and what comes next. Superseded decisions stay, with their status updated.
+Project decisions, one per file, named `YYYY-MM-DD-short-slug.md` after the date the decision was made. Each file gives the status, the reasons, the alternatives and what comes next. Superseded decisions stay, with their status updated. What says "iPad test pending" is in [one list to try on the device](../tests/on-the-device.md).
 
 Until the fork, the web files were at the repository's root, the engine's changes were patch files in `engine/patches/` and its builds were in git: [what went where](2026-12-14-public-fork-of-ja2-web.md).
 
@@ -154,7 +154,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-19 | [Live game data in the guide: people, quests, secret places, enemies, items](2026-12-19-live-game-data-in-the-guide.md) | implemented, iPad test pending |
 | 2026-12-22 | [Later: Back button stays in the game, better item marks, faster press and hold, two-finger tap keeps the main merc, MB counter on the loading screen](2026-12-22-touch-todos-idea.md) | idea, deferred |
 | 2026-12-15 | [Walkthroughs and guides one tap away, with tips for the current sector](2026-12-15-walkthroughs-in-game-idea.md) | in progress, guide drafted, overlay built |
-| 2026-12-31 | [What could be faster, smaller or tidier: a list from reading everything through](2026-12-31-what-could-be-better-idea.md) | idea, nothing done |
+| 2026-12-31 | [What could be faster, smaller or tidier: a list from reading everything through](2026-12-31-what-could-be-better-idea.md) | idea; the game waits under the open guide, and there is a list for the device tests, the rest is not done |
 
 ## Wildfire
 

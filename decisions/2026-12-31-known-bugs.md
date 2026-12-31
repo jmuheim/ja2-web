@@ -16,7 +16,7 @@ The bugs from "Old engines never leave the device" on were found on 2026-12-31 b
 
 ## An exit's button on the zoom slider for a moment
 
-- **What happens:** the test "some in the vehicle, some on foot: each goes their own way" (`suite-engine.js`, tablet 1194x834, exits) fails now and then: "ja2-zoom × F13". Once in a full run with build `01e2938ebae0`, once in two runs with `e8d51cb6995e`.
+- **What happens:** the test "some in the vehicle, some on foot: each goes their own way" (`suite-engine.js`, tablet 1194x834, exits) fails now and then: "ja2-zoom × F13". Once in a full run with build `01e2938ebae0`, once in two runs with `e8d51cb6995e`, once in four with `e3580ead7893`.
 - **Why, most likely:** `play/page/exits.js` hears `ja2state` and `ja2view` before `play/controls.js` does, because it adds its listeners when the page loads and `controls.js` is fetched later (the test harness even runs it once more). So on the same event the exits' buttons are placed clear of the slider's old place, and only then `controls.js` moves the slider and the bar: when the other panel comes up, by 20 rows. Nothing places the buttons again until the next event or the 1 s timer of `exits.js`; the test looks after 0.8 s. The order is read from the code, the failure was not reproduced with it. The hints on the battlefield (`placeField` in `play/guide.js`) read the same places too early in the same way.
 - **Way to fix it:** let the three events only ask for an update, and do it once in the next `requestAnimationFrame`, after all listeners. Not longer waits in the test: they would hide it.
 

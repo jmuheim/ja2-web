@@ -40,9 +40,9 @@ The game state changes at every frame while a merc walks or the map scrolls, bec
 
 ## Questions for the user rather than faults
 
-- **The game goes on under the open guide:** real time passes while somebody reads, and the device works at full rate behind an opaque page.
-- **Hidden places** (Tixa, Orta) are remembered by the browser, not by the savegame: a new game shows them from the start.
-- **47 rows of [the decisions](README.md) wait for a test on the iPad or the iPhone.** One list to tick off on the device would say what is still open.
+- ~~**The game goes on under the open guide:** real time passes while somebody reads, and the device works at full rate behind an opaque page.~~ It waits now (user, 2026-12-31): [decision](2026-12-31-the-game-waits-while-the-guide-is-open.md).
+- ~~**Hidden places** (Tixa, Orta) are remembered by the browser, not by the savegame: a new game shows them from the start.~~ The savegame says it now (user, 2026-12-31): [decision](2026-12-31-hidden-places-by-the-savegame.md).
+- **47 rows of [the decisions](README.md) wait for a test on the iPad or the iPhone.** One list to tick off on the device would say what is still open: [it is there now](../tests/on-the-device.md).
 
 ## The tests
 

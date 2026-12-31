@@ -36,6 +36,7 @@ This is a fork of [Virtastic/ja2-web](https://github.com/Virtastic/ja2-web) (JA2
 
 - **Shell commands:** keep them simple, one command per call, no long `&&` chains: they get through the sandbox's review without asking the user (user, 2026-12-19).
 - **Tests:** run the regression tests on your own when a change needs them (user, 2026-12-29).
+- **On the device:** what only the iPad or the iPhone can show goes on the list [tests/on-the-device.md](tests/on-the-device.md). When the user has tried a line, take it off and update its decision's status.
 - **Android emulator:** test on it too (`adb` is installed), but sparingly: only features that work in Chrome and that the user has accepted as good (user, 2026-12-29). The user starts the emulator, it does not run in the sandbox; how: [decisions/2026-12-29-android-emulator-tests.md](decisions/2026-12-29-android-emulator-tests.md).
 - **Screenshots:** show every visible change with screenshots. Save them in `screenshots/` (ignored by git) under a descriptive name and link each one in the reply as a clickable Markdown link, e.g. `[side-panel-team.png](screenshots/side-panel-team.png)`.
 
