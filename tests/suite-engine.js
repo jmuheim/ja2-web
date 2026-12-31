@@ -2356,6 +2356,29 @@ const MINE_SAVE = { file: 'd13-at-the-mine.sav', sector: 'D13', screen: SCREEN.G
         z.reset(); await sleep(600);
       }, { timeout: 60000 });
 
+      // decisions/2026-12-31-the-game-waits-while-the-guide-is-open.md
+      test('the game waits while the guide is open, and goes on where it was', async (t) => {
+        const g = t.game, clock = () => { g.win.Module._ja2_diag(); return JSON.parse(g.win.__ja2Diag).clock; }, WAIT = 4000;
+        await quickLoad(t, g, WOUNDED_SAVE, files[WOUNDED_SAVE.file]);
+        const from = grid(g);
+        await tapExit(t, g, 'south', 100);
+        await waitFor(() => !still(g) && grid(g) !== from, 10000, 'Cliff to walk');
+        $(g, '#ja2-guide-btn').click();
+        const now = () => [g.win.__ja2Frame, grid(g), clock()], held = now(), st = state(g);
+        t.ok(g.doc.getElementById('ja2-guide') && !still(g), 'opened while he is on his way');
+        await sleep(WAIT);
+        t.eq(now(), held, 'no frame, no step, no time');
+        t.ok(state(g) === st, 'and nothing new from the game');
+        g.win.__ja2Guide.close();
+        await waitFor(() => g.win.__ja2Frame > held[0] + 1, 3000, 'the frames to go on');
+        const passed = clock() - held[2];
+        t.ok(passed > 0 && passed < WAIT / 2, 'the time in the guide does not count: ' + passed + ' ms');
+        await waitFor(() => still(g), 40000, 'Cliff to arrive');
+        t.ok(grid(g) !== held[1], 'he went on');
+        const log = g.win.__ja2Flight.text().split('=== Recorder, the run before')[0], since = log.slice(log.lastIndexOf('the game waits'));
+        t.ok(/the game goes on/.test(since) && !/nopump|stuck/.test(since), 'the recorder knows why no frames came');
+      }, { timeout: 120000 });
+
       test('on a roof, and in a battle: the game says why not, nobody walks', async (t) => {
         const g = t.game;
         await quickLoad(t, g, ROOF_SAVE, files[ROOF_SAVE.file]);

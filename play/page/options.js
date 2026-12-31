@@ -352,6 +352,11 @@ var flight = (function(){
       if (noPump){ noPump = false; add('pump', 'engine frames again'); }
       if (dt > 150) add('slow', 'engine frame took ' + Math.round(dt) + ' ms');
     },
+    // The page itself stops the frames, or lets them go on (__ja2Hold): none missing until the next one.
+    hold: function(on){
+      lastPump = 0; noPump = false;
+      add('hold', on ? 'the game waits, the guide is open' : 'the game goes on');
+    },
     // A piece of work that may block or take long: begin() returns its start, end() notes it when slow.
     begin: function(name){ open[name] = (open[name] || 0) + 1; return performance.now(); },
     end: function(name, t0){
@@ -420,7 +425,7 @@ function resumeQuickSave(){
 // before a load, with nothing changing in what the engine waits for (ja2_diag). Notes it in the recorder with
 // everything ja2_diag knows, and offers the restart.
 (function(){
-  var FADE = 13, NOTE_MS = 5000, OFFER_MS = 12000;
+  var FADE = 13, NOTE_MS = 5000, OFFER_MS = 12000, EVERY_MS = 500;
   var sig = '', since = 0, noted = false, bar = null, dismissed = false;
   function hide(){ if (bar){ bar.remove(); bar = null; } }
   function offer(){
@@ -443,6 +448,7 @@ function resumeQuickSave(){
   setInterval(function(){
     var s = window.__ja2GameState, M = window.Module;
     if (document.hidden || !window.__ja2Booted || !s || !M._ja2_diag) return;
+    if (pumpHeld){ if (since) since += EVERY_MS; return; }   // the guide is open: that time does not count
     // Someone talks: the game may be waiting for the player's tap.
     if (!(s.lock && !s.talking) && s.screen !== FADE){ if (since) reset(); return; }
     var d;
@@ -453,7 +459,7 @@ function resumeQuickSave(){
     if (sg !== sig){ if (noted) reset(); sig = sg; since = now; return; }
     if (now - since > NOTE_MS && !noted){ noted = true; flight.add('stuck', full); flight.save(); }
     if (now - since > OFFER_MS) offer();
-  }, 500);
+  }, EVERY_MS);
 })();
 
 // --- Engine log (options screen) --------------------------------------------------------------------

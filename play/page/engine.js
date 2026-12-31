@@ -276,6 +276,16 @@ addEventListener('pageshow', resumeAudio);
 // vsync when visible. The C++ side self-limits game cycles to 144Hz.
 var pumpStarted = false;
 window.__pumpErrors = 0;
+// The guide covers the game, so the game waits while it is open (guide.js): no frames, nothing happens, and the
+// device rests. The engine does not count the time without frames (UpdateJA2Clock). Sounds that play play on.
+// decisions/2026-12-31-the-game-waits-while-the-guide-is-open.md.
+var pumpHeld = false, pumpAgain = null;
+window.__ja2Hold = function(on){
+  if (pumpHeld === !!on) return;
+  pumpHeld = !!on;
+  flight.hold(pumpHeld);
+  if (!pumpHeld && pumpAgain) pumpAgain();
+};
 function startPump(){
   if (pumpStarted) return;
   pumpStarted = true;
@@ -285,7 +295,7 @@ function startPump(){
   var frames = 0, lastT = performance.now();
   var fpsEl = document.getElementById('fps');
   function scheduleNext(){
-    if (scheduled) return;
+    if (scheduled || pumpHeld) return;
     scheduled = true;
     // Visible: pace to vsync via RAF. Hidden: RAF is throttled/stopped by the
     // browser, so drive via MessageChannel - but cap to ~120Hz with a timer so
@@ -310,8 +320,10 @@ function startPump(){
       max: +s[s.length - 1].toFixed(3),
     };
   }
+  pumpAgain = scheduleNext;
   mc.port1.onmessage = function(){
     scheduled = false;
+    if (pumpHeld) return;             // asked for before the guide opened; __ja2Hold(false) goes on
     try {
       var t0 = performance.now();
       Module._ja2_pump_frame();
@@ -324,12 +336,14 @@ function startPump(){
       // The game called exit() (Quit menu / SDL_QUIT). Emscripten unwinds the
       // pump call with an ExitStatus.
       if (e && (e.name === 'ExitStatus' || /ExitStatus/.test(String(e)))){
+        pumpAgain = null;
         endGame('exit');
         return; // stop pumping; endGame shows the closing screen
       }
       if (++window.__pumpErrors > 3){
         // Don't silently reload to the main menu (that looks like the game "resetting" and hides the
         // cause): stop and say what happened. Saves already flushed are safe.
+        pumpAgain = null;
         console.error('pump stopped after repeated errors', e);
         try { window.__ja2Sync(); } catch(_){}
         statusEl.classList.remove('hide', 'indet');

@@ -144,6 +144,8 @@ The first commits after v1.0.4, one for each, in this order (`git log --reverse 
 | 0046 | Fix: a click right after a load no longer counts as the second half of a double click, which lost a right click and made the merc run after a left one ([decision](decisions/2026-12-30-shoot-at-the-other-level.md)) |
 | 0047 | A finger resting on an item of the sector inventory shows its details, as a copy to look at, instead of closing the view ([decision](decisions/2026-12-31-details-in-the-sector-inventory.md)) |
 | 0048 | The menus and boxes on the battlefield and in the shop in the game state, with their places in the frame, so the page can show them bigger ([decision](decisions/2026-12-31-controls-size-apart-from-the-map.md)) |
+| 0049 | Placing the mercs before a battle is a screen of its own for the page, which used to cover its buttons ([decision](decisions/2026-12-31-placing-screen-without-our-controls.md)) |
+| 0050 | Time without frames does not count: behind the open guide, or after a change to another app, the automatic battle no longer jumps ahead ([decision](decisions/2026-12-31-the-game-waits-while-the-guide-is-open.md)) |
 
 ## Debugging and tests
 

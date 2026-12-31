@@ -1150,6 +1150,7 @@
     box.addEventListener('click', onClick);
     box.addEventListener('change', onChange);
     document.body.appendChild(box);
+    hold(true);
     ['keydown', 'keypress', 'keyup'].forEach(function(t){ window.addEventListener(t, onKey, true); });
     // Open where the player is: the laptop and the shop at their screen entry, otherwise the map at the
     // sector loaded last, or at the one selected on the strategic map.
@@ -1169,9 +1170,12 @@
     if (!box) return;
     ['keydown', 'keypress', 'keyup'].forEach(function(t){ window.removeEventListener(t, onKey, true); });
     box.remove(); box = null;
+    hold(false);
     save();
     update();
   }
+  // The game waits while the guide is open (page/engine.js).
+  function hold(on){ if (window.__ja2Hold) window.__ja2Hold(on); }
 
   var lastScreen = -1;
   function update(){
@@ -1217,7 +1221,7 @@
     if (marksOff){ marksOff.remove(); marksOff = null; }
     if (lookEl){ lookEl.remove(); lookEl = null; }
     if (fieldEl){ fieldEl.remove(); fieldEl = null; }
-    if (box){ box.remove(); box = null; }
+    if (box){ box.remove(); box = null; hold(false); }
     if (btn){ btn.remove(); btn = null; }
     if (styleEl){ styleEl.remove(); styleEl = null; }
     mapCopy.save(); mapCopy.leave();
