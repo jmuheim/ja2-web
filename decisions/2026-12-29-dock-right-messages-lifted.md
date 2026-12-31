@@ -1,6 +1,6 @@
 # Panel, avatars and buttons in one dock on the right; messages always readable
 
-- **Status:** implemented (`controls.js`, `page/`, engine patch 0030, build `c8d8a7339d72`); tests pass in the headless Chrome and on [an Android emulator](2026-12-29-android-emulator-tests.md); iPad and iPhone test pending
+- **Status:** implemented (`controls.js`, `page/`, engine patch 0030, build `c8d8a7339d72`); tests pass in the headless Chrome and on [an Android emulator](2026-12-29-android-emulator-tests.md); iPad and iPhone test pending. Since 2026-12-31 the strip has [a size of its own](2026-12-31-controls-size-apart-from-the-map.md) and no longer steps aside for the touch menu
 - **Date:** 2026-12-29
 - **Changes:** [The bottom panel over the map](2026-12-20-panel-over-the-map.md) (no × and no peek any more), the placement in [The zoom slider and the stance buttons keep clear of the panel](2026-12-29-controls-beside-the-panel.md) and [Stance and stealth buttons](2026-12-20-stance-buttons.md)
 

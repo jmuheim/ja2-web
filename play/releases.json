@@ -1,5 +1,14 @@
 [
   {
+    "version": 11,
+    "date": "2026-12-31",
+    "new": [
+      "The map and the controls each have their own size on the options screen. Make the panel, the buttons, the menus and the shop bigger, and the map stays as sharp as it is.",
+      "If you have not chosen a size, the map now starts at 1.25x and the controls at 1.5x. On a phone only the controls can be changed."
+    ],
+    "fixed": []
+  },
+  {
     "version": 10,
     "date": "2026-12-31",
     "new": [],

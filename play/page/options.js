@@ -77,27 +77,41 @@ var aimSetting = (function(){
   };
 })();
 
-// --- Scale setting (options screen) -----------------------------------------------------------------
-// Picks the ?scale factor for the next start: the engine takes its resolution from ja2.json at boot
+// --- Size settings (options screen) -----------------------------------------------------------------
+// Map: picks the ?scale factor for the next start: the engine takes its resolution from ja2.json at boot
 // only, so a change shows after a restart. Offers the factors this display can use (windowRes() never
 // goes below 640x480, in landscape as the app runs), one more if that gets clearly closer to the
 // largest possible (windowRes() caps it there), and the stored one if ?scale set another.
+// Controls: the panel, our buttons and the engine's menus (controlsSize, page/resolution.js), at once.
 var scaleSetting = (function(){
   var OPTIONS = 18;                                    // ScreenIDs.h OPTIONS_SCREEN
   var FACTORS = [1, 1.25, 1.5, 1.75, 2];
-  var box = null, row = null, touchRow = null, aimRow = null, choices = null, note = null, noteTimer = 0;
+  var box = null, row = null, sizeRow = null, touchRow = null, aimRow = null, choices = null, note = null, noteTimer = 0;
 
-  function stored(){ var s; try { s = +localStorage.getItem('ja2_scale'); } catch(e){} return s > 1 ? s : 1; }
   function render(){
-    var vw = window.innerWidth, vh = window.innerHeight, cur = stored();
+    var vw = window.innerWidth, vh = window.innerHeight;
     var max = Math.min(Math.max(vw, vh) / 640, Math.min(vw, vh) / 480);
     var list = FACTORS.filter(function(f){ return f === 1 || f <= max + 0.005; });
     var next = FACTORS[list.length];
     if (next && max - list[list.length - 1] > 0.1) list.push(next);
+    row.innerHTML = '<span>Map</span>' + factors(list, uiScale(), 'scale');
+    row.hidden = list.length < 2;                      // a phone has no choice
+    renderSize();
+  }
+  // cur: the one in use, marked. Above the biggest it is that one, the display has no room for more.
+  function factors(list, cur, name){
+    cur = Math.min(cur, list[list.length - 1]);
     if (list.indexOf(cur) < 0) list.push(cur), list.sort(function(a, b){ return a - b; });
-    row.innerHTML = '<span>Scale</span>' + list.map(function(f){
-      return '<button type="button" class="px-key word' + (f === cur ? ' on' : '') + '" data-scale="' + f + '">' + f + '×</button>';
+    return list.map(function(f){
+      return '<button type="button" class="px-key word' + (f === cur ? ' on' : '') + '" data-' + name + '="' + f + '">' + f + '×</button>';
     }).join('');
+  }
+  // Up to 1.5x on every screen: the menus and buttons have room for it, the panel gets as wide as the window at most.
+  // Beside the side panel no more, there the buttons cover enough of the map.
+  function renderSize(){
+    var long = Math.max(window.innerWidth, window.innerHeight), side = sidePanel.sideScreen(GAME_SCREEN);
+    var list = FACTORS.filter(function(f){ return f <= 1.5 || !side && f * 640 <= long * 1.1; });
+    sizeRow.innerHTML = '<span>Controls</span>' + factors(list, controlsSize.get(), 'controls');
   }
   function renderTouch(){
     var C = window.__ja2Controls, on = !!(C && C.touch && C.original);
@@ -141,7 +155,17 @@ var scaleSetting = (function(){
       try { history.replaceState(history.state, '', location.pathname + q + location.hash); } catch(e){}
     }
     render();
-    say('Takes effect in the tactical view after a restart: Quit on the main menu and tap Play again, or close and reopen the app.');
+    say('The size of the map on the battlefield: 1× shows the most of it. Takes effect after a restart: Quit on the main menu and tap Play again, or close and reopen the app.');
+  }
+  function chooseSize(f){
+    controlsSize.set(f);
+    if (/[?&]controls=/.test(location.search)){          // as above
+      var q = location.search.replace(/([?&])controls=[^&]*&?/, '$1').replace(/[?&]$/, '');
+      try { history.replaceState(history.state, '', location.pathname + q + location.hash); } catch(e){}
+    }
+    layoutCanvas();
+    renderSize();
+    say('The size of the panel, the buttons and the menus on the battlefield. The map stays as it is.');
   }
   function chooseTouch(orig){
     window.__ja2Controls.original(orig);
@@ -162,15 +186,17 @@ var scaleSetting = (function(){
     box.id = 'ja2-scale'; box.className = 'px-big px-metal px-dark px-text'; box.hidden = true;
     row = document.createElement('div');
     row.className = 'row';
+    sizeRow = document.createElement('div');
+    sizeRow.className = 'row';
     note = document.createElement('div');
     note.className = 'note'; note.hidden = true;
-    var line = document.createElement('div');          // the scale, which game data (ownZip), the releases (whatsNew), the log (logView) mid-game
+    var line = document.createElement('div');          // the sizes, which game data (ownZip), the releases (whatsNew), the log (logView) mid-game
     line.className = 'line';
-    line.appendChild(row);
-    line.insertAdjacentHTML('beforeend', '<span class="sep"></span><button type="button" class="px-key word" data-act="full" hidden>Full screen</button><button type="button" class="px-key word" data-act="data">Game data</button>' +
-      '<button type="button" class="px-key word" data-act="new"></button><button type="button" class="px-key word" data-act="log">Log</button>');
+    line.appendChild(row); line.appendChild(sizeRow);
+    line.insertAdjacentHTML('beforeend', '<div class="acts"><button type="button" class="px-key word" data-act="full" hidden>Full screen</button><button type="button" class="px-key word" data-act="data">Game data</button>' +
+      '<button type="button" class="px-key word" data-act="new"></button><button type="button" class="px-key word" data-act="log">Log</button></div>');
     box.appendChild(line);
-    choices = document.createElement('div');           // the two below side by side; on a phone a box of their own
+    choices = document.createElement('div');           // the two below; on a phone a box of their own
     choices.className = 'choices';
     // Which touch controls (controls.js): the gestures, or Stracciatella's own with its menu. At once.
     touchRow = document.createElement('div');
@@ -197,6 +223,7 @@ var scaleSetting = (function(){
       }
       else if (b.dataset.touch) chooseTouch(b.dataset.touch === 'original');
       else if (b.dataset.aim) chooseAim(b.dataset.aim === 'both');
+      else if (b.dataset.controls) chooseSize(+b.dataset.controls);
       else choose(+b.dataset.scale);
     });
   }

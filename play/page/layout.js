@@ -52,6 +52,9 @@ function zoomed(){
   try { window.dispatchEvent(new CustomEvent('ja2view')); } catch(e){}
 }
 
+var SIDE_UI = 1.5;               // beside the side panel (a phone) bigger buttons would hide the map, and each other
+var SHOP_W = 536, SHOP_H = 340;  // framebuffer px: the trader's part of the shop, at the top left (WebMenus.cc)
+
 // On a touch device the strategic map keeps a margin on its right for the page's buttons (the guide's
 // book, quick save, Left/Esc: guide.js, controls.js), CSS px: 48 for the widest, 8 on either side.
 var RAIL_W = 64;
@@ -69,6 +72,7 @@ function layoutCanvas(){
   // the backing store = the resolution we asked for.
   if (!window.__ja2Booted) return;
   sidePanel.tellEngine();
+  engineFrame.hook();
   var fbW = c.width || 640, fbH = c.height || 480;  // framebuffer SDL set
   var vw = window.innerWidth, vh = window.innerHeight;
   if (!vw || !vh) return;                           // 0x0 (headless) → skip
@@ -78,6 +82,7 @@ function layoutCanvas(){
   if (wrap && wrap.id === 'wrap' && (wrap.style.width !== vw + 'px' || wrap.style.height !== vh + 'px')){
     wrap.style.width = vw + 'px'; wrap.style.height = vh + 'px';
   }
+  var shop = window.__ja2Screen === SHOPKEEPER_SCREEN;
   var left, top, cssW, cssH, clip = 'none', side = sidePanel.sideScreen(window.__ja2Screen), ov = sidePanel.floating(window.__ja2Screen);
   if (ov){
     // Overlay: the battlefield (the frame above the bottom panel's rows) fills the window; the panel
@@ -110,7 +115,11 @@ function layoutCanvas(){
     cssW = fbW * z; cssH = fbH * z;
     left = offX - uiX * z; top = offY - uiY * z;
   }
-  __ja2Pixels.fit(cssW / fbW);                         // our buttons as big as the game's (page/pixels.js)
+  // ui: CSS px per pixel of what one taps and reads there, the panel, our buttons and the engine's menus; the map
+  // has its own (controlsSize, page/resolution.js). On other screens our buttons are as big as the game's.
+  var field = window.__ja2Screen === GAME_SCREEN || shop, ui = field ? controlsSize.at(cssW / fbW) : cssW / fbW;
+  if (side) ui = Math.min(ui, SIDE_UI);
+  __ja2Pixels.fit(ui);                                 // page/pixels.js
   // The battlefield as shown at 1x, and the zoom on top of it.
   // With the side panel and the overlay it ends at the same row under both panels. Else which one is up
   // (120 or 140 px) is known only while it is copied (the zoom's strip); at 1x the taller one, as
@@ -136,21 +145,21 @@ function layoutCanvas(){
   if (ov && view){
     // The dock: the panel strip in the battlefield's bottom right corner, or its top right one
     // (sidePanel.dockTop, the arrow button). The page's buttons stack beside it (controls.js). The
-    // engine's Do/Run/X menu is drawn in the canvas, under the strip: while it overlaps the strip,
-    // the strip steps aside. decisions/2026-12-29-dock-right-messages-lifted.md.
-    var ph = sidePanel.panelHeight(), sw = 640 * view.scale, sl = view.left + view.width - sw;
+    // engine's menus are shown above it (page/menus.js); with an engine that does not report them, the strip
+    // steps aside while the Do/Run/X menu overlaps it. decisions/2026-12-29-dock-right-messages-lifted.md.
+    var pk = Math.min(ui, view.width / 640), ph = sidePanel.panelHeight(), sw = 640 * pk, sl = view.left + view.width - sw;
     var dtop = sidePanel.dockTop();
     // At the top: flush with the edge, in combat below the engine's bar there (whose turn it is).
     var bar = window.__ja2GameState && window.__ja2GameState.battle ? TOP_BAR * view.scale : 0;
-    var st = view.top + (dtop ? bar : (view.bfH - ph) * view.scale);
-    var m = window.__ja2GameState && window.__ja2GameState.touchMenu;
+    var st = view.top + (dtop ? bar : view.height - ph * pk);
+    var gs = window.__ja2GameState, m = gs && !gs.menus && gs.touchMenu;
     var menuCovered = !!m && left + (m.x + m.w) * cssW / fbW > sl && left + m.x * cssW / fbW < sl + sw &&
-                      top + (m.y + m.h) * cssH / fbH > st && top + m.y * cssH / fbH < st + ph * view.scale;
+                      top + (m.y + m.h) * cssH / fbH > st && top + m.y * cssH / fbH < st + ph * pk;
     strip = true;
     // The arrow left of the strip; where the strip is as wide as the window, at the button bar's left end,
     // which leaves it room (dock.room, controls.js). At the top the guide's book is there too, above the
     // arrow or right of it (guide.js: --ja2-col from the window's right edge, --ja2-top).
-    var K = __ja2Pixels.key, beside = sl >= K + 16, sb = st + ph * view.scale;    // K: the arrow and the book
+    var K = __ja2Pixels.key, beside = sl >= K + 16, sb = st + ph * pk;    // K: the arrow and the book
     if (dtop){
       var root = document.documentElement.style;
       root.setProperty('--ja2-col', vw - (beside ? sl : 2 * K + 32) + 'px');
@@ -158,9 +167,15 @@ function layoutCanvas(){
     }
     tx = beside ? sl - K - 8 : 8; ty = beside ? (dtop ? sb - K : st) : dtop ? sb + 8 : st - K - 8;
     sidePanel.setStrip(!menuCovered);
-    if (!menuCovered) sidePanel.placeStrip(sl, st, view.scale);
-    keepStrip = { left: sl, top: st, width: sw, height: ph * view.scale };   // also while it steps aside
+    if (!menuCovered) sidePanel.placeStrip(sl, st, pk);
+    keepStrip = { left: sl, top: st, width: sw, height: ph * pk };   // also while it steps aside
     dock = { top: dtop, strip: keepStrip, panelH: ph, room: beside ? 0 : dtop ? 2 * K + 40 : K + 16 };
+  } else if (ov){
+    // The shop: the trader's part in the top left corner, his customer's panel in the bottom right one, both as big
+    // as the controls, or as fits.
+    var tk = Math.min(ui, vw / 640, vh / (SHOP_H + PANEL_ROWS));
+    sidePanel.setStrip(true);
+    sidePanel.placeStrip(left + cssW - 640 * tk, vh - top - sidePanel.panelHeight() * tk, tk);
   } else {
     sidePanel.setStrip(strip);
     if (strip){
@@ -190,6 +205,10 @@ function layoutCanvas(){
   c.style.setProperty('clip-path', clip, 'important');
   _fitBusy = false;
   if (!side) sidePanel.place();
+  // The menus: the shop beside the page's buttons at the right edge, and above the panel or left of its column.
+  var k1 = cssW / fbW, shopW = (side ? left + cssW : vw - __ja2Pixels.key - 16) - Math.max(0, left);
+  var shopH = ov ? vh - PANEL_ROWS * (tk || 0) : (fbH - PANEL_ROWS) * k1;
+  engineMenus.layout(field ? { left: left, top: top, k: k1, size: ui, shopK: Math.min(ui, shopW / SHOP_W, shopH / SHOP_H) } : null);
   // The battlefield or what to keep clear changed (a resize, the × hid the strip, the other panel came up):
   // a 'ja2view' event, as after a zoom, so controls.js and the guide's marks follow.
   var vkey = view ? JSON.stringify([view.left, view.top, view.width, view.height, view.keep]) : '';
@@ -213,7 +232,8 @@ setInterval(layoutCanvas, 500);
 // The engine (ja2_pump_frame) calls this on every screen change. Overlay/transition
 // screens (message box, fade) keep the current presentation mode so a dialog over
 // the battle screen doesn't suddenly zoom the whole view.
-function presentation(screen){ return sidePanel.sideScreen(screen) ? 'side' : sidePanel.floating(screen) ? 'over' : isFullFrame(screen) ? 'full' : rail(screen) ? 'rail' : 'ui'; }
+function presentation(screen){ return (screen === SHOPKEEPER_SCREEN ? 'shop ' : '') + kind(screen); }
+function kind(screen){ return sidePanel.sideScreen(screen) ? 'side' : sidePanel.floating(screen) ? 'over' : isFullFrame(screen) ? 'full' : rail(screen) ? 'rail' : 'ui'; }
 // The overlay's strip steps aside while the engine's touch menu is up, if they overlap, and at the top it
 // makes room for the engine's bar in combat (layoutCanvas).
 var TOP_BAR = 20;                // framebuffer px: Interface.cc, CreateTopMessage

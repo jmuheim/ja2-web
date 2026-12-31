@@ -38,7 +38,7 @@ Everything this fork changed and added since [ja2-web](https://github.com/Virtas
 
 ## Display and sound
 
-- **Bigger game**: `?scale`, and a scale setting on the options screen ([parameter](decisions/2026-12-13-scale-parameter.md), [setting](decisions/2026-12-14-scale-setting-on-options-screen.md)).
+- **Bigger map, bigger controls**, each in a size of its own, set on the options screen: the map (also `?scale`, 1.25× by default, after a restart), and the panel, the buttons and the engine's menus, conversations and the shop (also `?controls`, 1.5× by default, at once) ([decision](decisions/2026-12-31-controls-size-apart-from-the-map.md), [`?scale`](decisions/2026-12-13-scale-parameter.md), [the first setting](decisions/2026-12-14-scale-setting-on-options-screen.md)).
 - **Full screen** as a switch on the options screen, to hide the iPad's bar with the clock ([decision](decisions/2026-12-29-full-screen-on-the-ipad.md)).
 - **The bottom panel over the map**, so the battlefield fills the window ([decision](decisions/2026-12-20-panel-over-the-map.md)). It is in the bottom right corner with the buttons above it; an arrow moves both to the top right, flush with the edge, and back ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
 - **The selected merc's inventory** comes up by itself. With several mercs selected, their portraits are above the buttons, the leader's in gold; a tap on one gives that merc the lead and keeps the group ([decision](decisions/2026-12-29-dock-right-messages-lifted.md)).
@@ -141,6 +141,7 @@ The first commits after v1.0.4, one for each, in this order (`git log --reverse 
 | 0045 | The ways out of a sector and the vehicles in the game state, and a call that goes there, leaves, gets in or out, or opens the map to drive off; fixes: on the first underground level a map edge can be left without the whole squad beside it, and whoever is selected stays selected when others leave by the map ([decision](decisions/2026-12-30-exit-icons.md)) |
 | 0046 | Fix: a click right after a load no longer counts as the second half of a double click, which lost a right click and made the merc run after a left one ([decision](decisions/2026-12-30-shoot-at-the-other-level.md)) |
 | 0047 | A finger resting on an item of the sector inventory shows its details, as a copy to look at, instead of closing the view ([decision](decisions/2026-12-31-details-in-the-sector-inventory.md)) |
+| 0048 | The menus and boxes on the battlefield and in the shop in the game state, with their places in the frame, so the page can show them bigger ([decision](decisions/2026-12-31-controls-size-apart-from-the-map.md)) |
 
 ## Debugging and tests
 

@@ -8,6 +8,11 @@
   /* The bottom panel in a column beside the battlefield, on wide screens (sidePanel). */
   #ja2-side{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   #ja2-side[hidden]{display:none}
+  /* The engine's menus on the battlefield, in the size of the controls (page/menus.js): above our buttons (50, 51). */
+  #ja2-menus{position:fixed;inset:0;z-index:52;pointer-events:none}
+  #ja2-menus canvas{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #ja2-menus [hidden]{display:none}
+  #ja2-menus div{position:absolute;background:#2f2417}
   /* The arrow beside the panel strip that moves the dock (panel, avatars and button bar) between the
      battlefield's bottom right and top right corner (sidePanel.placeToggle). */
   #ja2-panel-x{position:absolute;z-index:3}
@@ -74,25 +79,26 @@
   .ja2-releases ul{max-height:none;margin:0;padding:0 0 0 18px;list-style:square;overflow:visible}
   .ja2-releases li{padding:2px 0;border:0;font:400 15px/1.45 system-ui,-apple-system,sans-serif;color:#c9bda0}
   .ja2-releases li::marker{color:#8a6838}
-  /* Scale for the next start and the log button, on the options screen only (scaleSetting). */
+  /* The sizes, our other options and the log button, on the options screen only (scaleSetting): groups that wrap. */
   #ja2-scale{position:fixed;z-index:50;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 12px);
-   display:flex;flex-direction:column;align-items:center;gap:calc(4*var(--px));padding:calc(6*var(--px));
+   display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:calc(4*var(--px)) calc(13*var(--px));padding:calc(6*var(--px));
+   box-sizing:border-box;width:max-content;max-width:min(calc(690*var(--px)),calc(100vw - 24px));
    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   #ja2-scale[hidden],#ja2-scale .row[hidden],#ja2-scale .choices[hidden],#ja2-scale .note[hidden]{display:none}
-  #ja2-scale .line,#ja2-scale .row{display:flex;align-items:center}
+  #ja2-scale .line,#ja2-scale .choices{display:contents}
+  #ja2-scale .row,#ja2-scale .acts{display:flex;align-items:center}
+  #ja2-scale .acts{order:1}
   #ja2-scale .row span{margin:0 calc(6*var(--px)) 0 calc(3*var(--px))}
-  #ja2-scale .choices{display:flex;align-items:center;gap:calc(13*var(--px))}
-  #ja2-scale .sep{width:calc(8*var(--px))}
-  #ja2-scale .note{max-width:380px;padding:2px 4px;font:400 13px/1.35 system-ui,-apple-system,sans-serif;color:#c9bda0;text-shadow:none;text-align:center}
+  #ja2-scale .note{order:2;flex:0 1 380px;padding:2px 4px;font:400 13px/1.35 system-ui,-apple-system,sans-serif;color:#c9bda0;text-shadow:none;text-align:center}
   /* A phone: the game's options leave a strip at each side, so a narrow column there, the note beside the right one. */
   @media (max-height:460px){
     #ja2-scale{right:calc(env(safe-area-inset-right) + 4px);padding:calc(4*var(--px))}
-    #ja2-scale .line,#ja2-scale .row{flex-direction:column;align-items:stretch;text-align:center}
+    #ja2-scale .line,#ja2-scale .row,#ja2-scale .acts{display:flex;flex-direction:column;align-items:stretch;text-align:center}
     #ja2-scale .row span{margin:0 0 4px}
-    #ja2-scale .choices{position:fixed;left:calc(env(safe-area-inset-left) + 4px);top:calc(env(safe-area-inset-top) + 12px);flex-direction:column;align-items:stretch;gap:10px;
+    #ja2-scale .choices{position:fixed;left:calc(env(safe-area-inset-left) + 4px);top:calc(env(safe-area-inset-top) + 12px);display:flex;flex-direction:column;align-items:stretch;gap:10px;
      padding:calc(4*var(--px));background:inherit;box-shadow:inherit;image-rendering:inherit}
     #ja2-scale .px-key{min-width:86px;padding:0 4px}
-    #ja2-scale .sep{width:auto;height:8px}
+    #ja2-scale .acts{margin-top:8px}
     #ja2-scale .note{position:absolute;top:0;right:calc(100% + 6px);width:220px;padding:9px 10px;background:#14110d;box-shadow:inherit}
   }
   /* --- The loading screen, as the start page (launcher.html): a frame of metal on a trace of rust, the name in gold.

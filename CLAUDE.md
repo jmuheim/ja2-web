@@ -17,15 +17,17 @@ This is a fork of [Virtastic/ja2-web](https://github.com/Virtastic/ja2-web) (JA2
   | The look of our controls and screens: metal, pixel icons, their size (`px-key`, `px-frame`, `--px`, `--key`, `--big`) | `play/page/pixels.js` |
   | The letters in pixels: our own fonts, the game's (`px-caps`, `px-plain`, `px-gold`); the start page and the privacy page load it and `pixels.js` too | `play/page/letters.js` |
   | Loading screen, start-up watch | `play/page/boot.js` |
+  | Pieces of the engine's frame in canvases of our own: the frame as it is uploaded, touches handed back | `play/page/frame-copy.js` |
   | Screen constants, side panel, panel over the map | `play/page/side-panel.js` |
+  | The engine's menus on the battlefield, enlarged to the size of the controls | `play/page/menus.js` |
   | Zoom, canvas layout, screen changes, game state, toast | `play/page/layout.js` |
   | Loading `controls.js`, live reload (`?dev`) | `play/page/hosts.js` |
-  | Start resolution, audio context | `play/page/resolution.js` |
+  | Start resolution, the sizes of the map and the controls and their defaults, audio context | `play/page/resolution.js` |
   | Own data folder (`?src=local`) | `play/page/own-data.js` |
   | Own game from a ZIP: screen, messages, choice on the options screen (unpacking: `play/import-worker.js`) | `play/page/own-zip.js` |
   | Cloud Locker (`?src=cloud`, unused here) | `play/page/cloud.js` |
   | Savegame backup, export, import | `play/page/saves.js` |
-  | Options screen (scale, touch controls), flight recorder, restart and stuck watch, engine log | `play/page/options.js` |
+  | Options screen (sizes, touch controls), flight recorder, restart and stuck watch, engine log | `play/page/options.js` |
   | What's new, the question before an update (`play/releases.json`) | `play/page/whats-new.js` |
   | The ways out of a sector and the vehicles as icons on the battlefield; the two switches there: exits, aim at both levels | `play/page/exits.js` |
   | Engine memory, `Module`, sync, audio resume, frame pump | `play/page/engine.js` |

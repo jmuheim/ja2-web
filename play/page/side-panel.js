@@ -30,10 +30,9 @@ window.__ja2Screen = (typeof window.__ja2Screen === 'number') ? window.__ja2Scre
 // Side panel, for wide screens (a phone in landscape): the battlefield takes the whole height and the
 // bottom panel goes into a column on its right, cut into three pieces stacked at its bottom. The
 // engine still draws the panel at the bottom of its framebuffer. The page clips the canvas at the
-// panel's top edge and, on every frame the engine draws, copies the pieces into the column - from the
-// frame the engine uploads to WebGL (texSubImage2D: the whole frame, BGRA, straight from the wasm
-// heap, so nothing is read back from the GPU). Touches and clicks on the column are replayed on the
-// canvas at the same spot of the panel, so the engine takes them as touches on its own panel.
+// panel's top edge and, on every frame the engine draws, copies the pieces into the column. Touches and
+// clicks on the column are replayed on the canvas at the same spot of the panel, so the engine takes them
+// as touches on its own panel (both: page/frame-copy.js).
 // Switched on at boot together with the resolution (sideRes); see
 // decisions/2026-12-15-side-panel-on-wide-screens.md.
 var SIDE_COL_W = 247;   // framebuffer px: the column, as wide as the widest piece
@@ -71,7 +70,7 @@ var sidePanel = (function(){
   var SM_PROBE = [[6,57,97,123], [30,90,141,172], [55,82,149,180], [80,98,141,164], [105,57,72,98], [130,41,56,82],
                   [155,41,56,82], [180,123,133,148], [200,32,40,49], [548,41,56,82], [565,41,56,82], [582,32,56,82],
                   [599,41,60,90], [616,41,60,90], [630,32,56,82], [637,90,97,106]];
-  var on = false, el = null, ctx = null, hooked = false, broken = false;
+  var on = false, el = null, ctx = null;
   // Strip: the whole panel in one piece at the bottom, where the zoomed battlefield would cover it
   // (zoom, below). Same copying and the same replayed touches as the column.
   var strip = false;
@@ -86,17 +85,13 @@ var sidePanel = (function(){
   var mode = 'team', seen = null, told = false;
   var images = {};               // mode → ImageData of that panel, reused every frame
   var pieces = null;             // where they go: [{a, b, x, y, w, h, end}], for this mode and column height
-  var touches = new Map();       // finger on the column → the touch replayed on the canvas
-  var nextId = 1, lastMouse = null;
-  // A release reaches the canvas at least this long after its press: the engine looks at the button
-  // once a frame, and a quicker tap could come and go in between.
-  var UP_MS = 50, downAt = 0;
+  var cancelTouches = function(){};   // the column went away under a finger: let go of it (page/frame-copy.js)
 
   function sideScreen(screen){ return on && (screen === GAME_SCREEN || screen === SHOPKEEPER_SCREEN); }
   function active(){ return !!window.__ja2Booted && sideScreen(window.__ja2Screen); }
   // The panel is copied for the column or for the strip (also while the overlay's strip is hidden).
-  function copying(){ return active() || ((strip || over) && !!window.__ja2Booted && window.__ja2Screen === GAME_SCREEN); }
-  function floating(screen){ return over && screen === GAME_SCREEN; }
+  function copying(){ return active() || ((strip || over) && !!window.__ja2Booted && (window.__ja2Screen === GAME_SCREEN || floating(window.__ja2Screen))); }
+  function floating(screen){ return over && (screen === GAME_SCREEN || screen === SHOPKEEPER_SCREEN); }
 
   function isSM(px, w, h){
     var row = (h - 140 + SM_PROBE_Y) * w + ((w - 640) >> 1), hit = 0;
@@ -136,34 +131,12 @@ var sidePanel = (function(){
     else { mode = want; seen = null; pieces = null; layoutCanvas(); }   // new clip
     if (!pieces) arrange();
     var p = PANELS[mode], img = images[mode] || (images[mode] = ctx.createImageData(640, p.h));
-    var src = new Uint32Array(px.buffer, px.byteOffset, w * h), dst = new Uint32Array(img.data.buffer);
-    for (var y = 0, i = 0; y < p.h; y++){
-      for (var s = (h - p.h + y) * w + ((w - 640) >> 1), end = s + 640; s < end; s++, i++){
-        var v = src[s];
-        dst[i] = (v & 0xff00ff00) | ((v >>> 16) & 0xff) | ((v & 0xff) << 16);   // BGRA → RGBA
-      }
-    }
+    engineFrame.copy(px, w, (w - 640) >> 1, h - p.h, img);
     pieces.forEach(function(r){
       ctx.putImageData(img, r.x - r.a, r.y, r.a, 0, r.w, r.h);
       finish(img, r);
     });
   }
-  // The engine uploads each frame it draws in one texSubImage2D call; paint from it while it's there.
-  function hook(){
-    var gl = window.Module && Module.ctx;
-    if (hooked || !gl) return;
-    hooked = true;
-    var orig = gl.texSubImage2D;
-    gl.texSubImage2D = function(target, level, x, y, w, h, format, type, px){
-      var r = orig.apply(this, arguments), c = Module.canvas;
-      if (!broken && px && px.buffer && !x && !y && w === c.width && h === c.height && copying()){
-        try { paint(px, w, h); }
-        catch(e){ broken = true; console.error('[side panel] stopped', e); }
-      }
-      return r;
-    };
-  }
-
   // A point on the column (client px) → the same spot of the panel on the canvas, or null between
   // the pieces.
   function toCanvas(cx, cy){
@@ -178,58 +151,6 @@ var sidePanel = (function(){
     var fy = c.height - p.h + (v - hit.y) * p.h / hit.h;
     return { x: cr.left + fx * cr.width / c.width, y: cr.top + fy * cr.height / c.height };
   }
-  // Replayed touches are plain objects: Emscripten's handler only reads these fields, controls.js also panel.
-  // Their own ids, so they never mix with fingers on the battlefield.
-  function finger(id, p){
-    return { panel:true, identifier:id, clientX:p.x, clientY:p.y, screenX:p.x, screenY:p.y, pageX:p.x + scrollX, pageY:p.y + scrollY };
-  }
-  function onTouch(e){
-    e.preventDefault(); e.stopPropagation();
-    var changed = [];
-    for (var i = 0; i < e.changedTouches.length; i++){
-      var t = e.changedTouches[i], p = toCanvas(t.clientX, t.clientY), cur = touches.get(t.identifier);
-      if (e.type === 'touchstart'){
-        if (!p) continue;                                // between the pieces: nothing
-        cur = finger(1000000 + nextId++, p);
-        touches.set(t.identifier, cur);
-      } else {
-        if (!cur) continue;
-        if (p) touches.set(t.identifier, cur = finger(cur.identifier, p));   // off the pieces: stays put
-        if (e.type !== 'touchmove') touches.delete(t.identifier);
-      }
-      changed.push(cur);
-    }
-    if (changed.length) dispatch(touchEvent(e.type, changed), e.type === 'touchstart', e.type === 'touchend');
-  }
-  function touchEvent(type, changed){
-    var all = Array.from(touches.values()), ev = new Event(type, { bubbles:true, cancelable:true });
-    Object.defineProperties(ev, { touches:{ value:all }, targetTouches:{ value:all }, changedTouches:{ value:changed } });
-    return ev;
-  }
-  // The column went away under a finger (another screen): let go of it, so the engine holds nothing.
-  function cancelTouches(){
-    if (!touches.size) return;
-    var held = Array.from(touches.values());
-    touches.clear();
-    Module.canvas.dispatchEvent(touchEvent('touchcancel', held));
-  }
-  // Mouse (desktop): the same, button for button. SDL takes mouseup on the whole document, so the
-  // column's own events stop here.
-  function onMouse(e){
-    e.stopPropagation();
-    var p = toCanvas(e.clientX, e.clientY) || (e.type === 'mouseup' ? lastMouse : null);
-    if (!p) return;
-    lastMouse = p;
-    dispatch(new MouseEvent(e.type, { bubbles:true, cancelable:true, view:window,
-      clientX:p.x, clientY:p.y, screenX:p.x, screenY:p.y, button:e.button, buttons:e.buttons }),
-      e.type === 'mousedown', e.type === 'mouseup');
-  }
-  function dispatch(ev, down, up){
-    var wait = up ? downAt + UP_MS - performance.now() : 0;
-    if (down) downAt = performance.now();
-    if (wait > 0) setTimeout(function(){ Module.canvas.dispatchEvent(ev); }, wait);
-    else Module.canvas.dispatchEvent(ev);
-  }
   function build(){
     el = document.createElement('canvas');
     el.id = 'ja2-side'; el.hidden = true; el.width = SIDE_COL_W;
@@ -237,11 +158,8 @@ var sidePanel = (function(){
     wrap.appendChild(el);
     wrap.style.setProperty('--side-texture', 'url("data:image/svg+xml,' + encodeURIComponent(TEXTURE) + '")');
     ctx = el.getContext('2d');
-    ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function(type){
-      el.addEventListener(type, onTouch, { passive:false });
-    });
-    ['mousedown', 'mousemove', 'mouseup'].forEach(function(type){ el.addEventListener(type, onMouse); });
-    el.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+    cancelTouches = handOver(el, toCanvas);
+    engineFrame.add(function(px, w, h){ if (copying()) paint(px, w, h); });
     toggle = document.createElement('button');
     toggle.id = 'ja2-panel-x'; toggle.type = 'button'; toggle.className = 'px-key'; toggle.hidden = true;
     toggle.addEventListener('click', function(){
@@ -275,7 +193,6 @@ var sidePanel = (function(){
     placeToggle: function(x, y){
       if (x == null && !toggle) return;
       if (!el) build();
-      hook();
       toggle.hidden = x == null;
       if (x == null) return;
       if (toggle.dataset.to !== (dockTop ? 'lower' : 'raise')) toggle.innerHTML = __ja2Pixels.icon(toggle.dataset.to = dockTop ? 'lower' : 'raise');
@@ -286,7 +203,6 @@ var sidePanel = (function(){
     place: function(left, top, k, fbH){
       if (!on) return;
       if (!el) build();
-      hook();
       el.parentNode.classList.toggle('side', left != null);
       if (left == null){ el.hidden = true; cancelTouches(); return; }
       if (el.height !== fbH - PANEL_ROWS){ el.height = fbH - PANEL_ROWS; pieces = null; }
@@ -309,7 +225,6 @@ var sidePanel = (function(){
     },
     placeStrip: function(left, top, k){
       if (!el) build();
-      hook();
       var h = PANELS[mode].h;
       if (el.width !== 640 || el.height !== h){ el.width = 640; el.height = h; pieces = null; }
       el.style.left = left + 'px'; el.style.top = top + 'px';

@@ -1,6 +1,6 @@
 # Set the scale on the options screen
 
-- **Status:** implemented; not tested on the iPad yet
+- **Status:** implemented; not tested on the iPad yet. Since 2026-12-31 the setting is called "Map", and "Controls" is beside it, see [The controls in a size of their own](2026-12-31-controls-size-apart-from-the-map.md)
 - **Date:** 2026-12-14
 
 ## Context

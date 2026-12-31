@@ -583,8 +583,8 @@
     var g = null;         // the gesture we hold: {mode:'hold'|'drag'|'wait'|'pan'|'right'|'early', id, start, x0, y0, x, y, ...}
     var last = null;      // previous plain tap {t, x, y} - a candidate first tap of a double tap
     var passAll = false;  // not ours: let every event through until the last finger lifts
-    var passedAt = 0, passedFrame = 0;   // when, and in which engine frame, the engine got the touchstart we had held back
-    var sideAt = null;    // the fingers on the panel's own canvas (#ja2-side), {x, y}: the page moves their touches
+    var passedAt = -Infinity, passedFrame = -Infinity;   // when, and in which engine frame, the engine got the touchstart we had held back
+    var sideAt = null;    // the fingers on the canvas of the panel (#ja2-side) or a menu (#ja2-menus), {x, y}: the page moves their touches
                           // to where the panel is on the game's canvas, and these come here as well
     var replaying = new WeakSet();
 
@@ -778,7 +778,7 @@
 
     function onTouch(e){
       if (replaying.has(e) || original.on()) return;   // our own replay, or Stracciatella's controls: SDL gets it
-      if (e.target && e.target.id === 'ja2-side'){ if (e.type === 'touchstart') sideAt = midpoint(e.touches); return; }
+      if (e.target && (e.target.id === 'ja2-side' || e.target.parentNode && e.target.parentNode.id === 'ja2-menus')){ if (e.type === 'touchstart') sideAt = midpoint(e.touches); return; }
       if (e.isTrusted) sideAt = null;
       if (passAll){
         if (e.type !== 'touchstart' && e.touches.length === 0) passAll = false;

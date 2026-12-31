@@ -10,8 +10,9 @@
   var KEY = 'ja2_exits', GAME = 5;          // GAME: ScreenID GAME_SCREEN
   var H = 27, GAP = 6, PIN = 26, ROOF = 42; // a button's height (as our others: update), its distance from the rest, from the place; how high a vehicle is
   var DIRS = { north:[0, -1], south:[0, 1], west:[-1, 0], east:[1, 0] };
-  // What a button must not cover: the page's own controls over the battlefield
-  var OTHERS = '#ja2-tools,#ja2-right,#ja2-zoom,#ja2-guide-btn,#ja2-marks-off,#ja2-exits-btn,#ja2-aim-btn,#ja2-field .top,#ja2-field .row,#ja2-field .foot button';
+  // What a button must not cover, or be under: the page's own controls over the battlefield, and the engine's menus
+  // and speeches as the page shows them (page/menus.js)
+  var OTHERS = '#ja2-tools,#ja2-right,#ja2-zoom,#ja2-guide-btn,#ja2-marks-off,#ja2-exits-btn,#ja2-aim-btn,#ja2-field .top,#ja2-field .row,#ja2-field .foot button,#ja2-menus canvas';
 
   var pixels = window.__ja2Pixels, icon = pixels.icon;     // page/pixels.js
   var TURN = { north:0, east:90, south:180, west:270 };

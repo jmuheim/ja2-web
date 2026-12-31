@@ -16,14 +16,36 @@ var DEFAULT_RES = '640x480';
 // Cap the internal resolution so an oversized window doesn't make JA2's per-frame
 // software surface blits expensive. Adjustable.
 var MAX_RES_W = 2560, MAX_RES_H = 1440;
-// ?scale=1.5 renders at window/1.5 and lets the engine upscale, so JA2's fixed-pixel UI gets
-// bigger on tablets. Remembered (a home-screen web app starts without the query); ?scale=1 resets.
+// What a player starts with who has chosen nothing on the options screen (user, 2026-12-31): the map a little bigger
+// than its pixels, what one taps and reads bigger still.
+var MAP_SCALE = 1.25, CONTROLS_SIZE = 1.5;
+// ?scale=1.5 renders at window/1.5 and lets the engine upscale: the map gets bigger, with less of it in view.
+// Remembered (a home-screen web app starts without the query).
 function uiScale(){
   var m = location.search.match(/[?&]scale=(\d+(?:\.\d+)?)/), s;
   if (m){ s = +m[1]; try { localStorage.setItem('ja2_scale', String(s)); } catch(e){} }
   else { try { s = +localStorage.getItem('ja2_scale'); } catch(e){} }
-  return (s > 1) ? s : 1;
+  return Math.max(1, s || MAP_SCALE);
 }
+// The size of what one taps and reads on the battlefield, apart from the map's: the panel, our buttons, the engine's
+// menus (page/menus.js). CSS px per pixel of the game, 1 to 2, remembered. ?controls=1.5 sets it too. Unlike the
+// scale it holds at once, the page shows all of these itself.
+// decisions/2026-12-31-controls-size-apart-from-the-map.md.
+var controlsSize = (function(){
+  var m = location.search.match(/[?&]controls=(\d+(?:\.\d+)?)/), size = CONTROLS_SIZE;
+  function set(f){
+    size = Math.max(1, Math.min(2, f));
+    try { localStorage.setItem('ja2_controls', String(size)); } catch(e){}
+  }
+  if (m) set(+m[1]);
+  else try { size = +localStorage.getItem('ja2_controls') || CONTROLS_SIZE; } catch(e){}
+  return {
+    get: function(){ return size; },
+    set: set,
+    // Where a pixel of the map takes k CSS px. 1x is the game's own size, on a phone that is less than 1 CSS px.
+    at: function(k){ return size > 1 ? size : Math.min(1, k); }
+  };
+})();
 function windowRes(){
   var vw = window.innerWidth, vh = window.innerHeight;
   if (!vw || !vh) return DEFAULT_RES;                        // 0x0 (headless) → safe default

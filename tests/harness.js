@@ -32,7 +32,9 @@ async function waitFor(fn, ms, what) {
 }
 
 class Game {
-  // opts: w, h (CSS px of the frame), query (added to index.html?), touch
+  // opts: w, h (CSS px of the frame), query (added to index.html?), touch, dpr (what the page takes the display for),
+  // sizes: 'default' for the map and the controls as a new player gets them; else both are 1x (most tests are written
+  // in the game's own pixels) or as the query says.
   constructor(opts) {
     this.opts = Object.assign({ w: 1024, h: 768, query: '', touch: false }, opts);
     this.errors = [];
@@ -56,7 +58,8 @@ class Game {
     // allow: the page asks for these on a real device; harmless here.
     f.allow = 'cross-origin-isolated; fullscreen; clipboard-write';
     // autoplay: the page starts the game without the Play button (autoplay: false tests the button).
-    const q = [o.query, o.autoplay === false ? '' : 'autoplay', ENGINE ? 'engine=' + ENGINE : ''].filter(Boolean).join('&');
+    const sizes = o.sizes === 'default' ? '' : ['scale', 'controls'].filter((k) => !new RegExp('(^|&)' + k + '=').test(o.query)).map((k) => k + '=1').join('&');
+    const q = [o.query, sizes, o.autoplay === false ? '' : 'autoplay', ENGINE ? 'engine=' + ENGINE : ''].filter(Boolean).join('&');
     f.src = '../index.html' + (q ? '?' + q : '');
     document.getElementById('stage').appendChild(f);
     // The frame's window is the new document's once its URL is index.html.
@@ -110,6 +113,7 @@ class Game {
       return of(input, init);
     };
     if (this.opts.touch) Object.defineProperty(w.navigator, 'maxTouchPoints', { get: () => 5, configurable: true });
+    if (this.opts.dpr) Object.defineProperty(w, 'devicePixelRatio', { get: () => this.opts.dpr, configurable: true });
     // __ja2SetScreen is defined by an inline script; wrap it once it exists.
     const wrapScreen = () => {
       const orig = w.__ja2SetScreen;

@@ -1,6 +1,6 @@
 # Enlarge the game with `?scale`
 
-- **Status:** implemented; the user plays with `?scale=1.5`. Since 2026-12-14 the scale can also be set on the options screen, see [2026-12-14-scale-setting-on-options-screen.md](2026-12-14-scale-setting-on-options-screen.md)
+- **Status:** implemented. Since 2026-12-14 the scale can also be set on the options screen, see [2026-12-14-scale-setting-on-options-screen.md](2026-12-14-scale-setting-on-options-screen.md). Since 2026-12-31 it is the map's only, 1.25× by default; the controls have [a size of their own](2026-12-31-controls-size-apart-from-the-map.md)
 - **Date:** 2026-12-13
 
 ## Context

@@ -376,7 +376,7 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
     }
   });
 
-  test('options screen: scale setting, log button, frame', async (t) => {
+  test('options screen: size settings, log button, frame', async (t) => {
     const g = t.game;
     await g.click(...menuButton(g, MENU.PREFERENCES));
     await g.waitScreen(SCREEN.OPTIONS);
@@ -398,6 +398,14 @@ session('desktop 1024x768', { w: 1024, h: 768, query: 'side=0&overlay=0' }, (tes
       scale.querySelector('[data-scale="1"]').click();
       t.ok(+(g.win.localStorage.getItem('ja2_scale') || 1) === 1, 'back to 1×');
     }
+    // The controls' own size, at once and without touching the map's.
+    const sizes = Array.from(scale.querySelectorAll('[data-controls]')).map((b) => +b.dataset.controls), size = (f) => scale.querySelector('[data-controls="' + f + '"]');
+    t.ok(sizes[0] === 1 && sizes.indexOf(1.5) > 0, 'sizes for the controls offered: ' + sizes.join(', '));
+    size(1.5).click();
+    t.eq([g.win.localStorage.getItem('ja2_controls'), g.win.controlsSize.get(), size(1.5).classList.contains('on'), size(1).classList.contains('on')], ['1.5', 1.5, true, false], 'stored, in use, marked');
+    t.eq(+g.win.localStorage.getItem('ja2_scale'), 1, 'the map keeps its own');
+    size(1).click();
+    t.eq([g.win.controlsSize.get(), size(1).classList.contains('on')], [1, true], 'back to 1×');
     // Shots and throws at both levels, or only at the one shown: told to the engine at once, remembered.
     const aim = (k) => scale.querySelector('[data-aim=' + k + ']'), key = () => g.win.localStorage.getItem('ja2_aim');
     const told = [], M = g.win.Module, tell = M._ja2_aim_any_level;
@@ -1214,11 +1222,11 @@ session('tablet 1180x706, touch, panel over the map', { w: 1180, h: 706, touch: 
 
 // The rubber band's group and the engine's messages, on the iPad, the iPhone and a long, low phone (Android,
 // 20:9), whose panel fills the column up to the guide's book, and an iPad on end with a big scale, whose panel
-// is as wide as the window. The save: F12, real time, Mud66, Cliff and
-// Hamous on foot (TRUCK_SAVE below).
-[['tablet 1194x834', { w: 1194, h: 834, touch: true }], ['phone 734x393', { w: 734, h: 393, touch: true }],
- ['phone 915x412', { w: 915, h: 412, touch: true }],
- ['tablet 834x1194, scale 1.5', { w: 834, h: 1194, touch: true, query: 'scale=1.5' }]].forEach(([device, opts]) => {
+// is as wide as the window. All with the controls in the size a new player gets. The save: F12, real time, Mud66,
+// Cliff and Hamous on foot (TRUCK_SAVE below).
+[['tablet 1194x834', { w: 1194, h: 834, touch: true, dpr: 2, sizes: 'default' }], ['phone 734x393', { w: 734, h: 393, touch: true, dpr: 3, sizes: 'default' }],
+ ['phone 915x412', { w: 915, h: 412, touch: true, dpr: 3, sizes: 'default' }],
+ ['tablet 834x1194, scale 1.5', { w: 834, h: 1194, touch: true, dpr: 2, query: 'scale=1.5&controls=1.5' }]].forEach(([device, opts]) => {
   session(device + ', touch, several mercs and messages', opts, (test) => {
     const state = (g) => g.win.__ja2GameState, names = (g, k) => state(g).mercs.filter((m) => m[k]).map((m) => m.name);
     const $ = (g, sel) => g.doc.querySelector(sel);
@@ -1254,7 +1262,7 @@ session('tablet 1180x706, touch, panel over the map', { w: 1180, h: 706, touch: 
       const lines = Object.keys(rows).map(Number).sort((a, b) => a - b), side = $(g, '#ja2-side').getBoundingClientRect();
       t.ok(lines.every((y) => rows[y].sort((a, b) => a.left - b.left).every((r, i, all) => !i || Math.abs(r.left - all[i - 1].right) < 0.6)), 'the buttons touch, without gaps');
       // decisions/2026-12-30-pixel-look.md: 27 px like the game's bigger buttons, at the size it is shown, but never less than 27 CSS px.
-      const px = g.win.__ja2Pixels, key = px.key, scale = g.win.__ja2View.scale;
+      const px = g.win.__ja2Pixels, key = px.key, scale = g.win.controlsSize.at(g.win.__ja2View.scale);
       t.ok(lines.every((y, i) => !i || Math.abs(y - lines[i - 1] - key) < 1.1), 'and so do the rows (' + lines.length + ')');
       t.ok(bar.every((r) => Math.abs(r.width - key) < 0.6 && Math.abs(r.height - key) < 0.6), 'all are ' + key + ' px');
       t.ok(key >= 27 && key <= Math.max(27, 27 * scale) + 0.1, 'as big as the game\'s own buttons, at a scale of ' + scale.toFixed(2));
@@ -1287,8 +1295,10 @@ session('tablet 1180x706, touch, panel over the map', { w: 1180, h: 706, touch: 
       const p = state(g).mercs.map((m) => m.pos);
       if (!t.ok(p.every(Boolean), 'all three are in view')) return;
       const xs = p.map((q) => q.x), ys = p.map((q) => q.y);
-      const a = g.toClient(Math.min(...xs) - 60, Math.max(4, Math.min(...ys) - 70)), b = g.toClient(Math.max(...xs) + 60, Math.max(...ys) + 25);
-      const at = (f) => [{ id: 71, x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }];
+      // From the right, because the truck is on the left and a drag that begins on it draws no band; and down first,
+      // then left: a quick one across the selected merc opens the choice of his stance instead (Real_Time_Input.cc).
+      const a = g.toClient(Math.max(...xs) + 60, Math.max(16, Math.min(...ys) - 70)), b = g.toClient(Math.min(...xs) - 60, Math.max(...ys) + 25);
+      const at = (f) => [{ id: 71, x: a.x + (b.x - a.x) * Math.max(0, 2 * f - 1), y: a.y + (b.y - a.y) * Math.min(1, 2 * f) }];
       g.touch('touchstart', at(0)); await sleep(100);
       for (let i = 1; i <= 8; i++) { g.touch('touchmove', at(i / 8)); await sleep(50); }
       await sleep(300);
@@ -1333,6 +1343,7 @@ session('tablet 1180x706, touch, panel over the map', { w: 1180, h: 706, touch: 
       t.eq(M._ja2_mute(sel().id, 1), 1, 'muted, as with the button beside the portrait');
       await waitFor(() => shown(box), 3000, 'the notice');
       t.ok(box.textContent.indexOf(sel().name) === 0 && sel().mute, 'it names ' + sel().name);
+      await sleep(1100);                                     // the slider makes room; the switches at the right follow within a second
       checkOverlaps(t, g, 'with the notice');
       box.click();
       await waitFor(() => !shown(box) && !sel().mute, 3000, 'him to speak again');
@@ -1579,7 +1590,15 @@ session('tablet 1180x706, touch, doors, vehicle, right click', { w: 1180, h: 706
     g.touch('touchend', [a, b], [b]); g.touch('touchend', [a], [a]);
     await sleep(150);
   }
-  async function rightTap(g, x, y, ms, after) { await twoFingerTap(g, x, y); await press(g, x, y, ms || 80, after || 700); }
+  const rightOn = (g) => g.doc.querySelector('#ja2-mouse [data-act="right"]').classList.contains('on');
+  // The button is let go a frame of the engine after the lift, and taps are left clicks again from there on. When the
+  // computer is busy that frame can take longer than the pause, and each later step would then be one behind.
+  async function rightTap(g, x, y, ms, after) {
+    await twoFingerTap(g, x, y);
+    await press(g, x, y, ms || 80, 0);
+    await waitFor(() => !rightOn(g), 5000, 'the end of the right click');
+    await sleep(after || 700);
+  }
   async function quickLoad(t, g, save) {
     g.FS.writeFile(SAVES + '/QuickSave.sav', g.FS.readFile(SAVES + '/' + save.file));
     g.win.__ja2GameState = null;
@@ -1627,10 +1646,9 @@ session('tablet 1180x706, touch, doors, vehicle, right click', { w: 1180, h: 706
 
   test('right click: the action mode and back; held on the ground the movement menu; Esc closes it', async (t) => {
     const g = t.game, x = 420, y = 330;
-    const right = () => g.doc.querySelector('#ja2-mouse [data-act="right"]').classList.contains('on');
     t.eq(state(g).uiMode, UI.MOVE, 'move mode');
     await rightTap(g, x, y);
-    t.eq([state(g).uiMode, right()], [UI.ACTION, false], 'a right tap: action mode, and taps are left clicks again');
+    t.eq([state(g).uiMode, rightOn(g)], [UI.ACTION, false], 'a right tap: action mode, and taps are left clicks again');
     await rightTap(g, x, y);
     t.eq(state(g).uiMode, UI.MOVE, 'again: move mode');
     await press(g, x + 80, y - 40, 80, 600);
@@ -2197,7 +2215,8 @@ session('tablet 1180x706, touch, wounded, roof, talk and shop', { w: 1180, h: 70
 // The ways out of a sector as buttons on the battlefield (play/page/exits.js, WebExits.cc;
 // decisions/2026-12-30-exit-icons.md). D13: real time, all four in front of Drassen's mine.
 const MINE_SAVE = { file: 'd13-at-the-mine.sav', sector: 'D13', screen: SCREEN.GAME };
-[['tablet 1194x834', { w: 1194, h: 834, touch: true }], ['phone 734x393', { w: 734, h: 393, touch: true }]].forEach(([device, opts]) => {
+// On the tablet the map is at 1x: the tests need the south edge and the truck in view.
+[['tablet 1194x834', { w: 1194, h: 834, touch: true, dpr: 2, query: 'scale=1&controls=1.5' }], ['phone 734x393', { w: 734, h: 393, touch: true, dpr: 3, sizes: 'default' }]].forEach(([device, opts]) => {
   session(device + ', touch, exits', opts, (test) => {
     const UI = { MOVE: 2, LEAVE: 17 };                     // MOVE_MODE, EXITSECTORMENU_MODE (Handle_UI.h)
     const state = (g) => g.win.__ja2GameState;
@@ -2438,6 +2457,195 @@ const MINE_SAVE = { file: 'd13-at-the-mine.sav', sector: 'D13', screen: SCREEN.G
       t.ok(!shown($(g, '#ja2-exits')), 'no buttons');
       t.eq(g.win.localStorage.getItem('ja2_exits'), null, 'and forgotten');
     });
+
+    test('no serious errors in the session', async (t) => { t.eq(seriousErrors(t.game), [], 'no serious errors'); });
+  });
+});
+
+// The controls in a size of their own (page/menus.js, WebMenus.cc;
+// decisions/2026-12-31-controls-size-apart-from-the-map.md): what a new player gets, the panel, the buttons and the
+// engine's menus bigger than the map, and taps on the enlarged menus.
+[['tablet 1194x834', { w: 1194, h: 834, touch: true, dpr: 2, sizes: 'default' }], ['phone 734x393', { w: 734, h: 393, touch: true, dpr: 3, sizes: 'default' }]].forEach(([device, opts]) => {
+  session(device + ', touch, size of the controls', opts, (test) => {
+    const UI = { MOVE: 2, MENU: 4 }, SIZE = 1.5, MAP = opts.w > 1000 ? 1.25 : 734 / (640 + 247);   // a phone's map takes what it gets
+    const state = (g) => g.win.__ja2GameState, near = (a, b, d) => Math.abs(a - b) <= (d || 1);
+    const menu = (g, kind) => state(g).menus.find((m) => m.k === kind);
+    const copies = (g) => Array.from(g.doc.querySelectorAll('#ja2-menus canvas')).filter(shown);
+    // The enlarged copy of box i of a menu: the copies are in the order of the menus and their boxes. In the shop
+    // the engine's menus inside the trader's part have none of their own.
+    function copy(g, kind, i) {
+      let n = 0;
+      for (const m of state(g).menus) { if (m.k === kind) return copies(g)[n + (i || 0)]; n += m.r.length; }
+      return null;
+    }
+    // A finger on the page at (x, y), on whatever is on top there.
+    async function finger(g, x, y, ms, after) {
+      const w = g.win, e = g.doc.elementFromPoint(x, y) || g.canvas;
+      const mk = () => new w.Touch({ identifier: 81, target: e, clientX: x, clientY: y, pageX: x, pageY: y, screenX: x, screenY: y });
+      e.dispatchEvent(new w.TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [mk()], targetTouches: [mk()], changedTouches: [mk()] }));
+      await sleep(ms);
+      e.dispatchEvent(new w.TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [mk()] }));
+      await sleep(after);
+    }
+    // A tap on a menu's copy at framebuffer px (x, y) of its first box, if the copy is on top there.
+    async function tapCopy(t, g, kind, x, y, after) {
+      const e = copy(g, kind), r = e.getBoundingClientRect(), b = menu(g, kind).r[0];
+      const px = r.left + (x + 0.5) * r.width / b[2], py = r.top + (y + 0.5) * r.height / b[3];
+      if (t.ok(g.doc.elementFromPoint(px, py) === e, 'the copy of "' + kind + '" is on top where a finger lands')) await finger(g, px, py, 80, after || 700);
+    }
+    // A menu is up: its copy is as big as the controls, inside the window, and shows what the engine drew.
+    async function checkCopy(t, g, kind, size) {
+      await waitFor(() => menu(g, kind) && shown(copy(g, kind)), 10000, 'the menu "' + kind + '" and its copy');
+      await sleep(500);
+      // The last frame, from the page's own hook: g.frame() moves the mouse for a new one, and that closes the shot's menu.
+      const f = g.win.engineFrame.last(), b = menu(g, kind).r[0], e = copy(g, kind), r = e.getBoundingClientRect();
+      t.ok(near(r.width, b[2] * size) && near(r.height, b[3] * size), kind + ': ' + b[2] + 'x' + b[3] + ' shown as ' + Math.round(r.width) + 'x' + Math.round(r.height));
+      t.ok(r.left >= -0.5 && r.top >= -0.5 && r.right <= opts.w + 0.5 && r.bottom <= opts.h + 0.5, 'inside the window');
+      const img = e.getContext('2d').getImageData(0, 0, b[2], b[3]).data;
+      let same = 0;
+      for (let y = 0; y < b[3]; y++) for (let x = 0; x < b[2]; x++) {
+        const i = (y * b[2] + x) * 4, j = ((b[1] + y) * f.w + b[0] + x) * 4;
+        if (Math.abs(img[i] - f.px[j + 2]) + Math.abs(img[i + 1] - f.px[j + 1]) + Math.abs(img[i + 2] - f.px[j]) < 30) same++;   // BGRA
+      }
+      t.ok(same / (b[2] * b[3]) > 0.95, 'the same picture as the engine\'s (' + (100 * same / (b[2] * b[3])).toFixed(0) + ' %)');
+      return r;
+    }
+    const files = {};
+    async function quickLoad(t, g, save) {
+      g.FS.writeFile(SAVES + '/QuickSave.sav', files[save.file]);
+      const before = state(g);
+      t.eq(g.win.Module._ja2_quick_load(), 1, 'quick load of ' + save.file);
+      await waitFor(() => state(g) !== before && state(g) && state(g).screen === SCREEN.GAME && state(g).sector === save.sector && state(g).mercs.some((m) => m.name === 'Cliff' && m.sel), 60000, save.file);
+      await sleep(2500);
+    }
+    async function lookAt(g, name) {
+      g.win.Module._ja2_world_report();
+      g.win.Module._ja2_look_at(JSON.parse(g.win.__ja2World).people.find((p) => p.name === name).id, 0);
+      let last = '', since = 0;
+      await sleep(800);
+      await waitFor(() => {
+        const now = JSON.stringify([state(g).look, state(g).mercs.map((m) => m.pos)]);
+        if (now !== last) { last = now; since = Date.now(); }
+        return Date.now() - since > 500;
+      }, 10000, 'the view to rest');
+      return state(g).look;
+    }
+    const sizes = (g) => ({ map: g.win.__ja2View.scale, panel: $side(g).width, key: g.win.__ja2Pixels.key, fb: g.canvas.width });
+    const $side = (g) => g.doc.getElementById('ja2-side').getBoundingClientRect();
+
+    test('a new player: the map at 1.25x, the panel and the buttons at 1.5x', async (t) => {
+      const g = t.game;
+      await g.waitScreen(SCREEN.MAINMENU, 60000);
+      for (const s of [TRUCK_SAVE, BELOW_SAVE, COUNTER_SAVE]) files[s.file] = g.FS.readFile(SAVES + '/' + s.file);
+      t.eq([g.win.localStorage.getItem('ja2_scale'), g.win.localStorage.getItem('ja2_controls')], [null, null], 'nothing chosen');
+      await loadTestSave(t, g, 'tap', TRUCK_SAVE);
+      const s = sizes(g);
+      t.ok(near(s.map, MAP, 0.01), 'the map at ' + s.map.toFixed(3) + ' CSS px per pixel (' + s.fb + ' across)');
+      if (opts.w > 1000) t.ok(near(s.panel, 640 * SIZE), 'the panel ' + Math.round(s.panel) + ' px wide');
+      t.ok(near(s.key, 27 * Math.floor(SIZE * opts.dpr) / opts.dpr, 0.1), 'the buttons ' + s.key + ' px');
+      checkOverlaps(t, g, 'the default sizes');
+    }, { timeout: 150000 });
+
+    test('another size of the controls holds at once, the map stays', async (t) => {
+      const g = t.game, w = g.win, was = sizes(g), set = (f) => { w.controlsSize.set(f); w.layoutCanvas(); return sizes(g); };
+      try {
+        const one = set(1);
+        t.eq([one.map, one.fb], [was.map, was.fb], 'the map is as it was');
+        t.eq(one.key, 27, 'smaller buttons');
+        if (opts.w > 1000) t.ok(near(one.panel, 640), 'a smaller panel');
+        checkOverlaps(t, g, 'the controls at 1x');
+        const two = set(2);
+        t.eq([two.map, two.fb], [was.map, was.fb], 'the map is as it was');
+        if (opts.w > 1000) t.ok(near(two.panel, opts.w), 'the panel at most as wide as the window');
+        else t.eq(two.key, was.key, 'beside the side panel not above 1.5x');
+        checkOverlaps(t, g, 'the controls at 2x');
+      } finally { set(SIZE); w.localStorage.removeItem('ja2_controls'); }
+      t.eq(sizes(g), was, 'and back');
+    });
+
+    test('the movement menu: enlarged, a tap on its icon does what the icon says', async (t) => {
+      const g = t.game, m = state(g).mercs.find((q) => q.sel), look = await lookAt(g, m.name);
+      const p = g.toClient(look.x, look.y - 12);
+      await finger(g, p.x, p.y, 450, 300);
+      await checkCopy(t, g, 'action', SIZE);
+      t.eq(state(g).uiMode, UI.MENU, 'the menu\'s mode');
+      const b = menu(g, 'action').r[0];
+      await tapCopy(t, g, 'action', b[2] >> 1, b[3] >> 1, 800);          // the middle one closes it
+      t.eq([state(g).uiMode, state(g).menus.length, copies(g).length], [UI.MOVE, 0, 0], 'the middle icon: closed, no copy left');
+    }, { timeout: 40000 });
+
+    test('zoomed in: the menu is at least as big as the map', async (t) => {
+      const g = t.game, z = g.win.__ja2Zoom, m = state(g).mercs.find((q) => q.sel);
+      const c = g.toClient(m.pos.x, m.pos.y);
+      z.by(2, c.x, c.y); await sleep(600);
+      try {
+        const p = g.toClient(m.pos.x, m.pos.y - 12);
+        await finger(g, p.x, p.y, 450, 300);
+        const k = g.canvas.getBoundingClientRect().width / g.canvas.width;
+        t.ok(k > SIZE, 'the map at ' + k.toFixed(2) + 'x now');
+        await checkCopy(t, g, 'action', k);
+        await g.press('Escape', 'Escape', 27);
+        await waitFor(() => !state(g).menus.length, 5000, 'Escape to close it');
+      } finally { z.reset(); await sleep(400); }
+    }, { timeout: 40000 });
+
+    test('a message box: enlarged, its button works', async (t) => {
+      const g = t.game;
+      await g.press('a', 'KeyA', 65);                                      // auto bandage: nobody needs it
+      await checkCopy(t, g, 'box', SIZE);
+      const b = menu(g, 'box').r[0];
+      await tapCopy(t, g, 'box', b[2] >> 1, b[3] - 18, 1200);
+      t.ok(!menu(g, 'box') && state(g).screen === SCREEN.GAME, 'OK: the box is gone');
+    }, { timeout: 40000 });
+
+    test('the shot\'s buttons stand beside the target, not over it', async (t) => {
+      const g = t.game;
+      await quickLoad(t, g, BELOW_SAVE);
+      const at = await lookAt(g, 'Cliff');
+      const pos = () => state(g).mercs.find((m) => m.name === 'Cliff').pos;
+      // The enemy is known by his place in the view with the roofs on: the lower one of Cliff's two places.
+      let c = pos();
+      await g.press('Tab', 'Tab', 9); await sleep(800);
+      if (pos().y < c.y) { await g.press('Tab', 'Tab', 9); await sleep(800); }
+      c = pos();
+      const p = g.toClient(c.x + ENEMY_BELOW[0], c.y + ENEMY_BELOW[1]);
+      await finger(g, p.x, p.y, 80, 1200);
+      if (!t.ok(at && menu(g, 'touch'), 'the shot\'s menu is up')) return;
+      const r = await checkCopy(t, g, 'touch', SIZE), q = menu(g, 'touch').at, x = g.toClient(q[0], q[1]).x;
+      t.ok(r.left - x > 20 || x - r.right > 20, 'clear of the target (' + Math.round(x) + '; ' + Math.round(r.left) + ' to ' + Math.round(r.right) + ')');
+      const ap = state(g).mercs.find((m) => m.name === 'Cliff').ap, b = menu(g, 'touch').r[0];
+      await tapCopy(t, g, 'touch', b[2] >> 1, b[3] - 24, 4000);
+      t.ok(state(g).mercs.find((m) => m.name === 'Cliff').ap < ap, 'Do: he shoots');
+    }, { timeout: 90000 });
+
+    test('at the counter: the conversation and the shop, with taps on the enlarged ones', async (t) => {
+      const g = t.game;
+      await quickLoad(t, g, COUNTER_SAVE);
+      const h = await lookAt(g, 'Herve'), p = g.toClient(h.x, h.y - 25);
+      await finger(g, p.x, p.y, 80, 110);
+      await finger(g, p.x, p.y, 80, 300);
+      await waitFor(() => state(g).talking === 'panel', 10000, 'the talk panel');
+      await sleep(1500);
+      await checkCopy(t, g, 'talk', SIZE);
+      // "Kaufen", the fifth button. The first tap may only cut the greeting short.
+      for (let i = 0; i < 6 && state(g).screen !== SHOP.SCREEN; i++) if (menu(g, 'talk')) await tapCopy(t, g, 'talk', 149, 85, 2500);
+      if (!t.eq(state(g).screen, SHOP.SCREEN, 'the shop is open')) return;
+      await sleep(1500);
+      const e = copy(g, 'shop').getBoundingClientRect(), s = $side(g), v = e.width / 536;
+      t.ok(near(e.left, 0) && near(e.top, 0) && v > MAP && v <= SIZE + 0.01, 'the trader\'s part in the corner, at ' + v.toFixed(2) + 'x');
+      t.ok(s.top >= e.bottom - 0.5 || s.left >= e.right - 0.5, 'clear of the panel');
+      const seen = (f) => { const r = [14, 262, 64, 14]; return frameStats(f, r).mean; };    // "Kontostand"
+      const paid = seen(await g.frame());
+      for (let i = 0; i < 4 && state(g).screen === SHOP.SCREEN && Math.abs(seen(await g.frame()) - paid) < 0.01; i++) {
+        await tapCopy(t, g, 'shop', ...SHOP.ITEM, 1200);
+        await tapCopy(t, g, 'shop', ...SHOP.DEAL, 1200);
+        await g.press('Enter', 'Enter', 13);                               // "Pay from your account?" Yes
+        await sleep(2000);
+      }
+      t.ok(Math.abs(seen(await g.frame()) - paid) >= 0.01, 'an item and Transaction: paid from the account');
+      for (let i = 0; i < 6 && state(g).screen === SHOP.SCREEN; i++) await tapCopy(t, g, 'shop', ...SHOP.DONE, 2500);
+      t.eq([state(g).screen, copies(g).length], [SCREEN.GAME, 0], 'Done: back on the battlefield, no copy left');
+    }, { timeout: 120000 });
 
     test('no serious errors in the session', async (t) => { t.eq(seriousErrors(t.game), [], 'no serious errors'); });
   });
