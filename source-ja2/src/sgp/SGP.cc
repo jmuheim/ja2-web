@@ -198,11 +198,11 @@ extern "C" EMSCRIPTEN_KEEPALIVE void ja2_pump_frame()
 	// Tell the page which screen is active, so it can present the tactical
 	// (GAME_SCREEN) at full browser resolution while zooming the fixed 640x480
 	// UI screens to fill (see play/index.html layoutCanvas). Fires only on change.
-	static ScreenID s_lastScreen = ERROR_SCREEN;
-	if (guiCurrentScreen != s_lastScreen)
+	static int s_lastScreen = ERROR_SCREEN;
+	if (int const screen = GetWebScreen(); screen != s_lastScreen)
 	{
-		s_lastScreen = guiCurrentScreen;
-		EM_ASM({ if (window.__ja2SetScreen) window.__ja2SetScreen($0); }, (int)guiCurrentScreen);
+		s_lastScreen = screen;
+		EM_ASM({ if (window.__ja2SetScreen) window.__ja2SetScreen($0); }, screen);
 	}
 
 	// And the rest of the game state the page uses (WebState.cc), also only on change.

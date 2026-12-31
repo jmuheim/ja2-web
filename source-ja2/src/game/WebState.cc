@@ -3,7 +3,7 @@
 // window.__ja2GameState (index.html, window.__ja2State); its controls and guide read it, and its
 // tests check it. One JSON object, sent only when something in it changed:
 //
-//   screen    the current ScreenID, also the message box (14) and fades (13)
+//   screen    the current ScreenID, also the message box (14) and fades (13), or WEB_PLACING_SCREEN (WebState.h)
 //   sector    the loaded tactical sector ("B13") and its level (0 surface, 1-3 below), or null
 //   battle    turn-based combat (INCOMBAT); ourTurn: the player's team is to move
 //   enemies   enemies are in the loaded sector (tactical status)
@@ -130,7 +130,7 @@ namespace {
 // strategic map (Turn_Based_Input.cc, MapScreen.cc).
 bool canQuickSave()
 {
-	if (!CanGameBeSaved()) return false;
+	if (!CanGameBeSaved() || gfTacticalPlacementGUIActive) return false;
 	if (guiCurrentScreen == GAME_SCREEN) return !fDisableMapInterfaceDueToBattle && !(gTacticalStatus.uiFlags & ENGAGED_IN_CONV);
 	if (guiCurrentScreen == MAP_SCREEN) return AllowedToExitFromMapscreenTo(MAP_EXIT_TO_SAVE);
 	return false;
@@ -323,7 +323,7 @@ const char* touchMode(TacticalTouchUIMode m)
 std::string buildState()
 {
 	std::string j = "{\"screen\":";
-	num(j, guiCurrentScreen);
+	num(j, GetWebScreen());
 
 	bool const world = gfWorldLoaded && gWorldSector.IsValid();
 	j += ",\"sector\":";
@@ -1015,6 +1015,11 @@ extern "C" EMSCRIPTEN_KEEPALIVE int ja2_look_at_tile(int const grid, int const r
 void WebLookAtTile(INT32 const grid, bool const mark)
 {
 	if (ja2_look_at_tile(grid, 0, 0)) gLookMark = mark;
+}
+
+int GetWebScreen()
+{
+	return guiCurrentScreen == GAME_SCREEN && gfTacticalPlacementGUIActive ? WEB_PLACING_SCREEN : (int)guiCurrentScreen;
 }
 
 void ReportWebGameState()
