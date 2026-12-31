@@ -85,7 +85,7 @@ All in [controls.js](play/controls.js), on top of Stracciatella's touch mode, th
 
 ## The in-game guide
 
-- **An overlay** over the game, opened with the book at the top right, at the place the player is in: the player's own strategic map with hints per sector, and pages for the laptop, the shop and topics ([decision](decisions/2026-12-19-guide-overlay.md)). On the strategic map it opens at the sector selected there, and the numbers on the book are that sector's ([decision](decisions/2026-12-31-guide-follows-the-selected-sector.md)).
+- **An overlay** over the game, opened with the book at the top right, at the place the player is in: the player's own strategic map with hints per sector, and pages for the laptop, the shop and topics ([decision](decisions/2026-12-19-guide-overlay.md)). On the strategic map it opens at the sector selected there, and the numbers on the book are that sector's ([decision](decisions/2026-12-31-guide-follows-the-selected-sector.md)). The game waits while it is open (engine patch 0050, [decision](decisions/2026-12-31-the-game-waits-while-the-guide-is-open.md)). Tixa and Orta stay out of it until they are found in the game being played ([decision](decisions/2026-12-31-hidden-places-by-the-savegame.md)).
 - **Hints with spoiler levels**, grouped by category, "Open all" and "Always show full contents"; the hints are written from rated sources ([walkthrough/](walkthrough/), [decision](decisions/2026-12-15-walkthroughs-in-game-idea.md)).
 - **How-to topics**: paying money into the account, repairs, finding and disarming mines and traps, locks and fences, healing, step by step ([decision](decisions/2026-12-29-how-to-topics-in-the-guide.md)).
 - **Hints on the battlefield**: the hints for the sector as a list that folds away, top left. Where a hint names somebody who is there, a button brings the view to them ([decision](decisions/2026-12-29-tips-on-the-battlefield.md)).
@@ -146,6 +146,8 @@ The first commits after v1.0.4, one for each, in this order (`git log --reverse 
 | 0048 | The menus and boxes on the battlefield and in the shop in the game state, with their places in the frame, so the page can show them bigger ([decision](decisions/2026-12-31-controls-size-apart-from-the-map.md)) |
 | 0049 | Placing the mercs before a battle is a screen of its own for the page, which used to cover its buttons ([decision](decisions/2026-12-31-placing-screen-without-our-controls.md)) |
 | 0050 | Time without frames does not count: behind the open guide, or after a change to another app, the automatic battle no longer jumps ahead ([decision](decisions/2026-12-31-the-game-waits-while-the-guide-is-open.md)) |
+| 0051 | Fix: a save on the save screen no longer marks Tixa, Orta and the SAM sites as found, which put them all on the map after loading ([decision](decisions/2026-12-31-hidden-places-by-the-savegame.md)) |
+| 0052 | Fix: quick load works after a visit to the save screen; it did nothing until the load screen had been open ([decision](decisions/2026-12-20-quick-save-buttons.md)) |
 
 ## Debugging and tests
 

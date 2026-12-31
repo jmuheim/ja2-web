@@ -182,19 +182,36 @@ session('guide overlay (no engine)', { game: false }, (test) => {
     t.ok(/2 Essential, 1 Warning/.test(s.btn.title), 'named in the tooltip (' + s.btn.title + ')');
   });
 
-  guideTest(test, 'hidden places stay empty until found', async (t, s) => {
+  // decisions/2026-12-31-hidden-places-by-the-savegame.md
+  guideTest(test, 'hidden places stay empty until the game being played counts them as found', async (t, s) => {
+    const empty = (sector) => { s.click('[data-s="' + sector + '"]'); return /No hints for this place/.test(s.box.querySelector('.entry').textContent); };
     await s.show();
-    s.click('[data-s="J9"]');
-    t.ok(/No hints for this place/.test(s.box.querySelector('.entry').textContent), 'Tixa (J9) is not given away');
-    const cb = s.box.querySelector('.cats [data-cat="*hidden"]');
-    cb.checked = true;
-    cb.dispatchEvent(new s.win.Event('change', { bubbles: true }));
+    t.ok(empty('J9'), 'Tixa (J9) is not given away');
+    const show = (on) => {
+      const cb = s.box.querySelector('.cats [data-cat="*hidden"]');   // drawn anew with the entry
+      cb.checked = on;
+      cb.dispatchEvent(new s.win.Event('change', { bubbles: true }));
+    };
+    show(true);
     t.eq(s.box.querySelector('.entry h2').textContent, 'Tixa', '"Places not found yet" shows it');
-    cb.checked = false;
-    cb.dispatchEvent(new s.win.Event('change', { bubbles: true }));
+    show(false);
+    t.ok(empty('J9'), 'off again: empty');
+    s.guide.close();
+    const game = (tixa, orta) => { s.win.Module = { _ja2_world_report() { s.win.__ja2World = JSON.stringify({ ...WORLD, secrets: [{ sector: 'J9', sam: false, found: tixa }, { sector: 'K4', sam: false, found: orta }] }); return 1; } }; };
+    game(true, false);
     s.loadSector('J9');
-    s.click('[data-s="J9"]');
-    t.eq(s.box.querySelector('.entry h2').textContent, 'Tixa', 'once a map there was loaded, it shows anyway');
+    await waitFor(() => s.btn.querySelectorAll('.badges i').length, 5000, 'the numbers of Tixa on the book, once the team is there');
+    await s.show();
+    t.ok(!empty('J9') && s.box.querySelector('.entry h2').textContent === 'Tixa', 'found: Tixa shows');
+    t.ok(empty('K4'), 'Orta does not yet');
+    s.guide.close();
+    game(false, false);
+    await s.show();
+    t.ok(empty('J9') && empty('K4'), 'a new game, or an older savegame: both are empty again');
+    s.guide.close();
+    s.win.Module._ja2_world_report = () => 0;
+    await s.show();
+    t.ok(empty('J9'), 'no report just now (a screen between): nothing is given away');
   });
 
   // A made-up report in the shape of Module._ja2_world_report (engine patch 0006).
@@ -224,12 +241,12 @@ session('guide overlay (no engine)', { game: false }, (test) => {
     let cb = s.box.querySelector('.cats [data-cat="*live"]');
     t.ok(cb && !cb.checked, 'with the report the switch is there, off');
     t.ok(s.box.querySelector('[data-tab=people]').hidden, 'tabs only once it is on');
-    s.click('[data-s="J9"]');
-    t.ok(/No hints for this place/.test(s.box.querySelector('.entry').textContent), 'off: Tixa stays hidden');
+    s.click('[data-s="K4"]');
+    t.ok(/No hints for this place/.test(s.box.querySelector('.entry').textContent), 'off: Orta stays hidden');
     cb = s.box.querySelector('.cats [data-cat="*live"]');   // drawn anew with the entry
     cb.checked = true;
     cb.dispatchEvent(new s.win.Event('change', { bubbles: true }));
-    t.eq(s.box.querySelector('.entry h2').textContent, 'Tixa', 'on: the engine says Tixa was found');
+    t.ok(/No hints for this place/.test(s.box.querySelector('.entry').textContent), 'on: the live data does not give it away either');
     t.ok(!s.box.querySelector('[data-tab=people]').hidden && !s.box.querySelector('[data-tab=quests]').hidden, 'People and Quests tabs');
     s.click('[data-s="G9"]');
     const here = s.box.querySelector('.entry .live');

@@ -27,8 +27,8 @@
   // letters and Space are taken). Its label follows the keyboard layout where Chrome tells it (§ on a Swiss one).
   var SHORTCUT = 'Backquote', keyLabel = '`';
 
-  // --- Settings: categories on, levels open, sectors seen. Per viewer; storage may be missing. -------
-  var st = { cats:null, lvl:{}, seen:[], grp:{}, full:false, hidden:false, live:false, showDone:false, tab:'map', sel:null, entry:{},
+  // --- Settings: categories on, levels open. Per viewer; storage may be missing. ----------------------
+  var st = { cats:null, lvl:{}, grp:{}, full:false, hidden:false, live:false, showDone:false, tab:'map', sel:null, entry:{},
              field:true, fieldOpen:null, fieldItems:false }; // the tips on the battlefield: there at all, unfolded (null: by the window's size), the items instead
   try { var saved = JSON.parse(localStorage.getItem(STORE) || 'null'); if (saved) for (var k in saved) st[k] = saved[k]; } catch(e){}
   function save(){ try { localStorage.setItem(STORE, JSON.stringify(st)); } catch(e){} }
@@ -44,8 +44,7 @@
   function loaded(key){
     if (key === current || !/^[A-P]([1-9]|1[0-6])(_B[1-3])?$/.test(key)) return;
     current = key;
-    if (st.seen.indexOf(sectorOf(key)) < 0){ st.seen.push(sectorOf(key)); save(); }
-    refreshBadge();
+    refreshBadge(); scheduleLive();                                                 // a hidden place may be found now
     if (box && st.tab === 'map'){ st.sel = key; render.fresh = false; render(); }   // inside the engine's frame ('ja2state'): no calls into it
   }
   // The sector the book is about: on the strategic map the one selected there, otherwise the one loaded last. The
@@ -160,11 +159,12 @@
     for (var i = 0; i < TOWNS.length; i++) if (p.name.indexOf(TOWNS[i]) === 0) return TOWNS[i];
     return null;
   }
-  // Hidden places (Tixa, Orta) stay out of sight until the player has been in their sector, or the
-  // engine says they were found (live game data).
+  // Hidden places (Tixa, Orta) stay out of sight until the game being played counts them as found: its savegame
+  // knows, so a new game hides them again (decisions/2026-12-31-hidden-places-by-the-savegame.md).
+  var found = [];                                          // their sectors, from the engine's report
   function visible(key){
     var p = place(key);
-    return !!p && (!p.hidden || st.hidden || st.seen.indexOf(sectorOf(key)) >= 0 || liveFound(sectorOf(key)));
+    return !!p && (!p.hidden || st.hidden || found.indexOf(sectorOf(key)) >= 0);
   }
 
   // --- Live game data (spoilers): what the engine knows, see decisions/2026-12-19-live-game-data-in-the-guide.md
@@ -175,22 +175,23 @@
   var live = null, liveTimer = 0;
   function liveSupported(){ return !!(window.Module && typeof Module._ja2_world_report === 'function'); }
   // Who stands in the loaded sector (here) is read without the switch, too: a tip that names somebody shows
-  // where he is, on the player's tap (lookAt). Nothing else of the report is used then.
+  // where he is, on the player's tap (lookAt). Of the rest only the places found are used then.
   var here = [];
   // The items of the loaded sector, while they are marked or the live data is on: the list to jump from.
   var lying = null, lyingLeft = null;
   function readLive(){
     var world = null;
     live = null; here = []; lying = null;
-    if (!liveSupported() || !(st.live || lookSupported())) return;
+    if (!liveSupported()) return;
     try { if (Module._ja2_world_report()) world = JSON.parse(window.__ja2World); } catch(e){ console.warn('[guide] live data', e); }
     if (!world) return;
+    found = (world.secrets || []).filter(function(s){ return s.found; }).map(function(s){ return s.sector; });
     here = (world.people || []).filter(function(p){ return p.here && !p.team; });
     if (marksOn || st.live) lying = world.items || null;
     if (st.live) live = world;
   }
   function scheduleLive(){
-    if (!liveSupported() || !(st.live || lookSupported())) return;
+    if (!liveSupported()) return;
     clearTimeout(liveTimer);
     liveTimer = setTimeout(function(){ liveTimer = 0; readLive(); refreshBadge(); drawField(); }, 500);
   }
@@ -315,7 +316,7 @@
     });
   }
   function liveFound(sector){
-    return !!live && live.secrets.some(function(s){ return s.found && s.sector === sector; });
+    return !!live && found.indexOf(sector) >= 0;
   }
   // People worth showing: the characters of Arulco and the player's own team. Unhired mercs live in
   // the laptop, and a few profiles are unused placeholders (RPC65).

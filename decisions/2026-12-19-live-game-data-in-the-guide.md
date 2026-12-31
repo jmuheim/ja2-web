@@ -31,7 +31,7 @@ The names come from the player's own game data at run time; nothing from it is s
 - a **Quests** tab: in progress, done, not started, with the guide's names for the quests and, as buttons, the places with tips for each (`quest:` in the sources);
 - on the **map**, a dot in each sector with people (purple where someone can be recruited) and the number of enemies (red for soldiers, orange for creatures or bloodcats only);
 - in the sector's entry, per level: "Who is here now" (the player's own team left out), "Enemies here now" with their kinds, and the items, traps and hidden ones first: of the loaded sector, of any sector the player has been to, and for the others why there is nothing to show;
-- **hidden places** show once the engine says they were found, not only once a map there was loaded;
+- **hidden places** show once the engine says they were found, not only once a map there was loaded (since 2026-12-31 [also without the switch](2026-12-31-hidden-places-by-the-savegame.md));
 - **done tips fold away:** a tip's `done:` line in the guide's sources says when it no longer applies (a quest done, a person recruited or dead, a fact, a sector without enemies, a secret place found; see `walkthrough/README.md`). The entry counts them, "Show" brings them back marked "done", and the book's badges leave them out;
 - **item marks:** "Mark on screen" in the items of the loaded sector closes the guide and rings, on the tactical screen, every item the player has not seen and every trap, in the colour of its kind. The rings follow scrolling and picking up (`itemMarks` in the game state, framebuffer px, one per tile); the button "✕ Item marks" next to the book turns them off.
 

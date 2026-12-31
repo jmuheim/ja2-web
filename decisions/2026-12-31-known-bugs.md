@@ -20,6 +20,12 @@ The bugs from "Old engines never leave the device" on were found on 2026-12-31 b
 - **Why, most likely:** `play/page/exits.js` hears `ja2state` and `ja2view` before `play/controls.js` does, because it adds its listeners when the page loads and `controls.js` is fetched later (the test harness even runs it once more). So on the same event the exits' buttons are placed clear of the slider's old place, and only then `controls.js` moves the slider and the bar: when the other panel comes up, by 20 rows. Nothing places the buttons again until the next event or the 1 s timer of `exits.js`; the test looks after 0.8 s. The order is read from the code, the failure was not reproduced with it. The hints on the battlefield (`placeField` in `play/guide.js`) read the same places too early in the same way.
 - **Way to fix it:** let the three events only ask for an update, and do it once in the next `requestAnimationFrame`, after all listeners. Not longer waits in the test: they would hide it.
 
+## A test that selects two mercs instead of three, now and then
+
+- **What happens:** "no cursor flashes before a rubber band …" (`suite-engine.js`, tablet 1180x706, doors) sometimes ends with "three selected with it too: 2 ≠ 3": the band drawn with the mouse, right after the one drawn with a finger, gets two of the three. Several times on 2026-12-30 with three builds, once in a full run with `f88c7e8b9bf4`; then three of three runs passed with that build, and two of two with `e3580ead7893`.
+- **Why:** not known. Whether a player with a mouse can lose somebody that way is open, too.
+- **To look at first:** where the three stand when the second band is drawn, and whether the first one left somebody on the way.
+
 ## The overview map's edge under our buttons
 
 - **What happens:** on an iPad with the map at 1.5×, the button bar and the hints cover a little of the overview map (a right click on the radar map, or Insert).

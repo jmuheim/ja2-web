@@ -1473,6 +1473,73 @@ session('quit and restart', { w: 800, h: 600 }, (test) => {
   }, { timeout: 120000 });
 });
 
+// decisions/2026-12-31-hidden-places-by-the-savegame.md: a new game has found none of the hidden places. The save
+// screen used to write them all as found, and after it a quick load did nothing.
+session('new game', { w: 800, h: 600 }, (test) => {
+  const world = (g) => {
+    if (!g.win.Module._ja2_world_report()) throw new Error('no world report on screen ' + g.screen());
+    return JSON.parse(g.win.__ja2World);
+  };
+  const secrets = (g) => world(g).secrets.map((s) => s.sector + (s.found ? ' found' : ''));
+  // What the guide says about Tixa's sector.
+  async function tixa(g) {
+    g.doc.getElementById('ja2-guide-btn').click();
+    const box = await waitFor(() => { const b = g.doc.getElementById('ja2-guide'); return b && b.querySelector('.entry') && b; }, 5000, 'the guide overlay');
+    box.querySelector('[data-s="J9"]').dispatchEvent(new g.win.MouseEvent('click', { bubbles: true }));
+    const title = box.querySelector('.entry h2').textContent;
+    g.win.__ja2Guide.close();
+    return title;
+  }
+  async function quickLoad(t, g, data, screen, what) {
+    g.FS.writeFile(SAVES + '/QuickSave.sav', data);
+    const n = g.screens.length;
+    t.eq(g.win.Module._ja2_quick_load(), 1, 'quick load of ' + what);
+    await waitFor(() => g.screens.length > n, 10000, 'the quick load of ' + what + ' to start');
+    await g.waitScreen(screen, 60000);
+    await sleep(700);
+  }
+
+  test('the hidden places stay hidden, also after a save on the save screen', async (t) => {
+    const g = t.game, before = g.saves(), none = ['J9', 'K4', 'D2', 'D15', 'I8', 'N4'];
+    await g.waitScreen(SCREEN.MAINMENU, 60000);
+    const start = g.FS.readFile(SAVES + '/' + SAVE.file);
+    await g.click(...menuButton(g, MENU.NEW));
+    await waitFor(() => g.screen() !== SCREEN.MAINMENU, 10000, 'the settings of a new game');
+    await sleep(1200);
+    await g.press('Enter', 'Enter', 13);
+    for (let i = 0; i < 20 && g.screen() !== SCREEN.MAP; i++) { await sleep(1200); if (g.screen() !== SCREEN.MAP) await g.press('Escape', 'Escape', 27); }   // the intro, the laptop
+    await g.waitScreen(SCREEN.MAP);
+    t.eq(secrets(g), none, 'a new game has found none of them');
+    t.eq(await tixa(g), 'Sector J9', 'the guide does not give Tixa away');
+
+    await g.press('o', 'KeyO', 79);
+    await g.waitScreen(SCREEN.OPTIONS);
+    await g.press('s', 'KeyS', 83);
+    await g.waitScreen(SCREEN.SAVE_LOAD);
+    await g.click(...g.std(17 + 200, 49 + 15));               // the first line: a new savegame
+    await sleep(300);
+    await g.press('Enter', 'Enter', 13);
+    await g.waitScreen(SCREEN.MAP);
+    const file = g.saves().filter((n) => /\.sav$/i.test(n) && before.indexOf(n) < 0)[0];
+    t.ok(file, 'saved on the save screen: ' + file);
+    const mine = g.FS.readFile(SAVES + '/' + file);
+    t.eq(secrets(g), none, 'the running game knows as little as before');
+
+    // The start save is from before the correction, saved on the save screen on day 1.
+    await quickLoad(t, g, start, SAVE.screen, 'another game, right after the save screen');
+    t.ok(world(g).people.some((p) => p.team), 'it is that game: it has a team');
+    t.eq(secrets(g), none.map((s) => s + ' found'), 'which has found all of them');
+    t.eq(await tixa(g), 'Tixa', 'the guide shows Tixa');
+
+    await quickLoad(t, g, mine, SCREEN.MAP, 'the new game');
+    t.eq(secrets(g), none, 'none of them again');
+    t.eq(await tixa(g), 'Sector J9', 'nor in the guide, in the same browser');
+    [file, 'QuickSave.sav'].forEach((n) => g.FS.unlink(SAVES + '/' + n));
+    t.eq(await flush(g), null, 'flush after cleanup');
+    t.eq(seriousErrors(g), [], 'no serious errors');
+  }, { timeout: 180000 });
+});
+
 // Tools in hand (decisions/2026-12-20-long-press-on-the-battlefield.md, 2026-12-22-movement-menu-action-keeps-action-mode.md).
 // The save: the player's quick save of 2026-12-22, frozen in tests/saves/ (not in git): day 1, Drassen
 // airport (B13) in real time, Mud66 selected with wire cutters in hand, standing at the airport fence.

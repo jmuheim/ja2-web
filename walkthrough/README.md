@@ -119,7 +119,7 @@ sources: P §5.3; DE walkthrough/h13
 ```
 
 - `## <key> · <name>` starts a place. Keys as in the table above.
-- `kind:` one of `town`, `sam`, `mine`, `underground`, `wilderness`, `special`, `screen`, `topic`. `hidden: yes` keeps a place out of the guide's index until the player has been there (secret sectors such as Tixa and Orta).
+- `kind:` one of `town`, `sam`, `mine`, `underground`, `wilderness`, `special`, `screen`, `topic`. `hidden: yes` keeps a place out of the guide's index until it is found in the game being played (secret sectors such as Tixa and Orta).
 - `### <id> · <category> · <flags>` starts a tip. The numbered lines are levels 1–3.
 - `sources:` uses the tags from [notes/README.md](notes/README.md); the build resolves them to URLs.
 - `quest:` (optional) ties a tip to one of the engine's quests, by the slugs in `QUESTS` in [build-guide.py](build-guide.py). The guide's Quests tab lists the tips of each quest.
