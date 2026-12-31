@@ -1,5 +1,17 @@
 [
   {
+    "version": 15,
+    "date": "2026-12-31",
+    "new": [
+      "The game waits while the guide is open. Read as long as you like: it goes on where it was.",
+      "The guide keeps secret places to itself until you have found them in the game you are playing. A new game hides them again."
+    ],
+    "fixed": [
+      "Saving on the game's own save screen no longer puts places on the map that you have not found yet. Savegames made there before keep them.",
+      "Load works right after you have saved on the game's own save screen. It asked, and then did nothing."
+    ]
+  },
+  {
     "version": 14,
     "date": "2026-12-31",
     "new": [],
