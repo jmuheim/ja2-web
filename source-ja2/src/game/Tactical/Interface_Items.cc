@@ -218,6 +218,8 @@ BOOLEAN gfInItemDescBox = FALSE;
 static UINT32 guiCurrentItemDescriptionScreen=0;
 OBJECTTYPE *gpItemDescObject = NULL;
 static BOOLEAN gfItemDescObjectIsAttachment = FALSE;
+static bool       gfItemDescToLookAt = false;   // the box shows gItemDescCopy, or an attachment of it
+static OBJECTTYPE gItemDescCopy;
 static ST::string gzItemName;
 static ST::string gzItemDesc;
 static ST::string gzItemPros;
@@ -1748,6 +1750,20 @@ void InitKeyItemDescriptionBox(SOLDIERTYPE* const pSoldier, const UINT8 ubPositi
 }
 
 
+void InitItemDescriptionBoxToLookAt(OBJECTTYPE const& o, INT16 const sX, INT16 const sY)
+{
+	gItemDescCopy      = o;
+	gfItemDescToLookAt = true;
+	InternalInitItemDescriptionBox(&gItemDescCopy, sX, sY, 0, NULL);
+}
+
+
+bool InItemDescriptionBoxToLookAt()
+{
+	return gfInItemDescBox && gfItemDescToLookAt;
+}
+
+
 static void SetAttachmentTooltips(void)
 {
 	for (UINT i = 0; i < MAX_ATTACHMENTS; ++i)
@@ -1827,7 +1843,7 @@ void InternalInitItemDescriptionBox(OBJECTTYPE* const o, const INT16 sX, const I
 
 		// Disable the eject button, if we are being init from the shop keeper
 		// screen and this is a dealer item we are getting info from
-		if (guiCurrentScreen == SHOPKEEPER_SCREEN && pShopKeeperItemDescObject)
+		if (gfItemDescToLookAt || (guiCurrentScreen == SHOPKEEPER_SCREEN && pShopKeeperItemDescObject))
 		{
 			ammo_btn->SpecifyDisabledStyle(GUI_BUTTON::DISABLED_STYLE_HATCHED);
 			DisableButton(ammo_btn);
@@ -1916,9 +1932,9 @@ void InternalInitItemDescriptionBox(OBJECTTYPE* const o, const INT16 sX, const I
 			);
 			guiMoneyButtonBtn[i]->SetUserData(i);
 		}
-		if (gRemoveMoney.uiTotalAmount < 1000) DisableButton(guiMoneyButtonBtn[M_1000]);
-		if (gRemoveMoney.uiTotalAmount <  100) DisableButton(guiMoneyButtonBtn[M_100]);
-		if (gRemoveMoney.uiTotalAmount <   10) DisableButton(guiMoneyButtonBtn[M_10]);
+		if (gfItemDescToLookAt || gRemoveMoney.uiTotalAmount < 1000) DisableButton(guiMoneyButtonBtn[M_1000]);
+		if (gfItemDescToLookAt || gRemoveMoney.uiTotalAmount <  100) DisableButton(guiMoneyButtonBtn[M_100]);
+		if (gfItemDescToLookAt || gRemoveMoney.uiTotalAmount <   10) DisableButton(guiMoneyButtonBtn[M_10]);
 
 		// Create the Done button
 		guiMoneyDoneButtonImage = UseLoadedButtonImage(guiMoneyButtonImage, 3, 4);
@@ -2089,7 +2105,7 @@ static void PermanantAttachmentMessageBoxCallBack(MessageBoxReturnValue const ub
 
 static void ItemDescAttachmentsCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iReason)
 {
-	if ( gfItemDescObjectIsAttachment )
+	if ( gfItemDescObjectIsAttachment || gfItemDescToLookAt )
 	{
 		// screen out completely
 		return;
@@ -2178,12 +2194,14 @@ static void ItemDescAttachmentsCallbackSecondary(MOUSE_REGION* pRegion, UINT32 i
 		{
 			fShopkeeperItem = TRUE;
 		}
+		bool const fToLookAt = gfItemDescToLookAt;
 
 		DeleteItemDescriptionBox( );
 
 		CreateItem(gpItemDescObject->usAttachItem[uiItemPos], gpItemDescObject->bAttachStatus[uiItemPos], &Object2);
 
 		gfItemDescObjectIsAttachment = TRUE;
+		gfItemDescToLookAt           = fToLookAt;
 		InternalInitItemDescriptionBox(&Object2, gsInvDescX, gsInvDescY, 0, gpItemDescSoldier);
 
 		if (fShopkeeperItem)
@@ -2717,7 +2735,8 @@ void DeleteItemDescriptionBox( )
 	RemoveVObject(guiBullet);
 	DeleteVideoObject(guiItemGraphic);
 
-	gfInItemDescBox = FALSE;
+	gfInItemDescBox    = FALSE;
+	gfItemDescToLookAt = false;
 
 	if( guiCurrentItemDescriptionScreen == MAP_SCREEN )
 	{
@@ -4164,7 +4183,7 @@ std::pair<SGPVObject*, UINT8> GetBigInventoryGraphicForItem(const ItemModel * it
 static void ItemDescCallbackPrimary(MOUSE_REGION* pRegion, UINT32 iReason)
 {
 	//Only exit the screen if we are NOT in the money interface.  Only the DONE button should exit the money interface.
-	if( gpItemDescObject->usItem != MONEY )
+	if( gpItemDescObject->usItem != MONEY || gfItemDescToLookAt )
 	{
 		DeleteItemDescriptionBox( );
 	}

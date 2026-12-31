@@ -108,6 +108,9 @@ extern SGPSector    gsHighlightSector;
 // create/destroy inventory button as needed
 void CreateDestroyMapInvButton(void);
 
+// An item of the sector inventory in the description box at the left, only to look at.
+void MAPLookAtItem(OBJECTTYPE const&);
+
 void     MapScreenInit(void);
 ScreenID MapScreenHandle(void);
 void     MapScreenShutdown(void);

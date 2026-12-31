@@ -69,6 +69,9 @@ BOOLEAN InItemDescriptionBox(void);
 void InitItemDescriptionBox(SOLDIERTYPE* pSoldier, UINT8 ubPosition, INT16 sX, INT16 sY, UINT8 ubStatusIndex);
 void InternalInitItemDescriptionBox(OBJECTTYPE* pObject, INT16 sX, INT16 sY, UINT8 ubStatusIndex, SOLDIERTYPE* pSoldier);
 void InitKeyItemDescriptionBox(SOLDIERTYPE* pSoldier, UINT8 ubPosition, INT16 sX, INT16 sY);
+// Shows a copy of an item that is in nobody's pockets, only to look at: nothing can be taken out or put in.
+void InitItemDescriptionBoxToLookAt(OBJECTTYPE const&, INT16 sX, INT16 sY);
+bool InItemDescriptionBoxToLookAt();
 void RenderItemDescriptionBox(void);
 void HandleItemDescriptionBox(DirtyLevel*);
 void DeleteItemDescriptionBox(void);

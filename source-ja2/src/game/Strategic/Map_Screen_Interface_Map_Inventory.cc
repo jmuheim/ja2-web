@@ -312,6 +312,9 @@ void CreateDestroyMapInventoryPoolButtons( BOOLEAN fExitFromMapScreen )
 		}
 		fCreated = FALSE;
 
+		// the box with the details of one of these items goes with them
+		if (InItemDescriptionBoxToLookAt()) DeleteItemDescriptionBox();
+
 		// destroy the map inventory slots
 		DestroyMapInventoryPoolSlots( );
 
@@ -559,6 +562,7 @@ static void MapInvenPoolSlotsPrimary(MOUSE_REGION* const pRegion, const UINT32 i
 	// If we do not have an item in hand, start moving it
 	if (gpItemPointer == NULL)
 	{
+		if (InItemDescriptionBoxToLookAt()) DeleteItemDescriptionBox();
 		sObjectSourceGridNo = slot.sGridNo;
 		BeginInventoryPoolPtr(&slot.o);
 	}
@@ -603,7 +607,21 @@ static void MapInvenPoolSlotsPrimary(MOUSE_REGION* const pRegion, const UINT32 i
 
 static void MapInvenPoolSlotsSecondary(MOUSE_REGION* const pRegion, const UINT32 iReason)
 {
-	if (gpItemPointer == NULL) fShowMapInventoryPool = FALSE;
+	if (gpItemPointer != NULL) return;
+
+	// A finger resting on an item shows its details, as in a merc's inventory. The right click still closes
+	// the sector inventory, and so does a finger resting on an empty slot.
+	if (iReason & MSYS_CALLBACK_REASON_TFINGER_REPEAT)
+	{
+		INT32      const slot_idx = MSYS_GetRegionUserData(pRegion, 0);
+		OBJECTTYPE const& o       = pInventoryPoolList[iCurrentInventoryPoolPage * MAP_INVENTORY_POOL_SLOT_COUNT + slot_idx].o;
+		if (o.usItem != NOTHING)
+		{
+			MAPLookAtItem(o);
+			return;
+		}
+	}
+	fShowMapInventoryPool = FALSE;
 }
 
 static void MapInvenPoolSlotsScroll(MOUSE_REGION* const pRegion, const UINT32 iReason)

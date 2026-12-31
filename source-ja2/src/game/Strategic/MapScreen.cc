@@ -3649,6 +3649,19 @@ void MAPInternalInitItemDescriptionBox(OBJECTTYPE* pObject, UINT8 ubStatusIndex,
 }
 
 
+void MAPLookAtItem(OBJECTTYPE const& o)
+{
+	// These two cover the merc's inventory, and closing the box under the key ring would free the item.
+	if (InItemStackPopup() || InKeyRingPopup()) return;
+	// A merc's money that is being split: closing the box here could lose it.
+	if (InItemDescriptionBox() && !InItemDescriptionBoxToLookAt() && gpItemDescObject->usItem == MONEY) return;
+
+	DeleteItemDescriptionBox();
+	InitItemDescriptionBoxToLookAt(o, MAP_ITEMDESC_START_X, MAP_ITEMDESC_START_Y);
+	fTeamPanelDirty = TRUE;
+}
+
+
 static void MAPBeginItemPointer(SOLDIERTYPE* pSoldier, UINT8 ubHandPos);
 
 
@@ -5880,7 +5893,8 @@ static void UpdateStatusOfMapSortButtons(void)
 	static BOOLEAN fShownLastTime = FALSE;
 
 
-	if( ( gfPreBattleInterfaceActive ) || fShowInventoryFlag )
+	// The description box can be there without the merc's inventory (MAPLookAtItem).
+	if( ( gfPreBattleInterfaceActive ) || fShowInventoryFlag || fShowDescriptionFlag )
 	{
 		if ( fShownLastTime )
 		{
@@ -6719,8 +6733,8 @@ static void CheckForInventoryModeCancellation(void)
 				fTeamPanelDirty = TRUE;
 			}
 
-			// get out of inventory description if it's on!
-			if ( fShowDescriptionFlag )
+			// get out of inventory description if it's on!  (an item of the sector needs no merc)
+			if ( fShowDescriptionFlag && !InItemDescriptionBoxToLookAt() )
 			{
 				DeleteItemDescriptionBox( );
 			}
