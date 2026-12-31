@@ -21,6 +21,21 @@ void InitMapSecrets()
 	}
 }
 
+// What the game being played knows, on every screen.
+static BOOLEAN GetSecretState(UINT8 const sectorID)
+{
+	auto const state = isSecretFound.find(sectorID);
+	if (state == isSecretFound.end())
+	{
+		// The game always try to find secrets at J9 and K4, but they
+		// may not be present in a modded set up. So we will just
+		// return TRUE and continue.
+		SLOGW("No secret defined at sector {}", sectorID);
+		return TRUE;
+	}
+	return state->second;
+}
+
 // only considers the town's base sector
 BOOLEAN IsTownFound(INT8 const bTownID)
 {
@@ -54,15 +69,7 @@ BOOLEAN IsSecretFoundAt(UINT8 const sectorID)
 		return TRUE;
 	}
 
-	if (isSecretFound.find(sectorID) == isSecretFound.end())
-	{
-		// The game always try to find secrets at J9 and K4, but they
-		// may not be present in a modded set up. So we will just
-		// return TRUE and continue.
-		SLOGW("No secret defined at sector {}", sectorID);
-		return TRUE;
-	}
-	return isSecretFound[sectorID];
+	return GetSecretState(sectorID);
 }
 
 void SetTownAsFound(INT8 const bTownID, BOOLEAN const fFound)
@@ -106,6 +113,8 @@ const StrategicMapSecretModel* GetMapSecretBySectorID(UINT8 const ubSectorID)
 }
 
 
+// A savegame gets the state itself, not IsSecretFoundAt: on the save screen that says TRUE for every secret, and
+// the game knew all of them after loading.
 void InjectSAMSitesFoundToSavedFile(DataWriter& d)
 {
 	std::vector<BOOLEAN> fSAMFound;
@@ -113,7 +122,7 @@ void InjectSAMSitesFoundToSavedFile(DataWriter& d)
 	{
 		if (s->isSAMSite)
 		{
-			BOOLEAN fFound = IsSecretFoundAt(s->sectorID);
+			BOOLEAN fFound = GetSecretState(s->sectorID);
 			fSAMFound.push_back(fFound);
 		}
 	}
@@ -152,7 +161,7 @@ BOOLEAN GetMapSecretStateForSave(unsigned int const index)
 		if (s->isSAMSite) continue;
 		if (index == i++)
 		{        // we have found the secret to save
-			return IsSecretFoundAt(s->sectorID);
+			return GetSecretState(s->sectorID);
 		}
 	}
 	SLOGW("There is no secret at slot #{}", index);
