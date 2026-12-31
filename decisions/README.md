@@ -121,6 +121,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-15 | [Play the sound when the iPhone is set to silent](2026-12-15-sound-in-silent-mode.md) | superseded: music from other apps plays along instead |
 | 2026-12-30 | [Music from other apps plays along](2026-12-30-music-from-other-apps.md) | implemented, iPad and iPhone test pending |
 | 2026-12-19 | [The in-game guide: an overlay over the player's strategic map, the place detected from file reads](2026-12-19-guide-overlay.md) | implemented, iPad test pending |
+| 2026-12-31 | [The guide opens at the sector selected on the strategic map, and a tapped sector stays](2026-12-31-guide-follows-the-selected-sector.md) | implemented, tests pass, iPad and iPhone test pending |
 | 2026-12-29 | [How-to topics in the guide: money, repairs, traps, locks, healing](2026-12-29-how-to-topics-in-the-guide.md) | implemented, iPad test pending |
 | 2026-12-29 | [Tips on the battlefield, people shown in place, and item marks with names](2026-12-29-tips-on-the-battlefield.md) | implemented (patches 0034 and 0035), tests pass, iPad and iPhone test pending |
 | 2026-12-29 | [A list of the marked items, and a jump to each](2026-12-29-jump-to-items.md) | implemented (patch 0037), tests pass, iPad and iPhone test pending |

@@ -1,5 +1,15 @@
 [
   {
+    "version": 13,
+    "date": "2026-12-31",
+    "new": [
+      "Select a sector on the strategic map and open the guide: it shows the hints for that sector. The numbers on the book are for it, too."
+    ],
+    "fixed": [
+      "A sector you tap on the guide's map stays. It no longer jumps back to the one your team is in."
+    ]
+  },
+  {
     "version": 12,
     "date": "2026-12-31",
     "new": [],

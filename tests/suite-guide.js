@@ -73,6 +73,48 @@ session('guide overlay (no engine)', { game: false }, (test) => {
     t.ok(!s.box.querySelector('.entry .here'), 'not marked as here');
   });
 
+  guideTest(test, 'a tapped sector stays while the game goes on', async (t, s) => {
+    const title = () => s.box.querySelector('.entry h2').textContent;
+    s.loadSector('B13');
+    await s.show();
+    s.click('[data-s="A9"]');
+    // The engine reports the state with every step of a merc and every minute, always with the same sector.
+    s.win.setState({ sector: 'B13', level: 0, laptop: null, minute: 1501 });
+    s.win.setState({ sector: 'B13', level: 0, laptop: null, minute: 1502 });
+    t.eq(title(), 'Omerta', 'still A9 after two more minutes in B13');
+    s.loadSector('D13');
+    t.eq(title(), 'Drassen mine', 'another sector loaded: the guide goes there');
+  });
+
+  guideTest(test, 'on the strategic map the book is about the sector selected there', async (t, s) => {
+    const title = () => s.box.querySelector('.entry h2').textContent;
+    const numbers = () => Array.from(s.btn.querySelectorAll('.badges i')).map((i) => i.textContent);
+    const map = (mapSel, sector, level) => s.win.setState({ sector, level: level || 0, laptop: null, mapSel });
+    s.loadSector('B13');
+    await waitFor(() => numbers().length, 5000, 'the badges');
+    t.eq(numbers(), ['2', '1'], 'the numbers of B13');
+    s.screen(9);
+    map('A9', 'B13');
+    t.eq(numbers(), ['1'], 'A9 selected: its numbers');
+    await s.show();
+    t.eq(title(), 'Omerta', 'and the guide opens there');
+    t.ok(!s.box.querySelector('.entry .here'), 'without "you are here": the team is in B13');
+    s.guide.close();
+    map('E9', 'B13');
+    t.eq(numbers(), [], 'a sector without hints: no numbers');
+    map('J9', 'B13');
+    t.eq(numbers(), [], 'Tixa, not found yet: none either');
+    map('A10', 'A10', 1);
+    await s.show();
+    t.ok(s.box.querySelector('[data-level="A10_B1"]').classList.contains('on'), 'the sector the team is in keeps its level');
+    s.guide.close();
+    map('A9', 'B13');
+    s.screen(5);
+    t.eq(numbers(), ['2', '1'], 'back on the battlefield: the numbers of B13');
+    await s.show();
+    t.eq(title(), 'Drassen airport', 'and the guide opens there');
+  });
+
   guideTest(test, 'tips come grouped by category; a single tip stands alone', async (t, s) => {
     s.loadSector('B13');
     await s.show();

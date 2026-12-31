@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Part of ja2-web. The in-game guide: a button over the game opens our own hints ("tips" in the code; guide.json, built from
-// walkthrough/guide/*.md) at the sector the player is in. See decisions/2026-12-19-guide-overlay.md.
+// walkthrough/guide/*.md) at the sector the player is in, or has selected on the strategic map. See
+// decisions/2026-12-19-guide-overlay.md and decisions/2026-12-31-guide-follows-the-selected-sector.md.
 //
 // index.html loads this before the engine and calls update() on every screen change and once the game
 // is ready. The sector and the laptop page come from the game state the engine reports (the 'ja2state'
@@ -37,14 +38,21 @@
 
   // --- Where the player is: the game state the engine reports -----------------------------------------
   // The loaded tactical sector and its level: B13 and 0 → 'B13', A10 and 1 → 'A10_B1'. It stays when the
-  // engine reports none (no sector loaded yet).
+  // engine reports none (no sector loaded yet). The state comes with every step of a merc and every minute of
+  // the game: only another sector may change what an open guide shows, or the one the player tapped is gone.
   function sectorOf(key){ return key.split('_')[0]; }
   function loaded(key){
-    if (!/^[A-P]([1-9]|1[0-6])(_B[1-3])?$/.test(key)) return;
+    if (key === current || !/^[A-P]([1-9]|1[0-6])(_B[1-3])?$/.test(key)) return;
     current = key;
     if (st.seen.indexOf(sectorOf(key)) < 0){ st.seen.push(sectorOf(key)); save(); }
     refreshBadge();
     if (box && st.tab === 'map'){ st.sel = key; render.fresh = false; render(); }   // inside the engine's frame ('ja2state'): no calls into it
+  }
+  // The sector the book is about: on the strategic map the one selected there, otherwise the one loaded last. The
+  // engine does not say which level the map shows, so the loaded sector keeps its own and others start at the surface.
+  function sectorHere(){
+    var g = window.__ja2GameState, sel = window.__ja2Screen === MAP && g && g.mapSel;
+    return sel && !(current && sectorOf(current) === sel) ? sel : current;
   }
   // Laptop.h LaptopMode → the guide's laptop page (null: the browser's start page, a broken link).
   var LAPTOP_MODES = [];
@@ -55,13 +63,13 @@
     var g = window.__ja2GameState;
     return g && window.__ja2Screen === LAPTOP && LAPTOP_MODES[g.laptop] || null;
   }
-  var lastLaptop = null;
+  var lastLaptop = null, lastHere = null;
   function onState(e){
     var g = e.detail;
     if (!g) return;
     if (g.sector) loaded(g.sector + (g.level > 0 ? '_B' + g.level : ''));
-    var page = laptopPage();
-    if (page !== lastLaptop){ lastLaptop = page; refreshBadge(); }
+    var page = laptopPage(), sector = sectorHere();
+    if (page !== lastLaptop || sector !== lastHere){ lastLaptop = page; lastHere = sector; refreshBadge(); }
   }
   window.addEventListener('ja2state', onState);
 
@@ -1082,13 +1090,13 @@
     if (!e.repeat) open();
   }
   function titleText(){ return 'Guide (' + keyLabel + ')' + (hintText ? ': ' + hintText : ''); }
-  // The numbers on the book: the tips of the entry the overlay would open at (the sector loaded last, or the
+  // The numbers on the book: the tips of the entry the overlay would open at (sectorHere, or the
   // laptop page / shop / autoresolve entry), one badge per category that is switched on, in the category's
   // colour. Hidden places count nothing, so the numbers cannot give them away.
   var hintText = '';
   function hintKey(){
     var screen = window.__ja2Screen, key = SCREEN_ENTRY[screen];
-    if (!key) return current;
+    if (!key) return sectorHere();
     if (screen === LAPTOP && laptopPage()) key += '/' + laptopPage();
     while (key && !guide.places[key]) key = key.indexOf('/') > 0 ? key.slice(0, key.lastIndexOf('/')) : '';
     return key;
@@ -1130,12 +1138,12 @@
     document.body.appendChild(box);
     ['keydown', 'keypress', 'keyup'].forEach(function(t){ window.addEventListener(t, onKey, true); });
     // Open where the player is: the laptop and the shop at their screen entry, otherwise the map at the
-    // sector loaded last.
+    // sector loaded last, or at the one selected on the strategic map.
     var entry = SCREEN_ENTRY[window.__ja2Screen];
     if (!keep){                                            // reloaded while open: stay where the player was
       if (entry && window.__ja2Screen === LAPTOP && laptopPage()) entry += '/' + laptopPage();
       if (entry){ st.tab = 'screens'; st.entry.screens = entry; }
-      else if (window.__ja2Screen === GAME || window.__ja2Screen === MAP){ st.tab = 'map'; if (current) st.sel = current; }
+      else if (window.__ja2Screen === GAME || window.__ja2Screen === MAP){ st.tab = 'map'; if (sectorHere()) st.sel = sectorHere(); }
     }
     update();
     mapCopy.save();

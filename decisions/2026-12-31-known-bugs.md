@@ -21,3 +21,9 @@
 
 - **What happens:** on an iPad with the map at 1.5×, the button bar and the hints cover a little of the overview map (a right click on the radar map, or Insert).
 - **Why:** the engine draws it 640×320 in the middle of its frame and reports the battlefield. The panel belongs to it, so it cannot simply be shown like [the screen for placing the mercs](2026-12-31-placing-screen-without-our-controls.md).
+
+## The guide opens at the surface while the strategic map shows a level below ground
+
+- **What happens:** with a level below ground on the strategic map and a sector selected there, the guide [opens at that sector](2026-12-31-guide-follows-the-selected-sector.md), but at its surface, and the numbers on the book are the surface's. "B1" in the guide leads down. The other way round, the sector the team is in always opens at the team's level, also while the map shows another one.
+- **Why:** the engine reports only the selected sector (`mapSel` in `source-ja2/src/game/WebState.cc`), not the level the map shows.
+- **Way to fix it:** report the level as well (`sSelMap.z`, e.g. as `mapLevel`), and let `sectorHere` in `play/guide.js` make the key from both. Needs an engine build, so best together with another change to the engine.

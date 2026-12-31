@@ -1,6 +1,6 @@
 # The in-game guide: an overlay over the player's strategic map, the place detected from file reads
 
-- **Status:** implemented, iPad test pending
+- **Status:** implemented, iPad test pending; on the strategic map it opens at the sector selected there since [2026-12-31](2026-12-31-guide-follows-the-selected-sector.md)
 - **Date:** 2026-12-19
 
 ## Context

@@ -84,7 +84,7 @@ All in [controls.js](play/controls.js), on top of Stracciatella's touch mode, th
 
 ## The in-game guide
 
-- **An overlay** over the game, opened with the book at the top right, at the place the player is in: the player's own strategic map with hints per sector, and pages for the laptop, the shop and topics ([decision](decisions/2026-12-19-guide-overlay.md)).
+- **An overlay** over the game, opened with the book at the top right, at the place the player is in: the player's own strategic map with hints per sector, and pages for the laptop, the shop and topics ([decision](decisions/2026-12-19-guide-overlay.md)). On the strategic map it opens at the sector selected there, and the numbers on the book are that sector's ([decision](decisions/2026-12-31-guide-follows-the-selected-sector.md)).
 - **Hints with spoiler levels**, grouped by category, "Open all" and "Always show full contents"; the hints are written from rated sources ([walkthrough/](walkthrough/), [decision](decisions/2026-12-15-walkthroughs-in-game-idea.md)).
 - **How-to topics**: paying money into the account, repairs, finding and disarming mines and traps, locks and fences, healing, step by step ([decision](decisions/2026-12-29-how-to-topics-in-the-guide.md)).
 - **Hints on the battlefield**: the hints for the sector as a list that folds away, top left. Where a hint names somebody who is there, a button brings the view to them ([decision](decisions/2026-12-29-tips-on-the-battlefield.md)).

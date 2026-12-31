@@ -47,7 +47,7 @@ The guide is keyed by what the app can detect:
 | Laptop page | laptop mode, if the app can read it (open, see coverage.md) | `screen:laptop/` + page | `screen:laptop/aim`, `screen:laptop/imp` |
 | General topic | not detected; chosen from the guide's index | `topic:` + name | `topic:militia`, `topic:interrupts` |
 
-A place without an entry of its own (most mine levels, most wilderness sectors) shows the entry of its mine or town if it has one, otherwise only its name. On the strategic map no tactical map is loaded; the guide opens at the last sector loaded and lets the player pick another sector.
+A place without an entry of its own (most mine levels, most wilderness sectors) shows the entry of its mine or town if it has one, otherwise only its name. On the strategic map the guide opens at the sector selected there; everywhere the player can pick another one on the guide's own map.
 
 ### Shipped file
 
