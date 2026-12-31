@@ -1475,7 +1475,9 @@ void DoDeadIsDeadSave()
 
 void DoQuickLoad()
 {
-	// Reload saves
+	// Reload saves. For loading: the list for saving leaves the quick saves out, and after a visit to the save
+	// screen it was still that one, so the quick save was not found and nothing happened.
+	gfSaveGame = FALSE;
 	InitSaveGameArray();
 	gbSelectedSaveLocation = FindQuickSave();
 
