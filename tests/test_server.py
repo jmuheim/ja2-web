@@ -141,6 +141,34 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.req('/ja2-saves/.hidden', 'PUT', b'x')[0], 400)
         self.assertEqual(self.req('/ja2-saves/missing.sav')[0], 404)
 
+    # What lies in play/ and is nobody's business: the TLS key above all. Also in capitals, because macOS finds the
+    # file all the same, and written in other ways that lead to the same file.
+    def test_private_files_are_not_served(self):
+        history = os.path.join(self.dir, 'saves', 'history')
+        os.makedirs(history, exist_ok=True)
+        os.makedirs(os.path.join(self.dir, '__pycache__'), exist_ok=True)
+        for name in ('tls-key.pem', 'tls-cert.pem', '.env', '__pycache__/server.pyc', 'saves/D.sav', 'saves/.devices.json', 'saves/history/1_D.sav'):
+            with open(os.path.join(self.dir, name), 'wb') as f:
+                f.write(b'secret')
+            self.addCleanup(os.remove, os.path.join(self.dir, name))
+        for path in ('/tls-key.pem', '/tls-cert.pem', '/TLS-KEY.PEM', '/tls-key%2Epem', '/tls-key.pem?x', '/tls-key.pem#x', '//tls-key.pem', '/e/../tls-key.pem',
+                     '/.env', '/server.py', '/Server.PY', '/__pycache__/server.pyc', '/saves', '/saves/', '/saves/D.sav', '/SAVES/D.sav',
+                     '/%C5%BFaves/D.sav', '/saves/.devices.json', '/saves/history/', '/saves/history/1_D.sav', '/tests/.hidden', '/tests/../play/tls-key.pem'):
+            for method, headers in (('GET', {}), ('HEAD', {}), ('GET', {'Range': 'bytes=0-3'})):
+                st, _, body = self.req(path, method, headers=headers)
+                self.assertEqual(st, 404, (method, path, headers))
+                self.assertNotIn(b'secr', body, path)
+        # The game's own way to the savegames stays.
+        self.assertEqual(self.req('/ja2-saves/D.sav')[2], b'secret')
+
+    def test_folders_are_not_listed(self):
+        os.makedirs(os.path.join(self.root, 'tests'), exist_ok=True)
+        for path in ('/e/', '/e/abcdef123456/', '/tests/'):
+            st, _, body = self.req(path)
+            self.assertEqual(st, 404, path)
+            self.assertNotIn(b'abcdef123456', body)
+        self.assertEqual(self.req('/e/default')[0], 200)
+
     def test_test_output(self):
         st, _, body = self.req('/tests/out/results/x.json', 'PUT', b'{"a":1}')
         self.assertEqual((st, json.loads(body)), (200, {'stored': 'results/x.json'}))

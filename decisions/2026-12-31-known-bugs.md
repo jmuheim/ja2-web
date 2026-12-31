@@ -4,7 +4,7 @@
 - **Date:** 2026-12-31
 - **Asked for by:** the user, about the first one
 
-The bugs from "Old engines never leave the device" on were found on 2026-12-31 by reading the whole project through, not by playing. Each says how sure it is: none of those still here was reproduced. Three of that list are fixed since: [savegames deleted by a flush that came too early](2026-12-31-no-flush-before-the-savegames-are-read.md), [the public site that loaded all its files again at every start](2026-12-29-page-files-as-one-set.md), and [item names cut off on the iPad and the iPhone](2026-12-29-tips-on-the-battlefield.md).
+The bugs from "Old engines never leave the device" on were found on 2026-12-31 by reading the whole project through, not by playing. Each says how sure it is: none of those still here was reproduced. Four of that list are fixed since: [savegames deleted by a flush that came too early](2026-12-31-no-flush-before-the-savegames-are-read.md), [the public site that loaded all its files again at every start](2026-12-29-page-files-as-one-set.md), [the Mac's server that handed out its key](2026-12-31-the-macs-server-keeps-its-secrets.md), and [item names cut off on the iPad and the iPhone](2026-12-29-tips-on-the-battlefield.md).
 
 ## The team panel stays instead of the inventory when somebody speaks on entering a sector
 
@@ -90,11 +90,6 @@ The bugs from "Old engines never leave the device" on were found on 2026-12-31 b
 
 - **What happens, as read:** the loading screen's line says so whenever `ja2_alive` is still set. It is removed on `pagehide` and on Quit only. A web app on the home screen that goes to the background gets no `pagehide`; when iOS drops it later, or the player swipes it away, the next start reports a crash.
 - **Way to fix it:** remove the mark when the page is hidden and set it when it is shown again.
-
-## The Mac's server hands out everything in `play/`
-
-- **What happens:** `play/server.py` serves every file of its folder, so also `tls-key.pem`, `server.py` itself and `ja2-saves-backup/` with a listing, to every device in the same Wi-Fi and in the tailnet. The public site is not concerned: `deploy.sh` checks for exactly these names.
-- **Way to fix it:** 404 for dot files, `*.pem`, `*.py` and the backup's folder in `send_head`, with a test; or the key outside `play/`.
 
 ## The main menu reads every savegame at every frame
 

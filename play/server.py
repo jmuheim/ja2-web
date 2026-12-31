@@ -257,9 +257,40 @@ class H(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         return io.BytesIO(page)
 
+    # Files in this folder that are nobody's business, although every device in the network can ask: the TLS key
+    # above all, .env, this server, and the savegame backup, which has its own way (_saves). Folders are compared
+    # as such and names without their case, because macOS finds TLS-KEY.PEM too.
+    # decisions/2026-12-31-the-macs-server-keeps-its-secrets.md.
+    def _private(self, path):
+        parent = os.path.dirname(os.getcwd())                       # of play/, and of tests/ (translate_path)
+        for part in os.path.relpath(path, parent).split(os.sep):
+            name = part.casefold()
+            if name.startswith('.') or name == '__pycache__' or name.endswith(('.pem', '.key', '.py', '.pyc')):
+                return True
+        def same(a, b):
+            try:
+                return os.path.samefile(a, b)
+            except OSError:
+                return False
+        if same(path, TLS_KEY) or same(path, TLS_CERT):
+            return True
+        folder = path.rstrip('/')
+        while len(folder) > len(parent):
+            if same(folder, SAVE_DIR):
+                return True
+            folder = os.path.dirname(folder)
+        return False
+
+    # No lists of what a folder holds.
+    def list_directory(self, path):
+        self.send_error(404)
+        return None
+
     def send_head(self):
         if CLOUD_API and self.path.startswith('/api/'):
             return self._proxy_api()
+        if self._private(self.translate_path(self.path)):
+            return self.send_error(404)
         # Launcher gate: only the bare root serves the chooser (same as infra/nginx.conf).
         # /index.html itself must reach the game: the launcher's hosted-data "Play now" card
         # links to it with no query, and gating it bounced players straight back (issue #8).
