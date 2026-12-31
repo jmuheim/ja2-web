@@ -72,6 +72,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-13 | [Enlarge the game with `?scale`](2026-12-13-scale-parameter.md) | implemented; since 2026-12-31 for the map only |
 | 2026-12-14 | [Set the scale on the options screen](2026-12-14-scale-setting-on-options-screen.md) | implemented; since 2026-12-31 two settings, see the next row |
 | 2026-12-31 | [The controls in a size of their own, apart from the map](2026-12-31-controls-size-apart-from-the-map.md) | implemented (patch 0048), tests pass, iPad and iPhone test pending |
+| 2026-12-31 | [Placing the mercs before a battle: a full screen without our controls](2026-12-31-placing-screen-without-our-controls.md) | implemented (patch 0049), tests pass, iPad and iPhone test pending |
 | 2026-12-29 | [Full screen on the iPad, as a switch](2026-12-29-full-screen-on-the-ipad.md) | implemented, iPad test pending |
 | 2026-12-20 | [A Play button after loading, and no restart on quit](2026-12-20-play-button-and-no-restart-on-quit.md) | implemented, iPad test pending |
 | 2026-12-20 | [Resume the audio after an app switch, on touches too](2026-12-20-resume-audio-after-app-switch.md) | implemented, iPad test pending |

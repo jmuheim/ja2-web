@@ -2650,3 +2650,70 @@ const MINE_SAVE = { file: 'd13-at-the-mine.sav', sector: 'D13', screen: SCREEN.G
     test('no serious errors in the session', async (t) => { t.eq(seriousErrors(t.game), [], 'no serious errors'); });
   });
 });
+
+// Placing the mercs before a battle (Tactical_Placement_GUI.cc). The engine draws it like a menu, 640x480 in the middle
+// of the frame, and reports a screen of its own (GetWebScreen, WebState.cc): it fills the window, without anything of
+// ours (decisions/2026-12-31-placing-screen-without-our-controls.md). From the mine to the missiles in D15, where there
+// are always enemies, with the game's own test keys.
+[['tablet 1194x834', { w: 1194, h: 834, touch: true, dpr: 2, sizes: 'default' }], ['phone 734x393', { w: 734, h: 393, touch: true, dpr: 3, sizes: 'default' }]].forEach(([device, opts]) => {
+  session(device + ', touch, placing the mercs', opts, (test) => {
+    const state = (g) => g.win.__ja2GameState;
+    const DONE = [46, 452], WEST = [[16, 90], [16, 135], [16, 180], [16, 225]];   // in the 640x480; the squad comes from the west
+    async function ctrl(g, keys) {
+      g.key('keydown', 'Control', 'ControlLeft', 17); await sleep(80);
+      for (const c of keys) { await g.press(c, 'Key' + c.toUpperCase(), c.toUpperCase().charCodeAt(0)); await sleep(60); }
+      g.key('keyup', 'Control', 'ControlLeft', 17); await sleep(200);
+    }
+
+    test('it fills the window, and nothing of ours is on it', async (t) => {
+      const g = t.game;
+      await g.waitScreen(SCREEN.MAINMENU, 60000);
+      await loadTestSave(t, g, 'tap', MINE_SAVE);
+      await ctrl(g, 'iguana');                                              // the test keys on (German edition)
+      await g.press('m', 'KeyM', 77);
+      await g.waitScreen(SCREEN.MAP, 20000);
+      await g.tap(...g.std(201, 150)); await sleep(500);                    // the first merc's destination: chosen to move
+      const [x, y] = g.std(270 + 21 * 15 + 10, 10 + 18 * 4 + 9);            // D15
+      await g.move(x - 5, y - 3); await g.move(x, y); await sleep(300);
+      await ctrl(g, 't');                                                   // the whole squad there, at once
+      await sleep(1500);
+      for (let i = 0; i < 6 && g.screen() === SCREEN.MAP; i++) { await g.tap(...g.std(125, 70)); await sleep(1500); }   // "Go to sector"
+      await g.waitScreen(SCREEN.PLACING, 30000);
+      t.eq([state(g).screen, state(g).sector, state(g).mercs.length], [SCREEN.PLACING, 'D15', 0], 'D15, nobody placed yet');
+      const r = g.canvas.getBoundingClientRect(), k = r.width / g.canvas.width, p = g.toClient(...g.std(0, 0));
+      t.ok(Math.abs(k - Math.min(opts.w / 640, opts.h / 480)) < 0.01, 'the 640x480 as large as they fit: ' + k.toFixed(2) + 'x');
+      t.ok(Math.abs(p.x - (opts.w - 640 * k) / 2) < 2 && Math.abs(p.y - (opts.h - 480 * k) / 2) < 2, 'and in the middle');
+      t.eq(overlaps(g).n, 0, 'none of our controls, no panel');
+      const covered = [['Clear', 46, 347], ['Spread', 46, 382], ['Group', 46, 417], ['Done', ...DONE], ['a portrait', 110, 385], ['the map\'s corner', 630, 310]]
+        .filter(([, fx, fy]) => { const q = g.toClient(...g.std(fx, fy)); return g.doc.elementFromPoint(q.x, q.y) !== g.canvas; });
+      t.eq(covered, [], 'every button of the game is on top where a finger lands');
+      t.eq([state(g).canSave, state(g).canLoad], [false, false], 'no quick save or load there');
+    }, { timeout: 150000 });
+
+    test('a wrong place: the message leaves everything as it is', async (t) => {
+      const g = t.game, r = g.canvas.getBoundingClientRect().width;
+      await g.tap(...g.std(300, 150));
+      await waitFor(() => state(g).screen === SCREEN.MSG_BOX, 5000, 'the message');
+      t.eq([g.screen(), overlaps(g).n, g.canvas.getBoundingClientRect().width], [SCREEN.PLACING, 0, r], 'the same size, none of our controls');
+      await sleep(500);
+      await g.tap(...g.std(320, 184));                                      // OK
+      await waitFor(() => state(g).screen === SCREEN.PLACING, 5000, 'the message to go');
+    });
+
+    test('everybody placed with taps, Done: the battlefield with our controls', async (t) => {
+      const g = t.game;
+      await g.tap(...g.std(...DONE)); await sleep(500);
+      t.eq(g.screen(), SCREEN.PLACING, 'Done does nothing while somebody is missing');
+      for (const at of WEST) { await g.tap(...g.std(...at)); await sleep(500); }
+      await g.tap(...g.std(...DONE));
+      await g.waitScreen(SCREEN.GAME, 15000);
+      await waitFor(() => state(g).mercs.length, 5000, 'the mercs');
+      t.eq([state(g).screen, state(g).sector, state(g).mercs.length], [SCREEN.GAME, 'D15', 4], 'all four are there');
+      await sleep(1000);
+      checkOverlaps(t, g, 'after it');
+      t.ok(shown(g.doc.getElementById('ja2-side')) && shown(g.doc.getElementById('ja2-tools')), 'the panel and the buttons are back');
+    }, { timeout: 60000 });
+
+    test('no serious errors in the session', async (t) => { t.eq(seriousErrors(t.game), [], 'no serious errors'); });
+  });
+});

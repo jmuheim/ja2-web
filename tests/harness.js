@@ -18,7 +18,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ScreenIDs.h
 const SCREEN = { EDIT: 0, GAME: 5, MAP: 9, LAPTOP: 10, LOADSAVE: 11, FADE: 13, MSG_BOX: 14, MAINMENU: 15, AUTORESOLVE: 16,
-                 SAVE_LOAD: 17, OPTIONS: 18, SHOPKEEPER: 19, GAME_INIT_OPTIONS: 21, INTRO: 23, CREDIT: 24 };
+                 SAVE_LOAD: 17, OPTIONS: 18, SHOPKEEPER: 19, GAME_INIT_OPTIONS: 21, INTRO: 23, CREDIT: 24, PLACING: 100 };
 
 async function waitFor(fn, ms, what) {
   const end = performance.now() + ms;

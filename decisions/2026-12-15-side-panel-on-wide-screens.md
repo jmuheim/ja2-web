@@ -37,7 +37,7 @@ On a phone in landscape (about 2.2:1) the engine renders at least 640×480. The 
 
 - The item description box covers the middle of the single-merc panel and is cut at x 389 (385 until 2026-12-29). The picture, the attachment slots and the stats stay readable, but the description text lines are split across two pieces.
 - Only with an engine that does not report which panel is up: panel detection uses the exact colors of the current game data. With other data (another language version, a mod with its own panel art) it may not detect the single-merc panel.
-- Not tested: the shop, and the placement panel at sector entry (it would be cut like the team panel).
+- Not tested: the shop, and the placement panel at sector entry (it would be cut like the team panel). It was; since 2026-12-31 [that screen is shown without the side panel](2026-12-31-placing-screen-without-our-controls.md).
 - After rotating the phone, a restart is needed, as before.
 
 ## Changed on 2026-12-29

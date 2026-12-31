@@ -1,5 +1,13 @@
 [
   {
+    "version": 12,
+    "date": "2026-12-31",
+    "new": [],
+    "fixed": [
+      "Before a battle, the screen where you place your mercs fills the window. The buttons and the panel no longer cover Done."
+    ]
+  },
+  {
     "version": 11,
     "date": "2026-12-31",
     "new": [

@@ -8,8 +8,9 @@
 //    whole framebuffer fit-to-window → native/crisp, more battlefield visible.
 //    On wide screens the side panel (sidePanel) shows the battlefield down to the HUD
 //    bar only and the HUD bar in a column beside it - also in the shop.
-//  • Every other screen (menu, laptop, A.I.M., strategic map, save/load…): the
-//    engine draws fixed 640x480 art CENTERED in the big framebuffer (STD_SCREEN
+//  • Every other screen (menu, laptop, A.I.M., strategic map, save/load, and placing the
+//    mercs before a battle, for which the engine reports 100: WEB_PLACING_SCREEN, WebState.h):
+//    the engine draws fixed 640x480 art CENTERED in the big framebuffer (STD_SCREEN
 //    offset). We zoom that centered 640x480 sub-region up to fill the window, so
 //    those screens look exactly as they did at native 640x480 - no black island.
 //
