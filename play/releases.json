@@ -1,5 +1,15 @@
 [
   {
+    "version": 16,
+    "date": "2027-01-02",
+    "new": [],
+    "fixed": [
+      "Swipe with two fingers as often and as quickly as you like: the map moves with every swipe.",
+      "A second finger on the map no longer counts as a tap by accident. It could set a place for your merc to walk to.",
+      "An update removes old versions of the game from your device. Each one took about 14 MB. Your savegames stay."
+    ]
+  },
+  {
     "version": 15,
     "date": "2026-12-31",
     "new": [
