@@ -39,6 +39,7 @@ Everything is meant for the iPad, unless it says iPhone.
 - [ ] **C8** Tap with two fingers, then once with one: that one is a right click. The button "Esc" closes menus. ([why](../decisions/2026-12-29-right-click-and-original-controls.md))
 - [ ] **C9** The zoom slider: fine steps are possible with the thumb, and it covers nothing you need. When somebody talks to you, the view zooms out and back again. ([why](../decisions/2026-12-20-zoom-buttons.md))
 - [ ] **C10** The door button under the book shows the ways out of the sector. A tap shows one, the next one sends the mercs, and there the menu to leave opens. With a vehicle: get in, drive, get out. ([why](../decisions/2026-12-30-exit-icons.md))
+- [ ] **C11** From version 16 on: swipe with two fingers a few times, quickly one after the other. The map moves with every swipe, and no merc gets a target or walks off. ([why](../decisions/2026-12-31-second-swipe-while-the-map-scrolls.md))
 
 ## D. In a battle
 

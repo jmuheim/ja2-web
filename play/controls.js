@@ -587,6 +587,8 @@
     var sideAt = null;    // the fingers on the canvas of the panel (#ja2-side) or a menu (#ja2-menus), {x, y}: the page moves their touches
                           // to where the panel is on the game's canvas, and these come here as well
     var replaying = new WeakSet();
+    var refused = {};     // fingers that came into another one's gesture, by number: ours until they lift, also when that gesture is
+                          // over. SDL never saw them land, and would take their next move for a finger landing: a tap
 
     // The merc of ours whose figure is at this place in the window, or null: a figure is about 28 px wide and 50 px
     // high in the engine's picture, and stands on the place the engine reports.
@@ -603,6 +605,21 @@
     function swallow(e){ e.preventDefault(); e.stopImmediatePropagation(); }
     function note(text){ if (window.__ja2Flight) window.__ja2Flight.add('ctl', text); }   // the flight recorder in page/options.js
     function replay(e){ replaying.add(e); canvas.dispatchEvent(e); }
+    function refuse(e, why){
+      swallow(e);
+      note('touch ignored: ' + why);
+      for (var i = 0; i < e.changedTouches.length; i++) refused[e.changedTouches[i].identifier] = true;
+    }
+    // Whether an event is about refused fingers only; those that lift, or land anew, are no longer.
+    function isRefused(e){
+      var all = true;
+      for (var i = 0; i < e.changedTouches.length; i++){
+        var id = e.changedTouches[i].identifier;
+        if (e.type === 'touchstart' || !refused[id]) all = false;
+        if (e.type !== 'touchmove') delete refused[id];
+      }
+      return all;
+    }
     function midpoint(list){
       var x = 0, y = 0, ids = [];
       for (var i = 0; i < list.length; i++){ x += list[i].clientX; y += list[i].clientY; ids.push(list[i].identifier); }
@@ -684,7 +701,7 @@
     function onRightTouch(e){
       swallow(e);
       var h = g, t = null;
-      if (e.type === 'touchstart'){ if (!h.pressed && !h.ended && e.touches.length > 1) startPan(e); return; }
+      if (e.type === 'touchstart'){ if (!h.pressed && !h.ended && e.touches.length > 1) startPan(e); else refuse(e, 'right click not finished'); return; }
       for (var i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === h.id) t = e.changedTouches[i];
       if (!t || h.ended) return;
       h.x = t.clientX; h.y = t.clientY;
@@ -749,7 +766,7 @@
       var t0 = g ? g.t0 : e.timeStamp;              // held back so far: since the first finger
       var m = midpoint(e.touches);
       g = { mode:'pan', mx:m.x, my:m.y, ids:m.ids, t0:t0, x0:m.x, y0:m.y, from:{}, fingers:e.touches.length, moved:false };
-      for (var i = 0; i < e.touches.length; i++) g.from[e.touches[i].identifier] = [e.touches[i].clientX, e.touches[i].clientY];
+      for (var i = 0; i < e.touches.length; i++){ g.from[e.touches[i].identifier] = [e.touches[i].clientX, e.touches[i].clientY]; delete refused[e.touches[i].identifier]; }
       last = null;
     }
     function onPanTouch(e){
@@ -780,6 +797,11 @@
       if (replaying.has(e) || original.on()) return;   // our own replay, or Stracciatella's controls: SDL gets it
       if (e.target && (e.target.id === 'ja2-side' || e.target.parentNode && e.target.parentNode.id === 'ja2-menus')){ if (e.type === 'touchstart') sideAt = midpoint(e.touches); return; }
       if (e.isTrusted) sideAt = null;
+      if (isRefused(e)){
+        swallow(e);
+        if (e.touches.length === 0) passAll = false;
+        return;
+      }
       if (passAll){
         if (e.type !== 'touchstart' && e.touches.length === 0) passAll = false;
         // The finger lifted right after TWO_MS: the engine needs a frame between the two.
@@ -794,9 +816,9 @@
 
       if (e.type === 'touchstart'){
         if (g){
-          if (g.mode === 'hold'){ swallow(e); startPan(e); return; }   // second finger
-          note('touch ignored: gesture ' + g.mode + ' not finished');
-          swallow(e); return;                             // mid-drag or waiting: extra fingers are ignored
+          if (g.mode === 'hold' || g.scrolling){ swallow(e); startPan(e); return; }   // second finger
+          refuse(e, 'gesture ' + g.mode + ' not finished');   // mid-drag or after a long press
+          return;
         }
         t = e.changedTouches[0];
         // A touch the page moved here from the panel's own canvas (page/side-panel.js, finger: panel) is never on the
@@ -818,8 +840,9 @@
         }
         swallow(e);
         if (zoomCtl) zoomCtl.hold();                   // zoomed out for a quote: stays so
-        if (scroller.active()){ note('touch ignored: map still scrolling'); g = { mode:'wait', id:t.identifier }; return; }   // map still scrolling: ignored
         if (e.touches.length > 1){ startPan(e); return; }
+        // The map still scrolls: a tap would land where nobody meant it. A second finger makes it the next swipe.
+        if (scroller.active()){ note('touch ignored: map still scrolling'); g = { mode:'wait', scrolling:true, id:t.identifier, t0:e.timeStamp }; return; }
         // second: the first tap of a double tap, {x, y}, or null.
         var second = !!last && e.timeStamp - last.t <= TAP_MS && near(t.clientX, t.clientY, last.x, last.y, TAP_SLOP) ? last : null;
         // On two mercs side by side it is a tap on each: with small figures (an iPhone) they are closer than TAP_SLOP.

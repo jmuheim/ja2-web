@@ -104,6 +104,7 @@ Decisions from before 2026-12-14 were written down afterwards from the Claude Co
 | 2026-12-14 | [Two-finger tap closes the touch menu](2026-12-14-two-finger-tap-closes-touch-menu.md) | superseded by the next row |
 | 2026-12-29 | [Touches wait for the engine's frames, not for fixed times](2026-12-29-touches-wait-for-engine-frames.md) | implemented, tests pass, also on an Android emulator; iPad test pending |
 | 2026-12-29 | [Left and right click with a two-finger tap, an Esc button, and the original controls as an option](2026-12-29-right-click-and-original-controls.md) | implemented (patches 0027 and 0031), tests pass, iPad test pending |
+| 2026-12-31 | [A second swipe while the map still scrolls, and fingers left over from a gesture](2026-12-31-second-swipe-while-the-map-scrolls.md) | implemented, tests pass, iPad and iPhone test pending |
 | 2026-12-31 | [A finger resting on an item of the sector inventory shows its details](2026-12-31-details-in-the-sector-inventory.md) | implemented (patch 0047), tests pass, iPad and iPhone test pending |
 | 2026-12-29 | [Two old input bugs: volume sliders that jump, Escape that swallows the next release](2026-12-29-sliders-and-escape-fixes.md) | implemented (patches 0028 and 0029), tests pass, iPad test pending |
 | 2026-12-29 | [A finger finds our mercs by their figure, not by their tile](2026-12-29-finger-finds-the-figure.md) | implemented (patch 0036), tests pass, iPad test pending |

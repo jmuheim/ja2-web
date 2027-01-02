@@ -957,6 +957,54 @@ session('phone 734x393, touch, side panel', { w: 734, h: 393, query: 'side=1', t
     t.ok(d.ratio > 0.3, 'the battlefield moved (' + (d.ratio * 100).toFixed(1) + '% of its pixels changed)');
   });
 
+  // decisions/2026-12-31-second-swipe-while-the-map-scrolls.md
+  test('two swipes, the second one while the map still scrolls: it moves by both', async (t) => {
+    const g = t.game, c = g.canvas, k = c.width / c.getBoundingClientRect().width, D = 80;   // D: framebuffer px, two fingers up or down
+    const at = (n, id, dy) => [0, 60].map((dx, i) => ({ id: id + i, x: c.getBoundingClientRect().left + 200 + dx, y: 190 - n * dy / k / 2 }));
+    const swipe = (id, dy) => { g.touch('touchstart', at(-1, id, dy)); g.touch('touchmove', at(1, id, dy)); g.touch('touchend', at(1, id, dy), at(1, id, dy)); };
+    // How far the mercs who stay on screen went up while fn ran.
+    const shift = async (fn) => {
+      const was = g.win.__ja2GameState.mercs;
+      await fn(); await sleep(900);
+      const now = g.win.__ja2GameState.mercs, d = was.map((m) => { const q = now.find((x) => x.id === m.id); return m.pos && q.pos ? m.pos.y - q.pos.y : null; }).filter((x) => x != null);
+      return d.length ? d[0] : null;
+    };
+    g.win.Module._ja2_look_at(g.win.__ja2GameState.mercs.find((m) => m.sel).id, 0);
+    await sleep(1500);
+    g.win.Module._ja2_look_at(-1, 0);
+    await sleep(300);
+    const one = await shift(() => swipe(21, D));
+    t.ok(Math.abs(one - D) <= 20, 'one swipe up: ' + one + ' px of ' + D);
+    const back = await shift(() => swipe(23, -D));
+    t.ok(Math.abs(back + D) <= 20, 'and back: ' + back);
+    const two = await shift(async () => { swipe(25, D); await sleep(20); swipe(27, D); });
+    t.ok(Math.abs(two - 2 * D) <= 20, 'two in a row: ' + two + ' px of ' + 2 * D);
+    await shift(async () => { swipe(29, -D); await sleep(900); swipe(31, -D); });
+  });
+
+  test('a finger that came into another one\'s drag does nothing in the game once that is over', async (t) => {
+    const g = t.game, a = mercsOnScreen(g).find((m) => m.sel) || mercsOnScreen(g)[0];
+    if (!t.ok(a, 'a merc on screen')) return;
+    await g.press('Escape', 'Escape', 27);
+    await sleep(500);
+    const css = ([x, y], id) => { const p = g.toClient(x, y); return { id, x: p.x, y: p.y }; };
+    const [fx, fy] = farFrom(g, a.pos.x), side = fx < g.canvas.width / 2 ? 1 : -1;
+    const b = css(groundNear(g, a), 42), from = css([fx, fy], 41), to = css([fx + 60 * side, fy + 60], 41);
+    const say = () => { const s = g.win.__ja2GameState; return { target: s.touchTarget, ui: s.uiMode, sel: s.mercs.filter((m) => m.sel).map((m) => m.name).join() }; };
+    g.touch('touchstart', [from]); g.touch('touchmove', [to]);
+    await sleep(300);
+    g.touch('touchstart', [to, b], [b]);
+    g.touch('touchend', [to, b], [to]);
+    await sleep(900);
+    const before = say();
+    t.eq(before.target, null, 'no target after the drag');
+    g.touch('touchmove', [{ ...b, x: b.x + 6 }]);
+    await sleep(200);
+    g.touch('touchend', [{ ...b, x: b.x + 6 }]);
+    await sleep(900);
+    t.eq(say(), before, 'nothing changed when the other finger moved and lifted');
+  });
+
   test('quick save and quick load buttons (touch)', async (t) => {
     const g = t.game, d = g.doc, box = d.getElementById('ja2-quick');
     t.ok(box && shown(box), 'the buttons are shown on the tactical screen');

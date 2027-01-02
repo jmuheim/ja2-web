@@ -571,6 +571,97 @@ session('controls.js gestures (no engine)', { game: false }, (test) => {
     t.ok(!isRight(s), 'not taken for a two-finger tap');
   });
 
+  // decisions/2026-12-31-second-swipe-while-the-map-scrolls.md
+  for (const together of [true, false])
+    stubTest(test, 'a second swipe while the map still scrolls moves it on (its fingers land ' + (together ? 'together' : 'one after the other') + ')', async (t, s) => {
+      // How far the view goes for two swipes up, 200 px each: a step of the engine's is 20 px, and it takes one in 20 ms.
+      const at = (k, i) => [{ id: k, x: 500, y: 500 - 40 * i }, { id: k + 1, x: 600, y: 500 - 40 * i }];
+      const swipe = async (k, apart) => {
+        if (apart) { s.touch('touchstart', [at(k, 0)[0]]); await sleep(20); s.touch('touchstart', at(k, 0), [at(k, 0)[1]]); }
+        else s.touch('touchstart', at(k, 0));
+        for (let i = 1; i <= 5; i++) { await sleep(10); s.touch('touchmove', at(k, i)); }
+        s.touch('touchend', at(k, 5), [at(k, 5)[0]]);
+        s.touch('touchmove', [{ ...at(k, 5)[1], x: 603 }]);      // the finger left over, before it lifts as well
+        s.touch('touchend', [at(k, 5)[1]]);
+      };
+      const held = () => { let ms = 0, from = null; s.events.forEach((e) => { if (e.key !== 'ArrowDown') return; if (e.type === 'keydown') from = e.t; else { ms += e.t - from; from = null; } }); return from == null ? ms : null; };
+      await swipe(1);
+      await sleep(800);
+      const once = held();
+      t.ok(once > 100, 'one swipe scrolls for ' + once + ' ms');
+      s.clear();
+      await swipe(3);
+      t.eq(s.types(/keydown|keyup/), ['keydown:ArrowDown'], 'the map still scrolls when the next one begins');
+      await swipe(5, !together);
+      await sleep(1200);
+      t.ok(held() > once * 1.6, 'two in a row about twice as long (' + held() + ' ms)');
+      t.eq(s.types(/touch|mouse/), [], 'and SDL hears of no finger');
+    });
+
+  stubTest(test, 'one finger while the map still scrolls does nothing', async (t, s) => {
+    const at = (i) => [{ id: 1, x: 500, y: 500 - 60 * i }, { id: 2, x: 600, y: 500 - 60 * i }];
+    s.touch('touchstart', at(0));
+    for (let i = 1; i <= 5; i++) { await sleep(10); s.touch('touchmove', at(i)); }
+    s.touch('touchend', at(5), at(5));
+    await s.tap(400, 300);
+    await sleep(800);
+    t.eq(s.types(/touch|mouse/), [], 'no tap that lands where the map has moved on');
+    await s.tap(400, 300);
+    await sleep(200);
+    t.eq(s.types(/touch|mouse/), ['touchstart', 'touchend'], 'the next one is a tap again');
+  });
+
+  stubTest(test, 'a finger that came into another one\'s gesture stays without effect until it lifts', async (t, s) => {
+    const a = { id: 1, x: 300, y: 200 }, b = { id: 2, x: 700, y: 400 }, end = { id: 1, x: 450, y: 300 };
+    s.touch('touchstart', [a]);
+    s.touch('touchmove', [end]);
+    await sleep(200);
+    s.touch('touchstart', [end, b], [b]);            // the band is being drawn
+    s.touch('touchend', [end, b], [end]);
+    await sleep(200);
+    t.eq(s.types(/mousedown|mouseup/), ['mousedown', 'mouseup'], 'the band is drawn and closed');
+    s.touch('touchmove', [{ ...b, x: 730 }]);
+    s.touch('touchend', [{ ...b, x: 730 }]);
+    await sleep(100);
+    t.eq(s.types(/touch/), [], 'SDL, which never saw it land, does not hear of it');
+    s.clear();
+    // The same finger under a button's touch, which passes: the last finger to lift ends that, too.
+    const c = { id: 3, x: 0, y: 0, target: s.doc.querySelector('#ja2-stance [data-key="c"]') };
+    s.touch('touchstart', [a]);
+    s.touch('touchmove', [end]);
+    await sleep(200);
+    s.touch('touchstart', [end, b], [b]);
+    s.touch('touchend', [end, b], [end]);
+    await sleep(200);
+    s.touch('touchstart', [b, c], [c]);
+    s.touch('touchmove', [b, c], [b]);
+    s.touch('touchend', [b, c], [c]);
+    s.touch('touchend', [b]);
+    t.eq(s.types(/touch/), [], 'nor with a finger on a button');
+    s.touch('touchstart', [a]);
+    t.eq(s.types(/touch/), [], 'and the next touch on the battlefield is held back as always');
+    s.touch('touchend', [a]);
+    await sleep(150);
+    t.eq(s.types(/touch/), ['touchstart', 'touchend'], 'a tap');
+    // Or joined by a new one: the two scroll the map.
+    s.clear();
+    await sleep(700);
+    s.touch('touchstart', [a]);
+    s.touch('touchmove', [end]);
+    await sleep(200);
+    s.touch('touchstart', [end, b], [b]);
+    s.touch('touchend', [end, b], [end]);
+    await sleep(200);
+    s.clear();
+    const d = { id: 4, x: 600, y: 400 }, by = (p, i) => ({ ...p, x: p.x - 40 * i });
+    s.touch('touchstart', [b, d], [d]);
+    for (let i = 1; i <= 5; i++) { await sleep(30); s.touch('touchmove', [by(b, i), by(d, i)]); }
+    s.touch('touchend', [by(b, 5), by(d, 5)], [by(b, 5), by(d, 5)]);
+    await sleep(400);
+    t.eq(s.types(/touch|mouse/), [], 'two fingers again: nothing for SDL');
+    t.ok(s.types(/keydown/).includes('keydown:ArrowRight'), 'but the map scrolls');
+  });
+
   // No pinch: fingers whose distance drifts (15 % over a long drag) keep scrolling the map and never zoom.
   stubTest(test, 'two fingers whose distance drifts keep scrolling and do not zoom', async (t, s) => {
     const by = [];

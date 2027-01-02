@@ -4,7 +4,7 @@
 - **Date:** 2026-12-31
 - **Asked for by:** the user, about the first one
 
-The bugs from "Old engines never leave the device" on were found on 2026-12-31 by reading the whole project through, not by playing. Each says how sure it is: none of those still here was reproduced. Four of that list are fixed since: [savegames deleted by a flush that came too early](2026-12-31-no-flush-before-the-savegames-are-read.md), [the public site that loaded all its files again at every start](2026-12-29-page-files-as-one-set.md), [the Mac's server that handed out its key](2026-12-31-the-macs-server-keeps-its-secrets.md), and [item names cut off on the iPad and the iPhone](2026-12-29-tips-on-the-battlefield.md).
+The bugs from "Old engines never leave the device" on were found on 2026-12-31 by reading the whole project through, not by playing. Each says how sure it is: none of those still here was reproduced. Five of that list are fixed since: [savegames deleted by a flush that came too early](2026-12-31-no-flush-before-the-savegames-are-read.md), [the public site that loaded all its files again at every start](2026-12-29-page-files-as-one-set.md), [the Mac's server that handed out its key](2026-12-31-the-macs-server-keeps-its-secrets.md), [item names cut off on the iPad and the iPhone](2026-12-29-tips-on-the-battlefield.md), and [the second swipe that did nothing while the map still scrolled](2026-12-31-second-swipe-while-the-map-scrolls.md).
 
 ## The team panel stays instead of the inventory when somebody speaks on entering a sector
 
@@ -55,12 +55,6 @@ The bugs from "Old engines never leave the device" on were found on 2026-12-31 b
 - **Why:** `startDrag` in `play/controls.js` calls it a drag after 10 CSS pixels and then always sends hover, press and release. The engine draws a band only in move mode, in real time, and once the pointer is more than 10 pixels of its frame from the press (`Real_Time_Input.cc`); anything else is a click. With the map at 1.25× the gap is 10 to 12.5 CSS pixels, zoomed in to 2.5× up to about 31.
 - **How sure:** the page's side is read and certain, what the engine does with it is read but not tried. To try: real time, zoomed in all the way, slide about 15 pixels on open ground; then the same on an enemy.
 - **Way to fix it:** press only when the game state's `uiMode` is a move mode after the hover, and only once the finger is more than 10 pixels of the frame away; a finger that lifts before sends nothing.
-
-## Two fingers on the map while it is still scrolling do nothing, and the fingers left over reach the engine
-
-- **What happens, as read:** after a brisk two-finger swipe the map goes on scrolling for a few hundred milliseconds. A second swipe that starts in that time is dropped as a whole. When the first of its fingers lifts, the other finger's moves and its lift reach SDL, which never saw it land.
-- **Why:** on a `touchstart`, `play/controls.js` asks `scroller.active()` before it counts the fingers, and makes the gesture a `wait`, which refuses a second finger. And `if (!g) return;` lets every later event of a refused finger through once the gesture is over. What SDL does with a finger it does not know was not looked up (its source is not in the repository); it may take it as a tap.
-- **Way to fix it:** count the fingers first, and let a `wait` that comes from scrolling become a pan when a second finger lands. Swallow the events of fingers nobody started a gesture with.
 
 ## The guide's map can show the loading screen
 
