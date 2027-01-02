@@ -11,7 +11,7 @@ Without caching, every start downloaded the whole data package again. The user w
 
 `sw.js` keeps everything the game needs in Cache Storage. `manifest.webmanifest` makes the page a full-screen, landscape home-screen app that starts with `index.html`.
 
-- **Engine files** (`e/<hash>/…`): cached once; a new engine has a new path anyway.
+- **Engine files** (`e/<hash>/…`): cached once; a new engine has a new path anyway. Old ones are removed since 2026-12-31 ([decision](2026-12-31-old-engines-leave-the-device.md)).
 - **Data package** (`ja2-gamedata.js` and `.data`):
   - Downloaded in **32 MB HTTP Range parts**. `server.py` answers range requests and sends `Last-Modified` with them.
   - Each part is streamed to the page while it downloads and goes into the cache only when complete.

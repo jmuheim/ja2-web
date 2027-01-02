@@ -82,13 +82,25 @@ test('the options screen lists the releases and takes a late yes, for the next s
   assert.equal(await g.eval(() => document.querySelector('#ja2-new [data-act="update"]').getClientRects().length), 0, 'nothing to update');
 });
 
-test('Update: the page loads again and starts the new version', { timeout: 120000 }, async () => {
+// What the browser keeps: the engines' folders, and how many entries of the game data.
+const kept = () => g.eval(async () => {
+  const urls = (await (await caches.open('ja2-data-v2')).keys()).map((r) => new URL(r.url).pathname);
+  return { engines: [...new Set(urls.filter((u) => u.startsWith('/e/')).map((u) => u.split('/')[2]))].sort(), data: urls.filter((u) => u.startsWith('/ja2-gamedata')).length };
+});
+
+test('Update: the page loads again and starts the new version; engines of versions long gone leave the device', { timeout: 120000 }, async () => {
+  const had = await kept();
+  assert.equal(had.engines.length, 1);
+  assert.ok(had.data > 2);
+  await g.eval(async () => { const c = await caches.open('ja2-data-v2'); for (const f of ['ja2.js', 'ja2.wasm', 'ja2.data']) await c.put('e/0123456789ab/' + f, new Response('old')); });
+  assert.equal((await kept()).engines.length, 2);
   release(4);
   await go();
   await asked();
   await press('update');
   await line(4);
   await play();
+  assert.deepEqual(await kept(), had, 'only the old one is gone');
   assert.deepEqual(g.errors, []);
 });
 

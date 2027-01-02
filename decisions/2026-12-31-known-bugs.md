@@ -4,7 +4,7 @@
 - **Date:** 2026-12-31
 - **Asked for by:** the user, about the first one
 
-The bugs from "Old engines never leave the device" on were found on 2026-12-31 by reading the whole project through, not by playing. Each says how sure it is: none of those still here was reproduced. Five of that list are fixed since: [savegames deleted by a flush that came too early](2026-12-31-no-flush-before-the-savegames-are-read.md), [the public site that loaded all its files again at every start](2026-12-29-page-files-as-one-set.md), [the Mac's server that handed out its key](2026-12-31-the-macs-server-keeps-its-secrets.md), [item names cut off on the iPad and the iPhone](2026-12-29-tips-on-the-battlefield.md), and [the second swipe that did nothing while the map still scrolled](2026-12-31-second-swipe-while-the-map-scrolls.md).
+The bugs from "A short drag is a click" on were found on 2026-12-31 by reading the whole project through, not by playing. Each says how sure it is: none of those still here was reproduced. Six of that list are fixed since: [savegames deleted by a flush that came too early](2026-12-31-no-flush-before-the-savegames-are-read.md), [the public site that loaded all its files again at every start](2026-12-29-page-files-as-one-set.md), [the Mac's server that handed out its key](2026-12-31-the-macs-server-keeps-its-secrets.md), [item names cut off on the iPad and the iPhone](2026-12-29-tips-on-the-battlefield.md), [old engines that never left the device](2026-12-31-old-engines-leave-the-device.md), and [the second swipe that did nothing while the map still scrolled](2026-12-31-second-swipe-while-the-map-scrolls.md).
 
 ## The team panel stays instead of the inventory when somebody speaks on entering a sector
 
@@ -42,12 +42,6 @@ The bugs from "Old engines never leave the device" on were found on 2026-12-31 b
 - **What happens, as read:** with the data package of the Mac's server the game can run in two windows of one browser. Every 15 s each makes the browser's storage equal to its own memory, so a save made in one is deleted or replaced by the other, and the window that writes last wins. The public site is not concerned: the player's own ZIP opens in one window only, and the second one [writes nothing](2026-12-31-no-flush-before-the-savegames-are-read.md).
 - **How bad:** the backup on the Mac gets the saves of both windows and keeps the versions it replaces.
 - **Way to fix it:** only one window writes (Web Locks), and the other says so.
-
-## Old engines never leave the device
-
-- **What happens:** every engine build a player has started stays in the browser's cache for good, 13.7 MB each (`ja2.wasm`, `ja2.data`, `ja2.js`, unpacked). Seven builds went online from 2026-12-29 to 2026-12-31. It counts against the storage the player's own game from a ZIP needs.
-- **Why:** `cacheFirst` in `play/sw.js` stores `e/<hash>/` and nothing removes it; only `?nosw` empties the cache.
-- **Way to fix it:** in `changeSets`, after the sets to keep are chosen, remove the engines no kept set names.
 
 ## A short drag is a click: the mercs walk at once, or shoot
 

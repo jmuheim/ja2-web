@@ -1,6 +1,7 @@
 // Offline support for a self-hosted ja2-web (e.g. an iPad reaching the Mac over Tailscale).
 //
-//  • e/<hash>/*            engine, content-versioned → cache-first, kept forever.
+//  • e/<hash>/*            engine, content-versioned → cache-first, kept as long as a set of the page's
+//                          files needs it (dropEngines).
 //  • ja2-gamedata.{js,data} the game data pair. Cached together and versioned by the .data's
 //                          Content-Length + Last-Modified: when the server is reachable and has a
 //                          different package, both are dropped and fetched again; when it is not
@@ -188,6 +189,7 @@ function changeSets(change) {
     }
     s.sets = keep;
     await (await caches.open(SHELL)).put(SETS, new Response(JSON.stringify(s), { headers: { 'Content-Type': 'application/json' } }));
+    await dropEngines(keep).catch(() => {});
   });
   queue = run.catch(() => {});
   return run;
@@ -200,6 +202,18 @@ async function engineCached(set) {
   const cache = await caches.open(DATA);
   for (const f of ENGINE_FILES) if (!await cache.match(new URL('e/' + set.engine + '/' + f, ROOT).href)) return false;
   return true;
+}
+
+// Remove the engines none of these sets starts, 14 MB each. Only after the sets are stored: until then the ones
+// of before are in charge. A set that does not say which engine it needs: all stay.
+// decisions/2026-12-31-old-engines-leave-the-device.md.
+async function dropEngines(sets) {
+  if (sets.some((set) => !set.engine)) return;
+  const cache = await caches.open(DATA);
+  for (const { url } of await cache.keys()) {
+    const engine = url.startsWith(ROOT + 'e/') && url.slice(ROOT.length + 2).split('/')[0];
+    if (engine && !sets.some((set) => set.engine === engine)) await cache.delete(url);
+  }
 }
 
 // One file from the server, or `old` when the server still has the same one. Compared for equality, not

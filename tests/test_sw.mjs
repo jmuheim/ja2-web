@@ -62,7 +62,7 @@ class Caches {
     return {
       match: async (k) => { const r = m.get(key(k)); return r && r.clone(); },
       put: async (k, r) => { if (this.full) throw new Error('QuotaExceededError'); const b = await r.arrayBuffer(); m.set(key(k), new Response(b, { status: r.status, headers: r.headers })); },
-      delete: async (k) => m.delete(key(k)),
+      delete: async (k) => { if (this.stuck) throw new Error('InvalidStateError'); return m.delete(key(k)); },
       keys: async () => [...m.keys()].map((url) => ({ url })),
     };
   }
@@ -271,6 +271,70 @@ test('a new engine that is not on the device yet: without network the version be
   await caches.addEngine(E2);
   assert.equal(await sw.start('d'), '2');
   assert.equal(await asks(), false);
+});
+
+// decisions/2026-12-31-old-engines-leave-the-device.md
+const E3 = 'cccccccccccc';
+async function enginesIn(caches) {
+  const urls = (await (await caches.open('ja2-data-v2')).keys()).map((k) => k.url);
+  return [...new Set(urls.map((u) => (/\/e\/([^/]+)\//.exec(u) || [])[1]).filter(Boolean))].map((h) => h[0]).sort().join('');
+}
+
+test('an old engine leaves the device once no version kept there needs it', async () => {
+  const { net, caches, sw } = await installed();
+  const data = await caches.open('ja2-data-v2');
+  for (const k of ['ja2-gamedata.js', 'ja2-gamedata.version', 'ja2-gamedata.data?v=1&part=0']) await data.put(k, new Response('x'));
+  net.files = site(2, E2);
+  assert.equal(await sw.start('a'), '2');
+  assert.equal(await enginesIn(caches), 'a', 'the one before stays until the new one is here');
+  await caches.addEngine(E2);
+  net.files = site(3, E3);
+  assert.equal(await sw.start('b'), '3');
+  assert.equal(await enginesIn(caches), 'b', 'the first one is gone, the last that can start is not');
+  net.mode = 'off';
+  assert.equal(await sw.start('c'), '2', 'which starts without network');
+  net.mode = 'on';
+  assert.equal(await sw.start('d'), '3');
+  await caches.addEngine(E3);
+  net.files = site(4, E3);                 // a change to the page only
+  assert.equal(await sw.start('e'), '4');
+  assert.equal(await enginesIn(caches), 'c');
+  assert.equal((await data.keys()).filter((k) => k.url.includes('ja2-gamedata')).length, 3, 'the game data is not touched');
+});
+
+test('the engine of a version the player stays with is kept, however many releases come', async () => {
+  const { net, caches, sw } = await installed();
+  net.files = site(2, E2, [], [2, 1]);
+  assert.equal(await sw.start('a'), '1');
+  net.files = site(3, E3, [], [3, 2, 1]);
+  assert.equal(await sw.start('b'), '1');
+  assert.equal(await enginesIn(caches), 'a');
+  net.mode = 'off';
+  assert.equal(await sw.start('c'), '1', 'and starts without network');
+});
+
+test('no engine is removed when the sets cannot be stored, or one does not say which engine it needs', async () => {
+  const { net, caches, sw } = await installed();
+  await caches.addEngine(E2);
+  caches.full = true;
+  net.files = site(2, E3);
+  assert.equal(await sw.start('a'), '1');
+  assert.equal(await enginesIn(caches), 'ab');
+  caches.full = false;
+  net.files = site(3);
+  net.files['index.html'].body = net.files['index.html'].body.replace(E1, '__ENGINE_VERSION__');
+  assert.equal(await sw.start('b'), '3');
+  assert.equal(await enginesIn(caches), 'ab');
+});
+
+test('a cache that does not let an engine go stops neither the start nor the player\'s yes', async () => {
+  const { net, caches, sw } = await installed();
+  await caches.addEngine(E2);
+  caches.stuck = true;
+  net.files = site(2, E3, [], [2, 1]);
+  assert.equal(await sw.news('a'), '2');
+  assert.equal(await sw.update(), true);
+  assert.equal(await sw.start('b'), '2');
 });
 
 test('two tabs with different versions each keep their own', async () => {
